@@ -20,29 +20,29 @@ ggplot2::theme_set(theme_ggp2g(
 
 Welcome to the `ggplot2` field manual! 
 
-I created this book as a sort of 'quick reference' to help me answer questions like:[^tidytuesday-callout]  
+I created this book as a quick reference to help me answer questions like:[^tidytuesday-callout]  
 
-  - "*What graph should I use?*"  
+  * "*What graph should I use?*"  
   
-  - "*What kind of graph is that?*"
+  * "*What kind of graph is that?*"
 
-  - "*Can (or should) I build that graph?*"
+  * "*Can (or should) I build that graph?*"
 
 [^tidytuesday-callout]: *Most of these questions come from [#TidyTuesday](https://github.com/rfordatascience/tidytuesday)*
 
 ## What's new in this edition
 
-Previous iterations of this manual used datasets from data packages, and a single, consistent plot theme. We've rebuilt the examples in this manual around simulated data, and each section has its own theme. 
+Previous iterations of this manual used datasets from data packages, and a single, consistent plot theme. I've rebuilt the examples in this manual around simulated data, and each section has its own theme. 
 
 ### Why simulated data? 
 
 Earlier versions borrowed datasets from packages like `palmerpenguins`, `fivethirtyeight`, and `ggplot2movies`. Those are great examples, but each one meant another package to install, and the shape of the data was whatever the package authors included. 
 
-After building hundreds of data visualizations since the first edition of this book, we found ourselves asking questions like, "*What should this graph be showing?*" or "*What if the data were collected under slightly different conditions?*" Data visualization should be able to show us the unexpected and complicated. To do that, it's best to start by graphing what we expect. Each chapter graphs data that shows what to expect first, then changes the data to show the unexpected. 
+After building hundreds of data visualizations since the first edition of this book, I've found myself asking questions like, "*What should this graph be showing?*" or "*What if the data were collected under slightly different conditions?*" Data visualization should be able to show us the unexpected and complicated. To do that, it's best to start by graphing what we expect. Each chapter graphs data that shows what to expect first, then changes the data to show the unexpected. 
 
-Simulating the data gives us control over the distribution and structure, something we can't get from real datasets. Building the distributions also forces us to think about each graph before we start drawing it. We recommend reviewing the code that creates the data in each chapter. It's usually only a few lines, and most of it uses base R (like `rnorm()`, `rpois()`, and `sample()`) or a handful of user-written packages (like [`faux`](https://debruine.github.io/faux/)).
+Simulating the data gives us control over the distribution and structure, something we can't get from real datasets. Building the distributions also forces us to think about each graph before we start drawing it. I recommend reading the code that creates the data in each chapter. It's usually only a few lines, and most of it uses base R (like `rnorm()`, `rpois()`, and `sample()`) or a handful of user-written packages (like [`faux`](https://debruine.github.io/faux/)).
 
-The simulated data connects the numbers to the picture in a new **Distribution** section, so you’ll see why a histogram is shaped like a bell and why a box plot shows so many outliers, not just how to build it.
+The simulated data connects the numbers to the picture in a new **Distribution** section. Each one moves in four steps: COUNT IT looks at a handful of values, DRAW IT draws them as a bar model or annotated graph, NAME IT writes down the distribution behind them, and CHANGE IT changes the data and redraws the same graph. You’ll see why a histogram is shaped like a bell and why a box plot shows so many outliers, not just how to build them.
 
 ```{r}
 #| label: co_box_dev
@@ -71,7 +71,7 @@ I also wanted the examples to be fun to read, so every dataset is a late 90s thr
 flowchart TB
     dist(["<strong>Distribution</strong><br>normal, Poisson,<br>gamma, ..."]) -->|"i. set.seed()"| sim["<strong>Simulate</strong><br>base R or <code>faux</code>"]
     sim --> dset[("<strong>90s dataset</strong><br>OK Soda, Pogs,<br>Happy Meals, ...")]
-    dset -->|"ii. Distribution section"| connect["<strong>Connect</strong><br>count it, draw it,<br>name it"]
+    dset -->|"ii. Distribution section"| connect["<strong>Connect</strong><br>count it, draw it,<br>name it, change it"]
     connect -->|"iii. Grammar section"| gg[["<strong>ggplot2 graph</strong><br><code>ggrewindr::theme_*</code>"]]
 
     style dist fill:#4CBB9D,color:#FFFFFF,rx:5,ry:5
@@ -83,7 +83,7 @@ flowchart TB
 
 ## Getting started
 
--   Option 1: install `ggplot2` using the code below:
+*   Option 1: install `ggplot2` using the code below:
 
     ```{r}
     #| label: ggp2-pkg
@@ -100,7 +100,7 @@ flowchart TB
 
 
 
--   Option 2 (recommended): `ggplot2` is also part of the `tidyverse` 
+*   Option 2 (recommended): `ggplot2` is also part of the `tidyverse` 
 
     ```{r}
     #| label: tidyverse-pkg
@@ -116,7 +116,7 @@ flowchart TB
 :::
 
 
--   Install `ggrewindr` for the 90s themes and `fmutils` for the book helpers:
+*   Install `ggrewindr` for the 90s themes and `fmutils` for the book helpers:
 
     ```{r}
     #| label: ggrewindr-pkg
@@ -133,7 +133,7 @@ flowchart TB
 
 I created this resource with the following [learner personas](https://teachtogether.tech/en/index.html#s:process-personas) in mind:
 
-1. **Garth** is a data analyst putting together a slide deck for an upcoming meeting. He had a few statistics courses with R in college, and has picked up additional experience and skills from the different positions he's held and various online tutorials. He's currently building the graphs in his slides with `ggplot2`, but had grown tired of them and would like to customize his presentation to make it more engaging. 
+1. **Garth** is a data analyst putting together a slide deck for an upcoming meeting. He had a few statistics courses with R in college, and has picked up additional experience and skills from the different positions he's held and various online tutorials. He's currently building the graphs in his slides with `ggplot2`, but has grown tired of them and would like to customize his presentation to make it more engaging. 
 
 2. **Matilda** is a data journalist hoping to add a few graphs to a piece she has been working on. She has 10 years of experience working with WordPress, writes and publishes on her own blog, and has an intermediate understanding of HTML & CSS. However, she has only been programming in R for about 6 months.
 
@@ -147,8 +147,8 @@ If you're looking for comprehensive resources on `ggplot2`, I recommend the [exc
 
 If you know the graph you'd like to build, and you're just looking for the code or package(s) to build it, I'd check out the [R graph gallery](https://r-graph-gallery.com/ggplot2-package.html) or [R graphics cookbook](https://r-graphics.org/). 
 
-Another question to consider--but not covered in this manual--is, "*who will the audience be for this graph?*" 
+Another question to consider (one this manual doesn't cover) is, "*who will the audience be for this graph?*" 
 
-Great resources for this include the [Insightful Data Visualizations for "Uncreative" R Users](https://arapp.thinkific.com/courses/insightful-data-visualizations-for-uncreative-r-users) course by Albert Rapp, [Communicating with Data: The Art of Writing for Data Science](https://www.amazon.com/Communicating-Data-Art-Writing-Science/dp/0198862741) by Deborah Nolan and Sara Stoudt, and the [Truthful Art, The: Data, Charts, and Maps for Communication](https://www.amazon.com/Truthful-Art-Data-Charts-Communication/dp/0321934075/), by  Alberto Cairo.
+Great resources for this include the [Insightful Data Visualizations for "Uncreative" R Users](https://arapp.thinkific.com/courses/insightful-data-visualizations-for-uncreative-r-users) course by Albert Rapp, [Communicating with Data: The Art of Writing for Data Science](https://www.amazon.com/Communicating-Data-Art-Writing-Science/dp/0198862741) by Deborah Nolan and Sara Stoudt, and [*The Truthful Art: Data, Charts, and Maps for Communication*](https://www.amazon.com/Truthful-Art-Data-Charts-Communication/dp/0321934075/) by Alberto Cairo.
 
 
