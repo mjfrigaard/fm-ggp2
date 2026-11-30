@@ -42,10 +42,10 @@ Each chapter sets its theme once in the setup chunk with `ggplot2::theme_set()`,
 #| eval: false
 #| echo: true
 #| code-fold: show
-ggplot2::theme_set(ggrewindr::theme_gameboy(base_size = 14))
+ggplot2::theme_set(ggrewindr::theme_hh_console("gameboy", base_size = 14))
 ```
 
-We can also add a theme to a single graph like any other `ggplot2` theme. Below we simulate a few home PCs from 1998 and add `theme_netscape()`:
+We can also add a theme to a single graph like any other `ggplot2` theme. Below we simulate a few home PCs from 1998 and add `theme_internet("netscape")`:
 
 ```{r}
 #| label: theme_example
@@ -59,7 +59,7 @@ ggplot(home_pcs, aes(x = mhz, y = price)) +
   geom_point() +
   labs(title = "Home PCs in 1998", caption = "Simulated data",
        x = "Processor speed (MHz)", y = "Price (USD)") +
-  ggrewindr::theme_netscape(base_size = 14)
+  ggrewindr::theme_internet("netscape", base_size = 14)
 ```
 
 ## What the themes set
@@ -72,7 +72,7 @@ The 90s themes are built on `ggplot2::theme_bw()` and use features from `ggplot2
 
   - **Discrete palettes**: `palette.fill.discrete` and `palette.colour.discrete` set the colors for categorical variables, so mapping a variable to `fill` or `color` uses the theme's colors automatically.
 
-  - **Continuous palettes**: four themes (`theme_freshprince()`, `theme_bopit()`, `theme_geocities()`, and `theme_surge()`) also set `palette.fill.continuous`, which colors heatmaps, 2D histograms, and hexagon bins.
+  - **Continuous palettes**: four themes (`theme_shows("freshprince")`, `theme_toys("bopit")`, `theme_internet("geocities")`, and `theme_soda("surge")`) also set `palette.fill.continuous`, which colors heatmaps, 2D histograms, and hexagon bins.
 
   - **Default geoms**: `element_geom()` sets the default `fill`, `colour`, and font for layers like `geom_bar()` and `geom_point()`, so a graph with no color mapping still matches the theme.
 
@@ -91,8 +91,8 @@ The display fonts are system fonts that ship with macOS. Each theme registers it
 #| eval: false
 #| echo: true
 #| code-fold: show
-ggrewindr::theme_oksoda(base_family = "sans", title_family = "sans")
-ggrewindr::theme_batman(base_family = "sans", title_family = "sans")
+ggrewindr::theme_soda("oksoda", base_family = "sans", title_family = "sans")
+ggrewindr::theme_movies("batman", base_family = "sans", title_family = "sans")
 ```
 
 The `showtext` package draws the registered fonts in the graphs, so each chapter calls `showtext::showtext_auto()` in its setup chunk. The [themes vignette](https://mjfrigaard.github.io/ggrewindr/articles/themes.html) lists every theme's fonts.
@@ -107,13 +107,13 @@ The tables below list the theme used in each chapter and the 90s reference it's 
 
 | Chapter | Theme | Reference |
 |---|---|---|
-| [Bar graphs](bar_graphs.qmd) | `theme_gameboy()` | Original Game Boy screen |
-| [Histograms](histograms.qmd) | `theme_oksoda()` | OK Soda cans |
-| [Frequency polygons](frequency_polygons.qmd) | `theme_talkboy()` | Talkboy cassette recorder |
-| [Dot plots](dot_plots.qmd) | `theme_blockbuster()` | Blockbuster Video |
-| [Density plots](density_plots.qmd) | `theme_wired()` | WIRED magazine |
-| [Violin plots](violin_plots.qmd) | `theme_microdrive()` | IBM Microdrive |
-| [Box plots](box_plots.qmd) | `theme_n64()` | Nintendo 64 |
+| [Bar graphs](bar_graphs.qmd) | `theme_hh_console("gameboy")` | Original Game Boy screen |
+| [Histograms](histograms.qmd) | `theme_soda("oksoda")` | OK Soda cans |
+| [Frequency polygons](frequency_polygons.qmd) | `theme_tech("talkboy")` | Talkboy cassette recorder |
+| [Dot plots](dot_plots.qmd) | `theme_media("blockbuster")` | Blockbuster Video |
+| [Density plots](density_plots.qmd) | `theme_media("wired")` | WIRED magazine |
+| [Violin plots](violin_plots.qmd) | `theme_tech("microdrive")` | IBM Microdrive |
+| [Box plots](box_plots.qmd) | `theme_consoles("n64")` | Nintendo 64 |
 
 :::
 
@@ -123,12 +123,12 @@ The tables below list the theme used in each chapter and the 90s reference it's 
 
 | Chapter | Theme | Reference |
 |---|---|---|
-| [Grouped bar graphs](grp_bar_graphs.qmd) | `theme_jurassic()` | Jurassic Park (1993) |
-| [Summary bar graphs](sum_bar_graphs.qmd) | `theme_happymeal()` | McDonald’s Happy Meal box |
-| [Overlapping bar graphs](overlapping_bar_graphs.qmd) | `theme_netware()` | Novell NetWare |
-| [Heatmaps](heatmaps.qmd) | `theme_freshprince()` | The Fresh Prince of Bel-Air |
-| [Waffle charts](waffle_charts.qmd) | `theme_pogs()` | Pogs milk caps |
-| [Cleveland dot plots](cleveland_dot_plots.qmd) | `theme_walkman()` | Sony Walkman Sports |
+| [Grouped bar graphs](grp_bar_graphs.qmd) | `theme_movies("jurassic")` | Jurassic Park (1993) |
+| [Summary bar graphs](sum_bar_graphs.qmd) | `theme_snacks("happymeal")` | McDonald’s Happy Meal box |
+| [Overlapping bar graphs](overlapping_bar_graphs.qmd) | `theme_tech("palmpilot")` | PalmPilot Professional |
+| [Heatmaps](heatmaps.qmd) | `theme_shows("freshprince")` | The Fresh Prince of Bel-Air |
+| [Waffle charts](waffle_charts.qmd) | `theme_toys("pogs")` | Pogs milk caps |
+| [Cleveland dot plots](cleveland_dot_plots.qmd) | `theme_tech("walkman")` | Sony Walkman Sports |
 
 :::
 
@@ -138,11 +138,11 @@ The tables below list the theme used in each chapter and the 90s reference it's 
 
 | Chapter | Theme | Reference |
 |---|---|---|
-| [Diverging bar graphs](diverging_bar_graphs.qmd) | `theme_orbitz()` | Orbitz drink |
-| [Stacked densities](stacked_filled_density_graphs.qmd) | `theme_netscape()` | Netscape Navigator |
-| [Mosaic plots](mosaic_plots.qmd) | `theme_titanic()` | Titanic (1997) |
-| [Pie charts](pie_charts.qmd) | `theme_koosh()` | Koosh ball |
-| [Treemaps](treemaps.qmd) | `theme_j2me()` | J2ME phone games |
+| [Diverging bar graphs](diverging_bar_graphs.qmd) | `theme_soda("orbitz")` | Orbitz drink |
+| [Stacked densities](stacked_filled_density_graphs.qmd) | `theme_internet("netscape")` | Netscape Navigator |
+| [Mosaic plots](mosaic_plots.qmd) | `theme_movies("titanic")` | Titanic (1997) |
+| [Pie charts](pie_charts.qmd) | `theme_toys("koosh")` | Koosh ball |
+| [Treemaps](treemaps.qmd) | `theme_hh_console("gamegear")` | Sega Game Gear |
 
 :::
 
@@ -152,15 +152,15 @@ The tables below list the theme used in each chapter and the 90s reference it's 
 
 | Chapter | Theme | Reference |
 |---|---|---|
-| [Overlapping histograms](overlapping_histograms.qmd) | `theme_tamagotchi()` | Tamagotchi |
-| [Overlapping frequency polygons](overlapping_frequency_polygons.qmd) | `theme_supersoaker()` | Super Soaker |
-| [Overlapping dot plots](overlapping_dot_plots.qmd) | `theme_goosebumps()` | Goosebumps books |
-| [Beeswarm plots](beeswarm_plots.qmd) | `theme_tetris()` | Tetris |
-| [Overlapping density plot](overlapping_stacked_density_plots.qmd) | `theme_pager()` | Two way pagers |
-| [Ridgeline plots](ridgeline_plots.qmd) | `theme_squeezit()` | Squeezit drinks |
-| [Grouped box plots](grouped_box_plots.qmd) | `theme_oregontrail()` | The Oregon Trail |
-| [Grouped violin plots](grouped_violin_plots.qmd) | `theme_aim()` | AOL Instant Messenger |
-| [Raincloud plots](raincloud_plots.qmd) | `theme_rzone()` | Tiger R-Zone |
+| [Overlapping histograms](overlapping_histograms.qmd) | `theme_toys("tamagotchi")` | Tamagotchi |
+| [Overlapping frequency polygons](overlapping_frequency_polygons.qmd) | `theme_toys("supersoaker")` | Super Soaker |
+| [Overlapping dot plots](overlapping_dot_plots.qmd) | `theme_media("goosebumps")` | Goosebumps books |
+| [Beeswarm plots](beeswarm_plots.qmd) | `theme_games("tetris")` | Tetris |
+| [Overlapping density plot](overlapping_stacked_density_plots.qmd) | `theme_tech("pager")` | Two way pagers |
+| [Ridgeline plots](ridgeline_plots.qmd) | `theme_snacks("squeezit")` | Squeezit drinks |
+| [Grouped box plots](grouped_box_plots.qmd) | `theme_games("oregontrail")` | The Oregon Trail |
+| [Grouped violin plots](grouped_violin_plots.qmd) | `theme_internet("aim")` | AOL Instant Messenger |
+| [Raincloud plots](raincloud_plots.qmd) | `theme_consoles("rzone")` | Tiger R-Zone |
 
 :::
 
@@ -170,13 +170,13 @@ The tables below list the theme used in each chapter and the 90s reference it's 
 
 | Chapter | Theme | Reference |
 |---|---|---|
-| [Line graphs](line_graphs.qmd) | `theme_batman()` | Batman (1989) |
-| [Grouped line graphs](grp_line_graphs.qmd) | `theme_snick()` | SNICK |
-| [Bump charts](bump_charts.qmd) | `theme_visor()` | Handspring Visor |
-| [Slope graphs](slope_graphs.qmd) | `theme_savedbythebell()` | Saved by the Bell |
-| [Stream plots](stream_plots.qmd) | `theme_hypercolor()` | Hypercolor |
-| [Alluvial charts](alluvial_charts.qmd) | `theme_y2k()` | Y2K |
-| [Instance chart](instance_chart.qmd) | `theme_gushers()` | Fruit Gushers |
+| [Line graphs](line_graphs.qmd) | `theme_movies("batman")` | Batman (1989) |
+| [Grouped line graphs](grp_line_graphs.qmd) | `theme_toons("snick")` | SNICK |
+| [Bump charts](bump_charts.qmd) | `theme_tech("visor")` | Handspring Visor |
+| [Slope graphs](slope_graphs.qmd) | `theme_shows("savedbythebell")` | Saved by the Bell |
+| [Stream plots](stream_plots.qmd) | `theme_soda("bawls")` | Bawls Guarana |
+| [Alluvial charts](alluvial_charts.qmd) | `theme_media("y2k")` | Y2K |
+| [Instance chart](instance_chart.qmd) | `theme_snacks("gushers")` | Fruit Gushers |
 
 :::
 
@@ -186,14 +186,14 @@ The tables below list the theme used in each chapter and the 90s reference it's 
 
 | Chapter | Theme | Reference |
 |---|---|---|
-| [Scatter plots](scatter_plot.qmd) | `theme_doom()` | Doom |
-| [Grouped scatter plots](grouped_scatter_plots.qmd) | `theme_consolewars()` | Console wars |
-| [Bubble charts](bubble_charts.qmd) | `theme_seinfeld()` | Seinfeld |
-| [Grouped bubble graph](grouped_bubble_charts.qmd) | `theme_powerrangers()` | Power Rangers |
-| [Parallel sets](parallel_sets.qmd) | `theme_cuseeme()` | CU-SeeMe |
-| [Density contours](density_contours.qmd) | `theme_bopit()` | Bop It |
-| [2D histograms](bins_2d.qmd) | `theme_geocities()` | GeoCities |
-| [Hexagon bins](hex_bins.qmd) | `theme_surge()` | Surge |
+| [Scatter plots](scatter_plot.qmd) | `theme_games("doom")` | Doom |
+| [Grouped scatter plots](grouped_scatter_plots.qmd) | `theme_consoles("consolewars")` | Console wars |
+| [Bubble charts](bubble_charts.qmd) | `theme_shows("seinfeld")` | Seinfeld |
+| [Grouped bubble graph](grouped_bubble_charts.qmd) | `theme_shows("powerrangers")` | Power Rangers |
+| [Parallel sets](parallel_sets.qmd) | `theme_tech("cuseeme")` | CU-SeeMe |
+| [Density contours](density_contours.qmd) | `theme_toys("bopit")` | Bop It |
+| [2D histograms](bins_2d.qmd) | `theme_internet("geocities")` | GeoCities |
+| [Hexagon bins](hex_bins.qmd) | `theme_soda("surge")` | Surge |
 
 :::
 

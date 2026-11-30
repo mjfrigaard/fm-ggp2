@@ -16,14 +16,14 @@ source("_common.R")
 # use font
 showtext::showtext_auto()
 # set theme
-ggplot2::theme_set(ggrewindr::theme_koosh(
+ggplot2::theme_set(ggrewindr::theme_toys("koosh",
     base_size = 14))
 ```
 
 ::: {.callout-tip collapse="true" appearance="simple"}
-## Theme: `theme_koosh()`
+## Theme: `theme_toys("koosh")`
 
-Graphs in this chapter use `ggrewindr::theme_koosh()`, built from a tri color Koosh ball: a white background, an orange frame, orange, purple, and black filament marks, peach and lilac accents, and a Varela Round title.
+Graphs in this chapter use `ggrewindr::theme_toys("koosh")`, built from a tri color Koosh ball: a white background, an orange frame, orange, purple, and black filament marks, peach and lilac accents, and a Varela Round title.
 :::
 
 :::: {.callout-note collapse="false" icon=false}
@@ -57,7 +57,7 @@ koosh_pie <- koosh_balls |>
       levels = c("Tri color", "Rainbow", "Neon", "Glow"))) |>
   arrange(style)
 pie_labels <- paste0(round(100 * koosh_pie$perc), "%")
-pie_theme <- ggrewindr::theme_koosh(base_size = 14) +
+pie_theme <- ggrewindr::theme_toys("koosh", base_size = 14) +
   theme(axis.text = element_blank(), axis.title = element_blank(),
         axis.ticks = element_blank(), panel.grid.major = element_blank(),
         legend.position = "bottom")
@@ -321,7 +321,7 @@ The four slices look like four quarters, and without the labels we couldn't rank
 #| out-height: '100%'
 #| out-width: '100%'
 pie_labels <- paste0(round(100 * koosh_pie$perc), "%")
-pie_theme <- ggrewindr::theme_koosh(base_size = 14) +
+pie_theme <- ggrewindr::theme_toys("koosh", base_size = 14) +
   theme(axis.text = element_blank(), axis.title = element_blank(),
         axis.ticks = element_blank(), panel.grid.major = element_blank(),
         legend.position = "bottom")
@@ -357,7 +357,7 @@ ggp2_pie +
 #| out-width: '100%'
 #| layout-nrow: 1
 pie_labels <- paste0(round(100 * koosh_pie$perc), "%")
-pie_theme <- ggrewindr::theme_koosh(base_size = 14) +
+pie_theme <- ggrewindr::theme_toys("koosh", base_size = 14) +
   theme(axis.text = element_blank(), axis.title = element_blank(),
         axis.ticks = element_blank(), panel.grid.major = element_blank(),
         legend.position = "bottom")

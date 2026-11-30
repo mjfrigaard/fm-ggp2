@@ -16,14 +16,14 @@ source("_common.R")
 # use font
 showtext::showtext_auto()
 # set theme
-ggplot2::theme_set(ggrewindr::theme_orbitz(
-    base_size = 14))
+ggplot2::theme_set(ggrewindr::theme_soda("orbitz",
+    base_size = 14, mode = "light"))
 ```
 
 ::: {.callout-tip collapse="true" appearance="simple"}
-## Theme: `theme_orbitz()`
+## Theme: `theme_soda("orbitz")`
 
-Graphs in this chapter use `ggrewindr::theme_orbitz()`, built from Orbitz, the 1997 drink with floating balls: a black background, a gold frame, gold and magenta ball marks, sand, maroon, and amber accents, and a Permanent Marker title.
+Graphs in this chapter use `ggrewindr::theme_soda("orbitz")`, built from Orbitz, the 1997 drink with floating balls: a black background, a gold frame, gold and magenta ball marks, sand, maroon, and amber accents, and a Permanent Marker title.
 :::
 
 :::: {.callout-note collapse="false" icon=false}
@@ -124,7 +124,13 @@ ggp2_bars_diverg +
   labs_geom_bar_diverg
 ```
 
-For example, we can use the length of the bar from the reference line to compare Orbitz's share across all weeks (i.e., comparing the magenta bars to each other).
+::: {.column-margin}
+
+![](https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/Orbitz_%28Drink%29_Logo.svg/1280px-Orbitz_%28Drink%29_Logo.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail){width=100 fig-align="center" fig-alt="A logo for the Orbitz drink brand"}
+
+:::
+
+For example, we can use the length of the bar from the reference line to compare the purchases of the [Orbitz beverage](https://en.wikipedia.org/wiki/Orbitz_(drink)) across all weeks (i.e., comparing the magenta bars to each other).
 
 ### Horizontal bars
 
@@ -154,7 +160,13 @@ ggp2_bar_diverg_vert +
   labs_geom_bar_diverg_vert
 ```
 
-We can also compare Surge vs. Orbitz within each week (i.e., compare the gold bar to the right of the line with the magenta bar to the left of it within each week).
+::: {.column-margin}
+
+![](https://upload.wikimedia.org/wikipedia/en/c/c7/Surge_logo.png){width=250 fig-alt="A logo for the Surge drink brand" fig-align="center"}
+
+:::
+
+We can also compare two drinks (i.e., [Surge](https://en.wikipedia.org/wiki/Surge_(drink)) vs. Orbitz) within each week (i.e., compare the gold bar to the right of the line with the magenta bar to the left of it within each week).
 
 ## Set up
 
@@ -182,9 +194,11 @@ library(tidyr) # for uncount()
 
 ### DATA {.unnumbered .fm-label}
 
-[Orbitz](https://en.wikipedia.org/wiki/Orbitz_(drink)) hit shelves in 1997 with colorful gel balls floating in a clear, fruity drink. Kids bought it once to see the balls, and then most of them went back to [Surge](https://en.wikipedia.org/wiki/Surge_(drink)). We'll simulate a weekly lunchroom survey of 400 kids over the seven weeks after Orbitz arrived, asking which drink they bought that week: Surge, Orbitz, or something else (`Other`).
+[Orbitz](https://en.wikipedia.org/wiki/Orbitz_(drink)) came out in 1997. It was a strange non-carbonated fruity drink with colorful gel balls floating in a clear bottle. We bought it once to see what these suspended orbs were all about, and then most of us went back to drinking [Surge](https://en.wikipedia.org/wiki/Surge_(drink)). 
 
-Surge's chance of being picked grows each week as the novelty wears off (`p_surge`), Orbitz gets what's left of 80% (`p_orbitz`), and `Other` stays at 20%. For each kid, `runif()` draws a number between 0 and 1, and `case_when()` turns that number into a choice using the week's probabilities. Then we keep Surge and Orbitz, calculate each one's share of the 400 kids, and make Orbitz's share negative so it points down. Setting the seed with `set.seed()` means you'll get the same 2,800 answers every time you run the code below.
+For this graph, we'll simulate a weekly lunchroom survey of 400 kids over seven weeks after Orbitz arrived, asking which drink they bought that week: Surge, Orbitz, or something else (`Other`).
+
+To make these data more realistic, we'll apply the following math: Surge's chance of being picked grows each week as the novelty wears off (`p_surge`), Orbitz gets what's left of 80% (`p_orbitz`), and `Other` stays at 20%. For each kid, `runif()` draws a number between 0 and 1, and `case_when()` turns that number into a choice using the week's probabilities. Then we keep Surge and Orbitz, calculate each one's share of the 400 kids, and make Orbitz's share negative so it points down. Setting the seed with `set.seed()` means we'll get the same 2,800 answers every time you run the code below.
 
 ```{r}
 #| label: data_code_diverging_bar
