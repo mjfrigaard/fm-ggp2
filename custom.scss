@@ -24,12 +24,15 @@ code {
   color: #FFFFFF;
 }
 
+// narrative text is a little smaller than the default
+$fm-text-size: 0.95rem;
+
 // chapter labels and notes (colors work in light and dark mode)
 :is(h3, h4).fm-label { font-size: 1.15rem; color: $fm-grape; }  // PACKAGES, DATA, CODE, GRAPH headings
 :is(h3, h4).fm-step  { font-size: 1.10rem; color: $fm-grape; }  // COUNT IT, DRAW IT, NAME IT, CHANGE IT headings
 .fm-req-title { font-size: 1.10em; color: $fm-bondi; }   // Requirements:
 .fm-req      { font-size: 1.05em; color: $fm-ink; }      // each requirement
-.fm-small    { font-size: 0.95rem; }
+.fm-small    { font-size: $fm-text-size; }        // narrative text
 .fm-table    { font-size: 0.90rem; }
 .fm-note     { font-size: 0.80em; color: $fm-bondi; }
 .fm-caution  { color: $fm-tangerine; }
@@ -50,7 +53,13 @@ svg.mermaid-js .node code {
   padding: 0;
 }
 
-// code chunks and their output, a little smaller than body text
-pre {
-  font-size: .92em;
+// inline code scaled like the code chunks, so monospace looks the same size as the text
+:not(pre) > code {
+  font-size: 0.85em;
+}
+
+// code chunks and their output, 92% of the narrative text
+pre,
+pre.sourceCode {
+  font-size: $fm-text-size * 0.92;
 }
