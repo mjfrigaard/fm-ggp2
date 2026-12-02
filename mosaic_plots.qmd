@@ -100,9 +100,7 @@ We can build mosaic plots using the [`ggmosaic` package.](https://haleyjeppson.g
 
 ### PACKAGES {.unnumbered .fm-label}
 
-::: {.fm-small}
 Install packages.
-:::
 
 
 ```{r}
@@ -123,11 +121,9 @@ library(dplyr) # for tibble() and data manipulation
 
 ### DATA {.unnumbered .fm-label}
 
-::: {.fm-small}
 *Titanic* (1997) stayed in theaters for months, and plenty of fans (especially teenagers) went back to see it again and again.
 
 We'll simulate 500 moviegoers in three linked steps. First, `sample()` decides each fan's `age_group`. Next, each age group gets its own chances of seeing the movie once, twice, or three or more times (`viewings`). Finally, the more times a fan saw the movie, the more likely they were to buy the soundtrack (`soundtrack`). For each fan, `runif()` draws a number between 0 and 1 and compares it to the chance for that fan's number of viewings. Setting the seed with `set.seed()` means you'll get the same 500 fans every time you run the code below.
-:::
 
 ```{r}
 #| label: data_code_mosaic
@@ -530,7 +526,6 @@ Another option for including a conditioning variable is including facets. In the
 
 The `divider` argument lets us control how the tiles are split (vertically and horizontally). Below are the two vertical orientation options for the `divider` argument.
 
-::: {.fm-small}
 ```{r}
 #| label: patchwork_mosaic_run_v
 #| fig-asp: 1.1
@@ -578,12 +573,10 @@ ggp2_mosaic_vspine +
   patchwork::plot_layout(
     nrow = 2, guides = 'collect')
 ```
-:::
 
 
 The two horizontal orientation options make the axis text harder to read, so these need to be manipulated manually.
 
-::: {.fm-small}
 ```{r}
 #| label: patchwork_mosaic_run_h
 #| fig-asp: 1.1
@@ -624,4 +617,3 @@ ggp2_mosaic_hspine +
   patchwork::plot_layout(
     nrow = 2, guides = 'collect')
 ```
-:::

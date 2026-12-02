@@ -113,9 +113,7 @@ The area under the curve represents the total probability (it adds up to one). T
 
 ### PACKAGES {.unnumbered .fm-step}
 
-::: {.fm-small}
 Install packages.
-:::
 
 
 ```{r}
@@ -134,11 +132,9 @@ library(dplyr) # for tibble() and data manipulation
 
 ### DATA {.unnumbered .fm-step}
 
-::: {.fm-small}
 [WIRED](https://en.wikipedia.org/wiki/Wired_(magazine)) has covered technology and culture since its first issue in 1993. Picture a month of WIRED stories: lots of short news posts, plus long features like the ones in the magazine's Big Interview issue.
 
 We'll simulate the reading times of 400 stories in two steps. First, `sample()` decides whether each story is a news post or a feature. Then `rnorm()` draws a reading time from that format's own normal distribution. Setting the seed with `set.seed()` means you'll get the same 400 stories every time you run the code below.
-:::
 
 ```{r}
 #| label: data_code_density
@@ -301,7 +297,6 @@ All 148 features are still in the data, but only the fill colors show them. I've
 
 ### CODE {.unnumbered .fm-step}
 
-::: {.fm-small}
 
 Create labels with `labs()`
 
@@ -311,7 +306,6 @@ Map `minutes` to the `x` axis
 
 Add the `geom_density()` layer
 
-:::
 
 ```{r}
 #| label: code_graph_density
@@ -357,11 +351,9 @@ ggp2_density +
   labs_density
 ```
 
-::: {.fm-small}
 A downside of density plots is that the `y` axis is hard to interpret.
 
 The `y` axis shows probability density, not a count of stories. Its units are 1 per minute, and the total area under the curve is one. That's why the values are so small (the peak is under 0.07), and why they would change if we measured reading time in hours instead of minutes. We read a density plot by where the curve is high and where it's low, so it's common to hide the `y` axis with `scale_y_continuous(NULL, breaks = NULL)`.
-:::
 
 ```{r}
 #| label: create_graph_density_no_y

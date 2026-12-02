@@ -120,9 +120,7 @@ pth + ln + stp +
 **PACKAGES:**
 :::
 
-::: {.fm-small}
 Install packages.
-:::
 
 ::: {style="font-size: 0.85em;"}
 ```{r}
@@ -143,9 +141,7 @@ library(ggplot2)
 **DATA:**
 :::
 
-::: {.fm-small}
 Load the `ggplot2::economics` data.
-:::
 
 ::: {style="font-size: 0.85em;"}
 ```{r}
@@ -165,9 +161,7 @@ dplyr::glimpse(economics)
 ### Basic Use
 
 ::: {.column-margin}
-::: {.fm-small}
 [`geom_line()`](https://ggplot2.tidyverse.org/reference/geom_path.html) *connects them in order of the variable on the x axis*
-:::
 :::
 
 ::: {.fm-label}
@@ -198,9 +192,7 @@ ggp2_line_base +
 **AESTHETICS:**
 :::
 
-::: {.fm-small}
 The required aesthetics are: `x` and `y` positions 
-:::
 
 ::: {style="font-size: 0.85em;"}
 ```{r}
@@ -220,7 +212,6 @@ ggp2_line_base +
 **OPTIONAL AESTHETICS:**
 :::
 
-::: {.fm-small}
 Optional aesthetics include: 
 
   - `group`  
@@ -233,13 +224,10 @@ Optional aesthetics include:
   
   - `linetype`  
   
-:::
 
 #### `group`
 
-::: {.fm-small}
 To explore `group`, we'll load some data on *Building Permit Data for United States* from [Texas A & M's Real Estate Research Center](https://www.recenter.tamu.edu/data/building-permits#!/state/United_States). 
-:::
 
 ::: {style="font-size: 0.85em;"}
 ```{r}
@@ -255,9 +243,7 @@ dplyr::glimpse(permits_raw)
 ```
 :::
 
-::: {.fm-small}
 First we'll create the `yr_shift` and `yr_mnth` variables, and limit the data to `2010` - `2020`.
-:::
 
 ::: {style="font-size: 0.85em;"}
 ```{r}
@@ -284,11 +270,9 @@ utils::head(permits, 10)
 ```
 :::
 
-::: {.fm-small}
 `yr_shift` leaves `01/2010` as `2010.000`, but  `02/2010` becomes `2010.083`, and `03/2010` shifts a little bit more to `2010.167`, and so on.
 
 If we try to view the change in `f1units` using `geom_line()` with `yr_shift` and `yr_mnth`, we see the following:
-:::
 
 ::: {style="font-size: 0.85em;"}
 ```{r}
@@ -312,9 +296,7 @@ ggplot(data = permits,
 ```
 :::
 
-::: {.fm-small}
 We can see the lines aren't acting like we expected, but if we map the `area` variable to `group`...
-:::
 
 ::: {style="font-size: 0.85em;"}
 ```{r}
@@ -336,15 +318,11 @@ ggplot(data = permits,
 ```
 :::
 
-::: {.fm-small}
 We can see the lines are now separated by `area`.
-:::
 
 #### `color`
 
-::: {.fm-small}
 The `color` aesthetic can be set or mapped, and is useful for differentiating categorical levels.
-:::
 
 ::: {style="font-size: 0.85em;"}
 ```{r}
@@ -389,9 +367,7 @@ ggp2_line_base +
 
 #### `linewidth`
 
-::: {.fm-small}
 The `linewidth` determines the size of the line. 
-:::
 
 ::: {style="font-size: 0.85em;"}
 ```{r}
@@ -415,9 +391,7 @@ ggp2_line_base_long +
 
 #### `alpha`
 
-::: {.fm-small}
 The alpha sets the opacity of the line (and is useful for overlapping lines).
-:::
 
 ::: {style="font-size: 0.85em;"}
 ```{r}
@@ -442,9 +416,7 @@ ggp2_line_base_long +
 
 #### `linetype`
 
-::: {.fm-small}
 The `linetype` can be mapped or set with values from [ggplot2-specs](https://ggplot2.tidyverse.org/articles/ggplot2-specs.html#lines)
-:::
 
 ::: {style="font-size: 0.85em;"}
 ```{r}
@@ -475,15 +447,11 @@ ggp2_line_base_long +
 **ARGUMENTS:**
 :::
 
-::: {.fm-small}
 We've defined two functions for displaying the arguments in `geom_path()`: `path_linetype()` displays the different `linetype` options, and `path_lines()` displays the options for `lineend` and `linejoin`.
-:::
 
 #### `linetype`
 
-::: {.fm-small}
 We've defined `line_linetype()`, a function that lets us quickly specify the `linetype` aesthetic for `geom_line()`:
-:::
 
 ::: {style="font-size: 0.85em;"}
 ```{r}
@@ -514,9 +482,7 @@ line_linetype <- function(type = "solid") {
 ```
 :::
 
-::: {.fm-small}
 The white line displays the `linetype` against a black backdrop to enhance visibility. See the `lineend` argument in the section below: 
-:::
 
 ::: {style="font-size: 0.85em;"}
 ```{r}
@@ -541,13 +507,11 @@ line_linetype(type = "solid")
 ```
 :::
 
-::: {.fm-small}
 Below the define `line_lines()`, which builds line graphs with  `geom_line()`'s `lineend` and `linejoin` arguments set to `"round"`, `"butt"`, or `"square"` and `"bevel"`, `"round"`, and `"mitre"`. 
 
 The `linewidth` (`lw`) and `linemitre` (`lnmtr`) can be adjusted to exaggerate their effects.
 
 We've added white lines/points to illustrate the data points.
-:::
 
 ::: {style="font-size: 0.85em;"}
 ```{r}
@@ -589,11 +553,9 @@ line_lines <- function(lw = 5, lend = 'r', ljoin = 'r', lnmtr = NULL) {
 
 #### Lineend: `round`
 
-::: {.fm-small}
 A "round" line ending extends the line width slightly and produces curved caps at the start and end of the line (with the intersecting values at the center).
 
 *The white line/points are the data points*
-:::
 
 ::: {style="font-size: 0.85em;"}
 ```{r}
@@ -614,11 +576,9 @@ line_lines(lw = 15, lend = "r", ljoin = "b") # round/bevel
 
 #### Linejoin: `round`
 
-::: {.fm-small}
 A "round" line join produces a curve at the intersection of points on the line.
 
 *The white line/points are the data points*
-:::
 
 ::: {style="font-size: 0.85em;"}
 ```{r}
@@ -639,11 +599,9 @@ line_lines(lw = 15, lend = "s", ljoin = "r") # square/round
 
 #### Lineend: `butt`
 
-::: {.fm-small}
 A "butt" line end produces an abrupt ending at the start and end of the data points along the line.
 
 *The white line/points are the data points*
-:::
 
 ::: {style="font-size: 0.85em;"}
 ```{r}
@@ -664,11 +622,9 @@ line_lines(lw = 15, lend = "b", ljoin = "b") # butt/bevel
 
 #### Linejoin: `mitre`
 
-::: {.fm-small}
 A "mitre" line join extends the area of the line width between intersecting points, giving each connecting point a straight edge. 
 
 *The white line/points are the data points*
-:::
 
 ::: {style="font-size: 0.85em;"}
 ```{r}
@@ -689,11 +645,9 @@ line_lines(lw = 15, lend = "r", ljoin = "m") # round/mitre
 
 #### Lineend: `square`
 
-::: {.fm-small}
 A "square" line ending extends the line width slightly and produces a square cap at the start and end of the line (with the intersecting values at the center).
 
 *The white line/points are the data points*
-:::
 
 ::: {style="font-size: 0.85em;"}
 ```{r}
@@ -714,11 +668,9 @@ line_lines(lw = 15, lend = "s", ljoin = "b") # square/bevel
 
 #### Linejoin: `bevel`
 
-::: {.fm-small}
 A "bevel" line join 'shaves' the line width at the intersection of data points and curves the line with by producing two additional angles (with the intersecting values at the center of the two angles).
 
 *The white line/points are the data points*
-:::
 
 ::: {style="font-size: 0.85em;"}
 ```{r}
@@ -742,9 +694,7 @@ line_lines(lw = 15, lend = "r", ljoin = "b") # round/bevel
 
 #### `geom_line()` vs. `geom_step()`
 
-::: {.fm-small}
 [`geom_step()` *is useful when you want to highlight exactly when the `y` value changes*](https://ggplot2.tidyverse.org/reference/geom_path.html)
-:::
 
 ::: {style="font-size: 0.85em;"}
 ```{r}

@@ -20,6 +20,15 @@ ggplot2::theme_set(ggrewindr::theme_snacks("gushers",
     base_size = 14))
 ```
 
+```{r}
+#| label: status
+#| results: "asis"
+#| echo: false
+# status ----
+# polish, dev, draft, complete
+status("polish")
+```
+
 ::: {.callout-tip collapse="true" appearance="simple"}
 ## Theme: `theme_snacks("gushers")`
 
@@ -43,13 +52,13 @@ library(ggplot2)
 library(dplyr)
 library(tidyr)
 snack_flavors <- tibble(
-  flavor = c("Strawberry", "Lime", "Blue raspberry", "Orange",
-           "Watermelon", "Berry punch", "Sour apple", "Mystery"),
-  before = c(4, 0.3, 1, 1.5, 0.2, 1, 0.05, 0.05),
-  after = c(8, 1.5, 4, 1.5, 0.8, 1.5, 2, 3),
-  debut = c(1991, 1991, 1991, 1991, 1991, 1992, 1998, 2001))
+  flavor = c("Strawberry splash", "Gushin' grape",
+             "Sour berry blast", "Watermelon"),
+  before = c(0, 0, 0, 0),
+  after = c(4, 2.5, 1, 6),
+  debut = c(1991, 1991, 1994, 1997))
 set.seed(1993)
-lunch_trades <- expand_grid(year = 1980:2005, snack_flavors) |>
+lunch_trades <- expand_grid(year = 1991:2005, snack_flavors) |>
   mutate(flavor = factor(flavor, levels = snack_flavors$flavor),
          avg_n = if_else(year < debut, before, after),
          n = rpois(n(), lambda = avg_n)) |>
@@ -59,7 +68,7 @@ gushers_trades <- lunch_trades |>
 labs_inst_gushers <- labs(
   title = "Fruit Gushers",
   caption = "Simulated data",
-  subtitle = "Fruit snack trades at one lunch table, 1980 - 2005",
+  subtitle = "Fruit snack trades at one lunch table, 1991 - 2005",
   x = "Year", y = "Flavor")
 ggp2_inst_gushers <- ggplot(data = gushers_trades,
     mapping = aes(x = year,
@@ -124,9 +133,9 @@ library(tidyr) # for expand_grid()
 
 ### DATA {.unnumbered .fm-label}
 
-Fruit Gushers arrived in 1991: fruit snacks with a liquid center, sold with commercials where a kid's head turned into a giant piece of fruit. Fruit snacks were already the currency of the lunch table, and a new Gushers flavor made its fruit worth more.
+Betty Crocker brought out Fruit Gushers in 1991: fruit snacks with a liquid center, in two flavors, Strawberry Splash and Gushin' Grape. They reached most stores in 1992, with commercials where a kid's head turned into a giant piece of fruit. Watermelon came out in 1997 and became the brand's most popular flavor.
 
-We'll simulate how many packs of each flavor were traded at one lunch table every year from 1980 to 2005. Each flavor in `snack_flavors` has an average number of trades per year `before` its pretend Gushers `debut` and an average `after` it (berry punch shows up in 1992, sour apple in 1998, and mystery in 2001). `rpois()` draws each year's count (`n`) from the matching average. Setting the seed with `set.seed()` means you'll get the same `r nrow(lunch_trades)` flavor years every time you run the code below.
+We'll simulate how many packs of each flavor were traded at one lunch table every year from 1991 to 2005. Each flavor in `snack_flavors` has a `debut` year (sour berry blast shows up around 1994, and watermelon in 1997) and an average number of trades per year `before` and `after` it. Nobody can trade a flavor before it's sold, so every `before` average is zero, and watermelon, the favorite, gets the highest `after` average. `rpois()` draws each year's count (`n`) from the matching average. Setting the seed with `set.seed()` means you'll get the same `r nrow(lunch_trades)` flavor years every time you run the code below.
 
 ```{r}
 #| label: data_code_inst
@@ -134,14 +143,14 @@ We'll simulate how many packs of each flavor were traded at one lunch table ever
 #| eval: true
 #| echo: true
 snack_flavors <- tibble(
-  flavor = c("Strawberry", "Lime", "Blue raspberry", "Orange", # eight Gushers flavors
-           "Watermelon", "Berry punch", "Sour apple", "Mystery"),
-  before = c(4, 0.3, 1, 1.5, 0.2, 1, 0.05, 0.05), # average yearly trades before the debut
-  after = c(8, 1.5, 4, 1.5, 0.8, 1.5, 2, 3), # average yearly trades after the debut
-  debut = c(1991, 1991, 1991, 1991, 1991, 1992, 1998, 2001) # pretend debut year for each flavor
+  flavor = c("Strawberry splash", "Gushin' grape", # two launch flavors
+             "Sour berry blast", "Watermelon"), # two later flavors
+  before = c(0, 0, 0, 0), # no trades before a flavor was on sale
+  after = c(4, 2.5, 1, 6), # average yearly trades after the debut
+  debut = c(1991, 1991, 1994, 1997) # year each flavor came out
   )
 set.seed(1993) # same trades every time the code runs
-lunch_trades <- expand_grid(year = 1980:2005, snack_flavors) |> # every flavor in every year
+lunch_trades <- expand_grid(year = 1991:2005, snack_flavors) |> # every flavor in every year
   mutate(
     flavor = factor(flavor, levels = snack_flavors$flavor), # keep the order above
     avg_n = if_else(year < debut, before, after), # pick the average for that year
@@ -169,7 +178,7 @@ An instance chart is built from two things: whether a flavor shows up in a given
 
 ### COUNT IT {.unnumbered .fm-step}
 
-Start with lime in the five years before and after Gushers arrived.
+Start with watermelon in the five years before and after its 1997 debut.
 
 ```{r}
 #| label: count_values_inst
@@ -177,10 +186,10 @@ Start with lime in the five years before and after Gushers arrived.
 #| eval: true
 #| echo: true
 lunch_trades |>
-  filter(flavor == "Lime", year >= 1986, year <= 1995)
+  filter(flavor == "Watermelon", year >= 1992, year <= 2001)
 ```
 
-Before 1991, most years have no lime trades at all. Below we count the years with zero trades (`zero_years`) for each flavor, before and after its debut.
+Before 1997, watermelon has no trades at all, because it wasn't sold yet. Below we count the years with zero trades (`zero_years`) for each flavor, before and after its debut. The two launch flavors have no years before their debut, so their `before` columns are `NA`.
 
 ```{r}
 #| label: count_summary_inst
@@ -197,26 +206,26 @@ zero_counts <- lunch_trades |>
 zero_counts
 ```
 
-Lime went `r zero_counts$zero_years_before[zero_counts$flavor == "Lime"]` of `r zero_counts$years_before[zero_counts$flavor == "Lime"]` years without a trade before Gushers, and only `r zero_counts$zero_years_after[zero_counts$flavor == "Lime"]` of `r zero_counts$years_after[zero_counts$flavor == "Lime"]` years after it. Strawberry, the most popular flavor, never had a year without a trade.
+Watermelon went `r zero_counts$zero_years_before[zero_counts$flavor == "Watermelon"]` of `r zero_counts$years_before[zero_counts$flavor == "Watermelon"]` years without a trade before its debut, and `r zero_counts$zero_years_after[zero_counts$flavor == "Watermelon"]` of `r zero_counts$years_after[zero_counts$flavor == "Watermelon"]` years without a trade after it. Sour berry blast, the flavor with the lowest average, went `r zero_counts$zero_years_after[zero_counts$flavor == "Sour berry blast"]` of `r zero_counts$years_after[zero_counts$flavor == "Sour berry blast"]` years without a trade after its debut.
 
 ### DRAW IT {.unnumbered .fm-step}
 
-The graph below draws lime's yearly counts as bars (including the zeros) and the same years as instance ticks across the bottom. Every gap in the ticks is a year with a bar of height zero.
+The graph below draws watermelon's yearly counts as bars (including the zeros) and the same years as instance ticks across the bottom. Every gap in the ticks is a year with a bar of height zero.
 
 ```{r}
 #| label: draw_inst
 #| code-fold: show
 #| eval: true
 #| echo: true
-lime <- lunch_trades |>
-  filter(flavor == "Lime")
-ggplot(lime, aes(x = year)) +
+watermelon <- lunch_trades |>
+  filter(flavor == "Watermelon")
+ggplot(watermelon, aes(x = year)) +
   geom_col(aes(y = n), fill = "#4E6B44") +
-  geom_point(data = filter(lime, n > 0), aes(y = -0.5),
+  geom_point(data = filter(watermelon, n > 0), aes(y = -0.5),
              shape = 124, size = 5, color = "#D01D27") +
-  geom_vline(xintercept = 1990.5, linetype = "dashed") +
-  annotate("text", x = 1990.3, y = max(lime$n), label = "Gushers come out", hjust = 1) +
-  labs(title = "Lime trades each year", x = "Year", y = "Lime trades")
+  geom_vline(xintercept = 1996.5, linetype = "dashed") +
+  annotate("text", x = 1996.3, y = max(watermelon$n), label = "Watermelon comes out", hjust = 1) +
+  labs(title = "Watermelon trades each year", x = "Year", y = "Watermelon trades")
 ```
 
 ### NAME IT {.unnumbered .fm-step}
@@ -227,9 +236,9 @@ $$
 n_{\text{flavor, year}} \sim \text{Poisson}(\lambda), \quad P(n = 0) = e^{-\lambda}
 $$
 
-The chance of an empty year depends only on $\lambda$. Before Gushers, lime's average is 0.3 trades a year, so $P(n = 0) = e^{-0.3} \approx `r round(exp(-0.3), 2)`$, and we'd expect about $11 \times `r round(exp(-0.3), 2)` \approx `r round(11 * exp(-0.3), 1)`$ empty years out of 11. After Gushers, the average jumps to 1.5, so $P(n = 0) = e^{-1.5} \approx `r round(exp(-1.5), 2)`$ and we'd expect about `r round(15 * exp(-1.5), 1)` empty years out of 15.
+The chance of an empty year depends only on $\lambda$. Before 1997, watermelon's average is 0, so $P(n = 0) = e^{0} = 1$, and all 6 years are empty. After its debut, the average jumps to 6, so $P(n = 0) = e^{-6} \approx `r round(exp(-6), 4)`$ and we'd expect about `r round(9 * exp(-6), 2)` empty years out of 9 (practically never).
 
-Strawberry averages 8 trades a year after Gushers, so an empty year has a chance of $e^{-8} \approx 0.0003$ (practically never). That's why rare flavors look like scattered ticks and popular flavors look like solid lines. Try changing lime's `after` value to `5` and its row fills in.
+Sour berry blast averages 1 trade a year after its debut, so an empty year has a chance of $e^{-1} \approx `r round(exp(-1), 2)`$, and we'd expect about $12 \times `r round(exp(-1), 2)` \approx `r round(12 * exp(-1), 1)`$ empty years out of 12. That's why rare flavors look like scattered ticks and popular flavors look like solid lines. Try changing sour berry blast's `after` value to `5` and its row fills in.
 
 ## Grammar
 
@@ -259,7 +268,7 @@ Strawberry averages 8 trades a year after Gushers, so an empty year has a chance
 labs_inst_gushers <- labs(
   title = "Fruit Gushers",
   caption = "Simulated data",
-  subtitle = "Fruit snack trades at one lunch table, 1980 - 2005",
+  subtitle = "Fruit snack trades at one lunch table, 1991 - 2005",
   x = "Year",
   y = "Flavor",
   alpha = "Trades per year")
@@ -291,7 +300,7 @@ ggp2_inst_gushers +
 labs_inst_gushers <- labs(
   title = "Fruit Gushers",
   caption = "Simulated data",
-  subtitle = "Fruit snack trades at one lunch table, 1980 - 2005",
+  subtitle = "Fruit snack trades at one lunch table, 1991 - 2005",
   x = "Year",
   y = "Flavor",
   alpha = "Trades per year")
@@ -330,7 +339,7 @@ gushers_trades_range |>
 
 Below we can see the count ranges have been built with the [interval notation](https://ggplot2.tidyverse.org/reference/cut_interval.html): `"(a,b]"`
 
-  - Most of the ticks fall in the lowest range, and every count above 9 belongs to strawberry after Gushers arrived.
+  - Most of the ticks fall in the lowest range, and the only count above 9 belongs to watermelon.
 
 ```{r}
 #| label: code_graph_inst_range
@@ -340,7 +349,7 @@ Below we can see the count ranges have been built with the [interval notation](h
 labs_inst_gushers_range <- labs(
   title = "Fruit Gushers",
   caption = "Simulated data",
-  subtitle = "Fruit snack trades at one lunch table, 1980 - 2005",
+  subtitle = "Fruit snack trades at one lunch table, 1991 - 2005",
   x = "Year",
   y = "Flavor",
   color = "Trades per year")
@@ -363,7 +372,7 @@ To demonstrate facets, we'll create two other variables: `year_range` and `group
 
   - `year_range` uses `ggplot2::cut_number()` to split the `year` into three groups with about the same number of ticks in each, then we build a label for each group from its first and last year
 
-  - `group` is a factor variable with two levels: `"Single fruit"` and `"Berry blends"` (blue raspberry and berry punch)
+  - `group` is a factor variable with two levels: `"Launch flavors"` (the two flavors from 1991) and `"Later flavors"` (sour berry blast and watermelon)
 
 ```{r}
 #| label: data_code_inst_fct
@@ -379,8 +388,8 @@ gushers_trades_fct <- gushers_trades |>
   ungroup() |>
   mutate(
     year_range = factor(year_range, levels = unique(year_range[order(year)])), # earliest to latest
-    group = if_else(flavor %in% c("Blue raspberry", "Berry punch"), "Berry blends", "Single fruit"), # two flavor groups
-    group = factor(group, levels = c("Single fruit", "Berry blends"))
+    group = if_else(debut == 1991, "Launch flavors", "Later flavors"), # two flavor groups
+    group = factor(group, levels = c("Launch flavors", "Later flavors"))
     )
 ```
 
@@ -401,7 +410,7 @@ In the graph, the panel labels come from the `levels` of `year_range`, so the su
 
   - We can also change the `shape` used in `geom_point()` to the pipe character (`"|"`)
 
-  - `facet_grid()` puts the flavor groups in rows and the year ranges in columns. With `scales = "free"`, each row keeps only its own flavors (so they line up across the row). Each column also picks its own `x` breaks, so we set them every five years with `scale_x_continuous()`
+  - `facet_grid()` puts the flavor groups in rows and the year ranges in columns. With `scales = "free"`, each row keeps only its own flavors (so they line up across the row). Each column also picks its own `x` breaks, so we set them every two years with `scale_x_continuous()`
 
 ```{r}
 #| label: code_graph_inst_facet
@@ -412,7 +421,7 @@ In the graph, the panel labels come from the `levels` of `year_range`, so the su
 labs_inst_gushers_facet <- labs(
   title = "Fruit Gushers",
   caption = "Simulated data",
-  subtitle = "Fruit snack trades at one lunch table, 1980 - 2005",
+  subtitle = "Fruit snack trades at one lunch table, 1991 - 2005",
   x = "Year",
   y = "Flavor")
 
@@ -423,7 +432,7 @@ ggp2_inst_gushers_facet <- ggplot(gushers_trades_fct,
                  shape = "|",
                  size = 3,
                  show.legend = FALSE) +
-  scale_x_continuous(breaks = seq(1980, 2005, by = 5)) +
+  scale_x_continuous(breaks = seq(1991, 2005, by = 2)) +
   scale_alpha_continuous(range = c(0.35, 1)) +
   facet_grid(group ~ year_range,
              scales = "free")

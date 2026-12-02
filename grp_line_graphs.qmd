@@ -55,8 +55,8 @@ nick_ratings <- tibble(
                            "Weekend", "Weekday"),
     yr_mnth = floor_date(date, unit = "month"),
     yr_qtr = factor(paste0(year, "/0", quarter(date)), ordered = TRUE),
-    night_avg = c(Sun = 3.0, Mon = 2.4, Tue = 2.3, Wed = 2.3,
-                  Thu = 2.4, Fri = 2.8, Sat = 4.2)[as.character(day_of_week)],
+    night_avg = c(Sun = 4.6, Mon = 3.7, Tue = 3.6, Wed = 3.6,
+                  Thu = 3.7, Fri = 4.3, Sat = 6.65)[as.character(day_of_week)],
     trend = 0.25 * (year - 1993) - 0.04 * (year - 1993)^2,
     summer = 0.3 * sin(2 * pi * (month - 4) / 12),
     rating = round(rnorm(n(), mean = night_avg + trend + summer,
@@ -159,9 +159,19 @@ library(lubridate) # for working with dates
 
 ### DATA {.unnumbered .fm-label}
 
-Every Saturday night starting in 1992, Nickelodeon kids parked themselves in front of SNICK (*Clarissa Explains It All*, *Are You Afraid of the Dark?*, and *All That*) and the orange couch. We'll simulate a Nielsen style rating for Nickelodeon for every day from 1993 through 1999.
+Every Saturday night starting in 1992, Nickelodeon kids parked themselves on an orange couch for [SNICK](https://en.wikipedia.org/wiki/SNICK), which featured shows like *Clarissa Explains It All*, *The Ren & Stimpy Show*, and *Are You Afraid of the Dark?*. 
 
-Each night of the week gets its own average (`night_avg`), with Saturday on top. Two smooth patterns get added to the nightly averages: a `trend` that rises through the middle of the decade and falls off near the end, and a `summer` bump when school is out. Then `rnorm()` adds day to day noise. Setting the seed with `set.seed()` means you'll get the same `r scales::comma(nrow(nick_ratings))` days every time you run the code below.
+::: {.column-margin}
+
+![*The Ren & Stimpy Show* title card (source: [Ren & Stimpy Wiki](https://renandstimpy.fandom.com/wiki/File:The_Ren_and_Stimpy_Show_Title_Card.jpg))](www/ren_and_stimpy.jpg){fig-alt="The Ren & Stimpy Show title card. Wobbly red and yellow letters spell the show's name on a purple background, and Ren and Stimpy burst through a torn hole in the middle."}
+
+:::
+
+Those Saturday nights paid off for Nickelodeon. By early 1993, it was the number one network for kids ages 6 to 11 on Saturday nights. Its 6.4 [Nielsen rating](https://en.wikipedia.org/wiki/Nielsen_ratings) for that age group beat Fox (5.5), NBC (5.2), CBS (4.8), and ABC (3.2). Kids weren't the only ones watching, though. According to Nickelodeon, about one third of the *Ren & Stimpy* audience (more than a million viewers) were between 18 and 35.
+
+We'll simulate Nickelodeon's Nielsen rating among kids ages 6 to 11 for every day from 1993 through 1999.
+
+Each night of the week gets its own average (`night_avg`), with Saturday on top (set so the first three months of 1993 average about 6.4). Two smooth patterns get added to the nightly averages: a `trend` that rises through the middle of the decade and falls off near the end, and a `summer` bump when school is out. Then `rnorm()` adds day to day noise. Setting the seed with `set.seed()` means you'll get the same `r scales::comma(nrow(nick_ratings))` days every time you run the code below.
 
 We'll also create the date variables we need for grouping:
 
@@ -186,8 +196,8 @@ nick_ratings <- tibble(
                            "Weekend", "Weekday"),
     yr_mnth = floor_date(date, unit = "month"), # first day of each month
     yr_qtr = factor(paste0(year, "/0", quarter(date)), ordered = TRUE), # year and quarter
-    night_avg = c(Sun = 3.0, Mon = 2.4, Tue = 2.3, Wed = 2.3, # average rating for each night
-                  Thu = 2.4, Fri = 2.8, Sat = 4.2)[as.character(day_of_week)], # (Saturday is SNICK night)
+    night_avg = c(Sun = 4.6, Mon = 3.7, Tue = 3.6, Wed = 3.6, # average rating for each night
+                  Thu = 3.7, Fri = 4.3, Sat = 6.65)[as.character(day_of_week)], # (Saturday is SNICK night)
     trend = 0.25 * (year - 1993) - 0.04 * (year - 1993)^2, # ratings rise, then fall
     summer = 0.3 * sin(2 * pi * (month - 4) / 12), # summer bump when school is out
     rating = round(
@@ -844,7 +854,7 @@ ggp2_line_facet_wrap <- ggplot(data = daily_ratings_9899,
         group = day_of_week)) +
     geom_line(aes(color = day_of_week)) +
     scale_color_manual(values = snick_pal) +
-    scale_y_continuous(breaks = c(2, 3, 4, 5)) +
+    scale_y_continuous(breaks = c(3, 5, 7)) +
     scale_x_date(date_breaks = "1 year",
         date_labels = "%Y") +
     facet_wrap(day_of_week ~ .)
@@ -884,13 +894,14 @@ ggp2_line_facet_grid <- ggplot(data = daily_ratings_9899,
         group = day_of_week)) +
     geom_line(aes(color = day_of_week)) +
     scale_color_manual(values = snick_pal) +
-    scale_y_continuous(breaks = c(2, 3, 4, 5)) +
+    scale_y_continuous(breaks = c(3, 5, 7)) +
     scale_x_date(date_breaks = "1 year",
         date_labels = "%Y") +
     facet_grid(day_of_week ~ day_category)
 
 ggp2_line_facet_grid +
-    labs_line_graph_facet_grid
+    labs_line_graph_facet_grid +
+    theme(legend.position = "none") # the facet labels already say which night
 ```
 
 Seven of the 14 panels are empty, because each night of the week belongs to only one `day_category` (`Weekday` or `Weekend`).

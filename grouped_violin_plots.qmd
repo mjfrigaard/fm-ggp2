@@ -24,6 +24,7 @@ ggplot2::theme_set(ggrewindr::theme_internet("aim",
 ## Theme: `theme_internet("aim")`
 
 Graphs in this chapter use `ggrewindr::theme_internet("aim")`, modeled on the AOL Instant Messenger sign on window: a gray window, an AOL blue frame and title, a white chat panel, blue, sky, running man yellow, and slate marks, and a Varela Round title.
+
 :::
 
 :::: {.callout-note collapse="false" icon=false}
@@ -92,9 +93,7 @@ A ‘violin plot’ is a variation of a density or ridgeline plot, where the dis
 
 ### PACKAGES {.unnumbered .fm-label}
 
-::: {.fm-small}
 Install packages.
-:::
 
 
 ```{r}
@@ -113,9 +112,11 @@ library(dplyr) # for tibble() and data manipulation
 
 ### DATA {.unnumbered .fm-label}
 
-::: {.fm-small}
-In the late 90s, your AOL Instant Messenger (AIM) buddy list was a status symbol. We'll simulate buddy list sizes for 150 users at each level of school, and each level gets a different *kind* of distribution. Middle schoolers' lists are counts from `rpois()`. High schoolers' lists come from `rlnorm()`, so a few popular kids have much longer lists. College students are a mix of two groups (`runif()` decides which): most have about 60 buddies, and about 30% are heavy users with about 150. Setting the seed with `set.seed()` means you'll get the same 450 users every time you run the code below.
-:::
+In the late 90s, mailboxes all over the country received CDs with AOL. Before long, our AOL Instant Messenger (AIM) buddy lists were a status symbol. 
+
+![AIM 4.7 (source: [Wikipedia](https://en.wikipedia.org/wiki/File:AIM_4.7_screenshot.png))](https://upload.wikimedia.org/wikipedia/en/4/48/AIM_4.7_screenshot.png){fig-align="center" fig-alt="A narrow AOL Instant Messenger 4.7 window. Under an ad banner, the Online tab shows a buddy list with collapsed groups: Buddies (0/7), Family (0/0), Co-Workers (0/0), and Offline (7/7), followed by a few offline screen names. A stock ticker at the bottom shows AOL up 0.28."}
+
+We'll simulate buddy list sizes for 150 users at each level of school, and each level gets a different *kind* of distribution. Middle schoolers' lists are counts from `rpois()`. High schoolers' lists come from `rlnorm()`, so a few popular kids have much longer lists. College students are a mix of two groups (`runif()` decides which): most have about 60 buddies, and about 30% are heavy users with about 150. Setting the seed with `set.seed()` means you'll get the same 450 users every time you run the code below.
 
 ```{r}
 #| label: data_code_grp_violin
@@ -181,8 +182,8 @@ The graph below draws a narrow box plot inside each violin. The middle school vi
 #| eval: true
 #| echo: true
 ggplot(aim_buddies, aes(x = school, y = buddies, fill = school)) + 
-  geom_violin(alpha = 1/2, show.legend = FALSE) + 
-  geom_boxplot(width = 0.12, fill = "#FFFFFF", outlier.shape = NA) + 
+  geom_violin(alpha = 1/2, scale = "width", show.legend = FALSE) + 
+  geom_boxplot(width = 0.05, fill = "#FFFFFF", outlier.shape = NA) + 
   labs(x = NULL, y = "Buddies")
 ```
 
@@ -198,7 +199,13 @@ $$
 \end{aligned}
 $$
 
-The [Poisson](https://en.wikipedia.org/wiki/Poisson_distribution) gives a narrow, nearly symmetric violin because its standard deviation is only $\sqrt{20} \approx 4.5$. The [log normal](https://en.wikipedia.org/wiki/Log-normal_distribution) gives the long upper tail. The [mixture](https://en.wikipedia.org/wiki/Mixture_distribution) gives two peaks, and its mean ($0.7 \times 60 + 0.3 \times 150 = 87$) lands in the empty space between them. A box plot only knows about quartiles, so it can't show a gap like that. Try moving the two college means closer together in `rnorm()` and the two bulges merge into one.
+* The [Poisson](https://en.wikipedia.org/wiki/Poisson_distribution) gives a narrow, nearly symmetric violin because its standard deviation is only $\sqrt{20} \approx 4.5$. 
+
+* The [log normal](https://en.wikipedia.org/wiki/Log-normal_distribution) gives the long upper tail. 
+
+* The [mixture](https://en.wikipedia.org/wiki/Mixture_distribution) gives two peaks, and its mean ($0.7 \times 60 + 0.3 \times 150 = 87$) lands in the empty space between them. 
+
+A box plot only knows about quartiles, so it can't show a gap like that. Try moving the two college means closer together in `rnorm()` and the two bulges merge into one.
 
 
 ## Grammar
@@ -301,7 +308,9 @@ ggplot(data = aim_buddies,
       quantile.linetype = 1,
       alpha = 1/2,
       linewidth = 0.5,
-      show.legend = FALSE)
+      show.legend = FALSE) +
+  labs_grp_violin +
+  labs(caption = "quantiles = 0.25, 0.5, 0.75")
 ```
 
 ### Kernel

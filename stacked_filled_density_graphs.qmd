@@ -20,6 +20,15 @@ ggplot2::theme_set(ggrewindr::theme_internet("netscape",
     base_size = 15))
 ```
 
+```{r}
+#| label: status
+#| results: "asis"
+#| echo: false
+# status ----
+# polish, dev, draft, complete
+status("polish")
+```
+
 ::: {.callout-tip collapse="true" appearance="simple"}
 ## Theme: `theme_internet("netscape")`
 
@@ -41,15 +50,15 @@ Graphs in this chapter use `ggrewindr::theme_internet("netscape")`, modeled on t
 #| fig-align: right
 library(ggplot2)
 library(dplyr)
-set.seed(1996)
+set.seed(1998)
 modem_sessions <- tibble(
   session_id = 1:600,
   modem = sample(c("14.4k", "28.8k", "56k"), 600, replace = TRUE,
-    prob = c(0.25, 0.45, 0.30)),
+    prob = c(0.09, 0.51, 0.40)),
   speed_kbps = round(case_when(
-    modem == "14.4k" ~ rnorm(600, mean = 13, sd = 1.2),
-    modem == "28.8k" ~ rnorm(600, mean = 26, sd = 2.5),
-    TRUE ~ rnorm(600, mean = 44, sd = 5)), 1)) |>
+    modem == "14.4k" ~ pmin(rnorm(600, mean = 13, sd = 0.7), 14.4),
+    modem == "28.8k" ~ pmin(rnorm(600, mean = 25.5, sd = 1.5), 28.8),
+    TRUE ~ pmin(rnorm(600, mean = 42, sd = 6), 53.3)), 1)) |>
   mutate(modem = factor(modem, levels = c("14.4k", "28.8k", "56k")))
 labs_fill_density <- labs(
   title = "Dial up connections",
@@ -107,26 +116,30 @@ library(dplyr) # for tibble() and data manipulation
 
 ### DATA {.unnumbered .fm-label}
 
-In 1996, most people opened Netscape Navigator over a dial up modem, and the modem you owned set how fast the web loaded. We'll simulate 600 browsing sessions in two steps. First, `sample()` decides which modem each session used (14.4k, 28.8k, or 56k). Then `rnorm()` draws the connection speed from that modem's own normal distribution: no modem ever connects at its full rated speed, and phone line noise spreads the speeds out. Setting the seed with `set.seed()` means you'll get the same 600 sessions every time you run the code below.
+In the spring of 1998, Netscape Navigator was still the most popular web browser, and most people reached the web over a dial up modem. Three modem speeds were in use that spring: 14.4k, 28.8k, and 56k. The 56k modems were the newest; the first ones went on sale in February 1997. A survey of web users in April 1998 asked which modem each person used. Among people on these three modems, about 9 in 100 used 14.4k, 51 in 100 used 28.8k, and 40 in 100 used 56k.
+
+We'll simulate 600 browsing sessions from that spring in two steps, and we'll leave out 33.6k modems to keep three groups. First, `sample()` decides which modem each session used, with the survey's shares. Then `rnorm()` draws the connection speed from that modem's own normal distribution. Phone line noise pulls most speeds below the modem's rating and spreads them out.
+
+No modem can connect faster than its rating, so `pmin()` caps each speed: 14.4 kbps, 28.8 kbps, or 53.3 kbps for 56k modems (the fastest speed U.S. phone rules allowed). Setting the seed with `set.seed()` means you'll get the same 600 sessions every time you run the code below.
 
 ```{r}
 #| label: data_code_fill_density
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1996) # same 600 sessions every time the code runs
+set.seed(1998) # same 600 sessions every time the code runs
 modem_sessions <- tibble(
   session_id = 1:600, # 600 different dial up sessions, one row each
   modem = sample(
     c("14.4k", "28.8k", "56k"), 600, # one modem for each session
     replace = TRUE,
-    prob = c(0.25, 0.45, 0.30) # 28.8k is the most common
+    prob = c(0.09, 0.51, 0.40) # April 1998 survey shares
     ),
   speed_kbps = round(
     case_when( # real speeds fall short of each modem's rating
-      modem == "14.4k" ~ rnorm(600, mean = 13, sd = 1.2),
-      modem == "28.8k" ~ rnorm(600, mean = 26, sd = 2.5),
-      TRUE ~ rnorm(600, mean = 44, sd = 5) # 56k modems vary the most
+      modem == "14.4k" ~ pmin(rnorm(600, mean = 13, sd = 0.7), 14.4),
+      modem == "28.8k" ~ pmin(rnorm(600, mean = 25.5, sd = 1.5), 28.8),
+      TRUE ~ pmin(rnorm(600, mean = 42, sd = 6), 53.3) # 56k modems vary the most
       ),
     1 # one decimal place
     )
@@ -151,7 +164,7 @@ Start with the first six sessions.
 head(modem_sessions, 6)
 ```
 
-The 28.8k sessions connect in the mid to high 20s, and the 56k sessions connect around 40 to 45. Counting all 600 sessions shows how common each modem is overall.
+The 28.8k sessions connect in the mid 20s, and the 14.4k session connects at 14 kbps, just under its rating. Counting all 600 sessions shows how common each modem is overall.
 
 ```{r}
 #| label: count_summary_fill_density
@@ -163,7 +176,7 @@ modem_sessions |>
   mutate(share = n / sum(n))
 ```
 
-Now zoom in on the sessions that connected between 30 and 36 kbps. This is the overlap zone: a fast 28.8k connection and a slow 56k connection both land here. The two modems split these sessions roughly in half.
+Now zoom in on the sessions that connected between 27 and 33 kbps. This is the overlap zone: a fast 28.8k connection and a slow 56k connection both land here. The 28.8k modems hold about 4 in 5 of these sessions. A 28.8k modem can't connect above 28.8 kbps, so every session above that line is a 56k modem that fell back on a noisy line.
 
 ```{r}
 #| label: count_window_fill_density
@@ -171,14 +184,14 @@ Now zoom in on the sessions that connected between 30 and 36 kbps. This is the o
 #| eval: true
 #| echo: true
 modem_sessions |> 
-  filter(speed_kbps >= 30, speed_kbps < 36) |> 
+  filter(speed_kbps >= 27, speed_kbps < 33) |> 
   count(modem) |> 
   mutate(share = n / sum(n))
 ```
 
 ### DRAW IT {.unnumbered .fm-step}
 
-Below are two views of the same 600 sessions. The first stacks the count densities, so the height of each color at a speed is about how many sessions fall in a 1 kbps wide slice there.[^count-density] The second uses `position = "fill"`, which stretches every vertical slice to 100% and turns the counts into shares. The dashed line at 33 kbps sits in the overlap zone, where the filled graph splits between 28.8k and 56k.
+Below are two views of the same 600 sessions. The first stacks the count densities, so the height of each color at a speed is about how many sessions fall in a 1 kbps wide slice there.[^count-density] The second uses `position = "fill"`, which stretches every vertical slice to 100% and turns the counts into shares. The dashed line at 29 kbps sits in the overlap zone, where the filled graph splits between 28.8k and 56k.
 
 ```{r}
 #| label: draw_fill_density
@@ -188,13 +201,13 @@ Below are two views of the same 600 sessions. The first stacks the count densiti
 #| layout-ncol: 2
 ggplot(modem_sessions, aes(x = speed_kbps, after_stat(count), fill = modem)) + 
   geom_density(position = "stack") + 
-  geom_vline(xintercept = 33, linetype = "dashed") + 
+  geom_vline(xintercept = 29, linetype = "dashed") + 
   labs(title = "Stacked counts", x = "Speed (kbps)", y = "Sessions per kbps", 
     fill = "Modem")
 
 ggplot(modem_sessions, aes(x = speed_kbps, after_stat(count), fill = modem)) + 
   geom_density(position = "fill") + 
-  geom_vline(xintercept = 33, linetype = "dashed") + 
+  geom_vline(xintercept = 29, linetype = "dashed") + 
   labs(title = "Filled shares", x = "Speed (kbps)", y = "Share", 
     fill = "Modem")
 ```
@@ -207,37 +220,37 @@ $$
 f(x) = \sum_{k} \pi_k \, \text{Normal}(x; \, \mu_k, \sigma_k)
 $$
 
-with $\pi = (0.25, 0.45, 0.30)$, $\mu = (13, 26, 44)$, and $\sigma = (1.2, 2.5, 5)$. The filled density shows each modem's slice of that sum, which is [Bayes' theorem](https://en.wikipedia.org/wiki/Bayes%27_theorem) drawn as a picture:
+with $\pi = (0.09, 0.51, 0.40)$, $\mu = (13, 25.5, 42)$, and $\sigma = (0.7, 1.5, 6)$ (the formula ignores the handful of sessions that `pmin()` caps). The filled density shows each modem's slice of that sum, which is [Bayes' theorem](https://en.wikipedia.org/wiki/Bayes%27_theorem) drawn as a picture:
 
 $$
 P(\text{modem } k \mid x) = \frac{\pi_k \, \text{Normal}(x; \, \mu_k, \sigma_k)}{f(x)}
 $$
 
-At 33 kbps, the 14.4k curve is essentially zero, so the share splits between the other two: $0.45 \times \text{Normal}(33; 26, 2.5)$ for 28.8k and $0.30 \times \text{Normal}(33; 44, 5)$ for 56k. That works out to about 40% for 28.8k and 60% for 56k, close to the split the filled graph shows at the dashed line. Try raising the 56k share in `sample()` and the 56k band at 33 kbps grows, even though no modem got faster.
+At 29 kbps, the 14.4k curve is essentially zero, so the share splits between the other two: $0.51 \times \text{Normal}(29; 25.5, 1.5)$ for 28.8k and $0.40 \times \text{Normal}(29; 42, 6)$ for 56k. That works out to about 78% for 28.8k and 22% for 56k, close to the split the filled graph shows at the dashed line. Try raising the 56k share in `sample()` and the 56k band at 29 kbps grows, even though no modem got faster.
 
 
 ### CHANGE IT {.unnumbered .fm-step}
 
-So far the filled graph shows what we expect: each modem's band is widest where its speeds land, and 56k owns the fast end. But the first 56k modems only went on sale in early 1997. Suppose we sample 600 sessions from that spring, when only 2 in 100 users owned one. More people were still on 14.4k, and each modem's speeds stay the same. We should see the 56k band shrink to a sliver.
+So far the filled graph shows what we expect: each modem's band is widest where its speeds land, and 56k owns the fast end. But the first 56k modems only went on sale in February 1997. Suppose we sample 600 sessions from October 1997, when fewer than 1 in 5 of these users owned one. More people were still on 14.4k and 28.8k, and each modem's speeds stay the same. We should see the 56k band shrink.
 
 ```{r}
 #| label: change_data_fill_density
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1996) # same seed as above
+set.seed(1998) # same seed as above
 modem_early <- tibble(
   session_id = 1:600,
   modem = sample(
     c("14.4k", "28.8k", "56k"), 600,
     replace = TRUE,
-    prob = c(0.40, 0.58, 0.02) # 56k modems are brand new
+    prob = c(0.16, 0.65, 0.19) # October 1997 survey shares
     ),
   speed_kbps = round(
     case_when( # same speeds for each modem as above
-      modem == "14.4k" ~ rnorm(600, mean = 13, sd = 1.2),
-      modem == "28.8k" ~ rnorm(600, mean = 26, sd = 2.5),
-      TRUE ~ rnorm(600, mean = 44, sd = 5)
+      modem == "14.4k" ~ pmin(rnorm(600, mean = 13, sd = 0.7), 14.4),
+      modem == "28.8k" ~ pmin(rnorm(600, mean = 25.5, sd = 1.5), 28.8),
+      TRUE ~ pmin(rnorm(600, mean = 42, sd = 6), 53.3)
       ),
     1
     )
@@ -273,17 +286,17 @@ early_56k <- early_layer |>
   filter(group == 3) |> 
   mutate(share = ymax - ymin)
 n_56k <- sum(modem_early$modem == "56k")
-start_56k <- min(early_56k$x[early_56k$share > 0.5])
+start_56k <- max(early_56k$x[early_56k$share <= 0.5])
 width_56k <- (max(early_layer$x) - start_56k) / diff(range(early_layer$x))
-share_33 <- function(layer) {
-  slice <- layer |> filter(group == 3, abs(x - 33) == min(abs(x - 33)))
+share_29 <- function(layer) {
+  slice <- layer |> filter(group == 3, abs(x - 29) == min(abs(x - 29)))
   slice$ymax - slice$ymin
 }
-before_33 <- share_33(ggplot2::get_layer_data(ggp2_fill_density))
-after_33 <- share_33(early_layer)
+before_29 <- share_29(ggplot2::get_layer_data(ggp2_fill_density))
+after_29 <- share_29(early_layer)
 ```
 
-Only `r n_56k` of the 600 sessions (`r round(100 * n_56k / 600, 1)` percent) used a 56k modem. Yet the 56k band holds most of every slice above `r round(start_56k)` kbps, about `r round(100 * width_56k)` percent of the graph's width. At 33 kbps its share fell from `r round(100 * before_33)` to `r round(100 * after_33)` percent.
+Only `r n_56k` of the 600 sessions (`r round(100 * n_56k / 600, 1)` percent) used a 56k modem. Yet the 56k band holds most of every slice above `r round(start_56k)` kbps, about `r round(100 * width_56k)` percent of the graph's width. At 29 kbps its share fell from `r round(100 * before_29)` to `r round(100 * after_29)` percent.
 
 The filled graph stretches every slice to 100%, so `r n_56k` fast sessions get the same height as hundreds of slow ones. It shows the share at each speed, but it hides how many sessions stand behind that share. I've found it's worth drawing the stacked counts next to a filled density graph, so readers can see where the data runs thin.
 
@@ -292,7 +305,6 @@ The filled graph stretches every slice to 100%, so `r n_56k` fast sessions get t
 
 ### CODE {.unnumbered .fm-label}
 
-::: {.fm-small}
 
   -   Create labels with `labs()`
 
@@ -304,7 +316,6 @@ The filled graph stretches every slice to 100%, so `r n_56k` fast sessions get t
 
   -   *Inside* the `geom_density()` function, set `position` to `"fill"`
 
-:::
 
 ```{r}
 #| label: code_graph_fill_density

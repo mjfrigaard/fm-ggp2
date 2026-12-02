@@ -17,7 +17,7 @@ source("_common.R")
 showtext::showtext_auto()
 # set theme
 ggplot2::theme_set(ggrewindr::theme_games("tetris",
-    base_size = 15))
+    base_size = 15, mode = "dark"))
 ```
 
 ::: {.callout-tip collapse="true" appearance="simple"}
@@ -46,25 +46,29 @@ Graphs in this chapter use `ggrewindr::theme_games("tetris")`, modeled on Tetris
 library(ggbeeswarm)
 library(ggplot2)
 library(dplyr)
-set.seed(1989)
+set.seed(2010)
+ctwc_players <- c("Harry Hong", "Joseph Saelee", "Jonas Neubauer")
 tetris_games <- tibble(
   game_id = 1:240,
-  player = rep(c("Casual", "Regular", "Expert"), each = 80)) |>
-  mutate(player = factor(player, levels = c("Casual", "Regular", "Expert")),
-         lines_cleared = rnbinom(n(), size = 5,
-           mu = c(Casual = 25, Regular = 60,
-                  Expert = 120)[as.character(player)]))
+  player = rep(ctwc_players, each = 80)) |>
+  mutate(player = factor(player, levels = ctwc_players),
+         avg_score = c(`Harry Hong` = 550000, `Joseph Saelee` = 650000,
+                       `Jonas Neubauer` = 750000)[as.character(player)],
+         score = round(rgamma(n(), shape = 5, scale = avg_score / 5), -1),
+         score = pmin(score, 999999)) |>
+  select(-avg_score)
 # ggp2_beeswarm ----
 labs_beeswarm <- labs(
-    title = "Tetris",
+    title = "CTWC",
     caption = "Simulated data",
-    subtitle = "Lines cleared in 80 games by each player",
+    subtitle = "Scores in 80 games by each player",
     x = "Player",
-    y = "Lines cleared")
+    y = "Score")
 ggp2_beeswarm <- ggplot(data = tetris_games,
     aes(x = player,
-        y = lines_cleared)) +
-    ggbeeswarm::geom_beeswarm(alpha = 2 / 3, color = "#00F0F0")
+        y = score)) +
+    ggbeeswarm::geom_beeswarm(alpha = 2 / 3, color = "#00F0F0") +
+    scale_y_continuous(labels = scales::label_comma())
 ggp2_beeswarm +
     labs_beeswarm
 ```
@@ -117,91 +121,109 @@ library(dplyr) # for tibble() and data manipulation
 
 ### DATA {.unnumbered .fm-label}
 
-Tetris came bundled with every Game Boy, and by the 90s everyone had a high score to brag about. We'll simulate the number of lines cleared in 80 games by each of three players. `rnbinom()` draws each game's count from a negative binomial distribution, with a different average (`mu`) for each player: 25 lines for a casual player, 60 for a regular, and 120 for an expert. Setting the seed with `set.seed()` means you'll get the same 240 games every time you run the code below.
+The [Classic Tetris World Championship](https://en.wikipedia.org/wiki/Classic_Tetris_World_Championship) (CTWC) started in 2010, and players still compete on the original 1989 NES release of Tetris. [Jonas Neubauer](https://en.wikipedia.org/wiki/Jonas_Neubauer) dominated the tournament for nine years and won seven titles. [Harry Hong](https://liquipedia.net/tetris/Harry_Hong) (2014) and [Joseph Saelee](https://liquipedia.net/tetris/Joseph_Saelee) (2018) were two of the few players to take the title from him. NES Tetris also has a ceiling: the score display stops at 999,999. Reaching it is called a *max out*.
+
+We'll simulate the scores from 80 games by each of these three players. `rgamma()` draws each game's score from a gamma distribution. Each player gets a different average (`avg_score`): 550,000 points for Harry Hong, 650,000 for Joseph Saelee, and 750,000 for Jonas Neubauer. Then `pmin()` caps every score at the 999,999 max out. Setting the seed with `set.seed()` means you'll get the same 240 games every time you run the code below.
 
 ```{r}
 #| label: data_code_beeswarm
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1989) # same 240 games every time the code runs
+set.seed(2010) # same 240 games every time the code runs
+ctwc_players <- c("Harry Hong", "Joseph Saelee", "Jonas Neubauer") # lowest to highest average
 tetris_games <- tibble(
   game_id = 1:240, # 240 different games of Tetris, one row each
-  player = rep(c("Casual", "Regular", "Expert"), each = 80) # 80 games for each player type
+  player = rep(ctwc_players, each = 80) # 80 games for each player
   ) |>
   mutate(
-    player = factor(player, levels = c("Casual", "Regular", "Expert")), # least to most skilled
-    lines_cleared = rnbinom(n(),
-      size = 5, # small size spreads the counts out
-      mu = c(Casual = 25, Regular = 60, # average lines cleared
-             Expert = 120)[as.character(player)] # (looked up for each player type)
-      )
-    )
+    player = factor(player, levels = ctwc_players),
+    avg_score = c(`Harry Hong` = 550000, `Joseph Saelee` = 650000, # average score
+                  `Jonas Neubauer` = 750000)[as.character(player)], # (looked up for each player)
+    score = round(
+      rgamma(n(),
+        shape = 5, # small shape spreads the scores out
+        scale = avg_score / 5), # average = shape x scale
+      -1), # round to the nearest 10 points
+    score = pmin(score, 999999) # the score display stops at the max out
+    ) |>
+  select(-avg_score) # drop the helper column
 glimpse(tetris_games)
 ```
 
 ## Distribution
 
-A beeswarm plot draws every game as its own point, so it shows the spread of each group directly. Tetris scores are counts, but they're much more spread out than the counts in the dot plot chapters: one bad drop can end a game early, and one good streak can keep it going for a long time. Below we'll move from the games, to a picture, to the formula.
+A beeswarm plot draws every game as its own point, so it shows the spread of each group directly. Tetris scores are spread out: one bad drop can end a game early, and one good streak can keep it going for a long time. The best games also hit the ceiling. Below we'll move from the games, to a picture, to the formula.
 
 ### COUNT IT {.unnumbered .fm-step}
 
-Start with the first ten games (all from the casual player).
+Start with the first ten games (all from Harry Hong).
 
 ```{r}
 #| label: count_values_beeswarm
 #| code-fold: show
 #| eval: true
 #| echo: true
-head(tetris_games$lines_cleared, 10)
+first_ten <- head(tetris_games$score, 10)
+first_ten
 ```
 
-The casual player averages about 25 lines, but these games range from 6 to 42. The summary below shows the variance for each player. For Poisson counts (like the Goosebumps books), the variance would be close to the mean. Here the variance is 5 to 29 times larger than the mean, and the gap grows with the player's skill.
+Harry Hong averages 550,000 points, but these ten games range from `r scales::comma(min(first_ten))` to `r scales::comma(max(first_ten))`. The summary below shows the standard deviation (`sd`) and the number of max outs (`max_outs`) for each player.
 
 ```{r}
 #| label: count_summary_beeswarm
 #| code-fold: show
 #| eval: true
 #| echo: true
-tetris_games |> 
+ctwc_summary <- tetris_games |> 
   group_by(player) |> 
-  summarise(mean = mean(lines_cleared), variance = var(lines_cleared),
-            min = min(lines_cleared), max = max(lines_cleared))
+  summarise(mean = mean(score), sd = sd(score),
+            min = min(score), max_outs = sum(score == 999999))
+ctwc_summary
 ```
+
+The spread grows with the average, so Jonas Neubauer's games are the most spread out. He also maxes out the most (`r ctwc_summary$max_outs[ctwc_summary$player == "Jonas Neubauer"]` of 80 games), and every one of those games records the same 999,999.
 
 ### DRAW IT {.unnumbered .fm-step}
 
-The beeswarms below compare our regular player's 80 games to 80 games drawn from a Poisson distribution with the same average (60 lines). The Poisson swarm is a tight cluster around 60. The negative binomial swarm stretches from single digits to more than twice the average, with a long tail of great games at the top.
+The beeswarms below compare Jonas Neubauer's 80 games to 80 new games drawn from the same gamma distribution without the cap. The uncapped swarm keeps climbing past 999,999. The capped swarm flattens into a row at the max out, because every game past the ceiling records the same score.
 
 ```{r}
 #| label: draw_beeswarm
 #| code-fold: show
 #| eval: true
 #| echo: true
-regular_games <- tibble(
-  model = rep(c("Negative binomial", "Poisson"), each = 80),
-  lines_cleared = c(
-    tetris_games$lines_cleared[tetris_games$player == "Regular"],
-    rpois(80, lambda = 60)))
+jonas_games <- tibble(
+  model = rep(c("Max out at 999,999", "No cap"), each = 80),
+  score = c(
+    tetris_games$score[tetris_games$player == "Jonas Neubauer"],
+    round(rgamma(80, shape = 5, scale = 750000 / 5), -1)))
 
-ggplot(regular_games, aes(x = model, y = lines_cleared)) + 
+ggplot(jonas_games, aes(x = model, y = score)) + 
   ggbeeswarm::geom_beeswarm(size = 1.6, color = "#00F0F0") + 
-  geom_hline(yintercept = 60, linetype = "dashed", color = "#F5F5F5") + 
-  annotate("text", x = 0.5, y = 60, label = "Average: 60 lines",
+  geom_hline(yintercept = 999999, linetype = "dashed", color = "#F5F5F5") + 
+  annotate("text", x = 0.5, y = 999999, label = "Max out",
            hjust = 0, vjust = -0.5, color = "#F5F5F5") + 
-  labs(title = "Same average, wider spread",
-       x = NULL, y = "Lines cleared")
+  scale_y_continuous(labels = scales::label_comma()) + 
+  labs(title = "Same games, one ceiling",
+       x = NULL, y = "Score")
 ```
 
 ### NAME IT {.unnumbered .fm-step}
 
-The [negative binomial distribution](https://en.wikipedia.org/wiki/Negative_binomial_distribution) is a common model for counts that are more spread out than a Poisson distribution allows (called *overdispersion*). With an average $\mu$ and a size (or dispersion) parameter $r$, its variance is:
+The [gamma distribution](https://en.wikipedia.org/wiki/Gamma_distribution) is a common model for positive values with a long right tail. With an average $\mu$ and a shape parameter $k$, its standard deviation grows with the average:
 
 $$
-X \sim \text{NB}(\mu, \; r = 5), \quad \text{Var}(X) = \mu + \frac{\mu^2}{r}
+X \sim \text{Gamma}\left(k = 5, \; \theta = \frac{\mu}{5}\right), \quad \text{SD}(X) = \frac{\mu}{\sqrt{k}}
 $$
 
-The first term ($\mu$) is the Poisson variance, and the second term ($\mu^2 / r$) is the extra spread. For the regular player that's $60 + 3600 / 5 = 780$, compared to just 60 for a Poisson distribution. Because the extra spread grows with $\mu^2$, the expert's games ($\mu = 120$) spread out much more than the casual player's ($\mu = 25$). As $r$ gets larger, the extra term shrinks and the negative binomial turns into a Poisson. Try `size = 500` in `rnbinom()` and the three swarms tighten up.
+For Jonas Neubauer that's $750{,}000 / \sqrt{5} \approx 335{,}000$ points. The `sd` in **COUNT IT** is smaller (`r scales::comma(round(ctwc_summary$sd[ctwc_summary$player == "Jonas Neubauer"]))`) because the ceiling cuts off his best games. The recorded score is $\min(X, 999{,}999)$, so every game past the ceiling is recorded as 999,999 (called *censoring*). The chance that one of Jonas's games maxes out is:
+
+$$
+P(X > 999{,}999) = `r round(pgamma(999999, shape = 5, scale = 750000 / 5, lower.tail = FALSE), 2)`
+$$
+
+That's about `r round(80 * pgamma(999999, shape = 5, scale = 750000 / 5, lower.tail = FALSE))` of his 80 games (the simulated data above has `r ctwc_summary$max_outs[ctwc_summary$player == "Jonas Neubauer"]`). As $k$ gets larger, the spread shrinks. Try `shape = 50` in `rgamma()` and the three swarms tighten up, and the max outs nearly disappear.
 
 
 ## Grammar
@@ -214,7 +236,7 @@ The first term ($\mu$) is the Poisson variance, and the second term ($\mu^2 / r$
 
   -   Map `player` to the `x` axis
 
-  -   Map `lines_cleared` to the `y` axis
+  -   Map `score` to the `y` axis
 
   -   Add the `ggbeeswarm::geom_beeswarm()` layer (with `alpha`) and set the point `color`
 
@@ -228,15 +250,16 @@ The first term ($\mu$) is the Poisson variance, and the second term ($\mu^2 / r$
 #| out-height: '100%'
 #| out-width: '100%'
 labs_beeswarm <- labs(
-    title = "Tetris",
+    title = "CTWC",
     caption = "Simulated data",
-    subtitle = "Lines cleared in 80 games by each player",
+    subtitle = "Scores in 80 games by each player",
     x = "Player",
-    y = "Lines cleared")
+    y = "Score")
 ggp2_beeswarm <- ggplot(data = tetris_games,
     aes(x = player,
-        y = lines_cleared)) +
-    ggbeeswarm::geom_beeswarm(alpha = 2 / 3, color = "#00F0F0")
+        y = score)) +
+    ggbeeswarm::geom_beeswarm(alpha = 2 / 3, color = "#00F0F0") +
+    scale_y_continuous(labels = scales::label_comma())
 ggp2_beeswarm +
     labs_beeswarm
 ```
@@ -257,15 +280,16 @@ Adjust the shape of the swarm using `method` (below), or place the points with t
 #| out-width: '100%'
 #| layout-nrow: 1
 labs_beeswarm <- labs(
-    title = "Tetris",
+    title = "CTWC",
     caption = "Simulated data",
-    subtitle = "Lines cleared in 80 games by each player",
+    subtitle = "Scores in 80 games by each player",
     x = "Player",
-    y = "Lines cleared")
+    y = "Score")
 ggp2_beeswarm <- ggplot(data = tetris_games,
     aes(x = player,
-        y = lines_cleared)) +
-    ggbeeswarm::geom_beeswarm(alpha = 2 / 3, color = "#00F0F0")
+        y = score)) +
+    ggbeeswarm::geom_beeswarm(alpha = 2 / 3, color = "#00F0F0") +
+    scale_y_continuous(labels = scales::label_comma())
 ggp2_beeswarm +
     labs_beeswarm
 ```
@@ -282,9 +306,7 @@ Below are some additional arguments and methods for beeswarm plots.
 Use method to adjust the shape of the beeswarm (`swarm`, `compactswarm`, `hex`, `square`, `center`, or `centre`)
 
 :::: {.column-margin}
-::: {.fm-small}
 Set the point `shape` to `21` to control the `fill` and `color`
-:::
 ::::
 
 ```{r}
@@ -298,14 +320,15 @@ Set the point `shape` to `21` to control the `fill` and `color`
 #| layout-nrow: 1
 ggp2_compact_swarm <- ggplot(data = tetris_games,
     mapping = aes(x = player,
-                  y = lines_cleared)) +
+                  y = score)) +
     ggbeeswarm::geom_beeswarm(
       aes(fill = player),
         method = 'compactswarm',
         shape = 21,
         color = "#ffffff",
         alpha = 2/3, size = 1.7,
-        show.legend = FALSE)
+        show.legend = FALSE) +
+    scale_y_continuous(labels = scales::label_comma())
 ggp2_compact_swarm +
     # add labels
     labs_beeswarm
@@ -328,7 +351,7 @@ To place the points on only one side of each group, use the `side` argument (`1`
 #| layout-nrow: 1
 ggp2_rside_swarm <- ggplot(data = tetris_games,
     mapping = aes(x = player,
-                  y = lines_cleared)) +
+                  y = score)) +
     ggbeeswarm::geom_beeswarm(
       aes(fill = player),
         side = 1, # right side only
@@ -336,7 +359,8 @@ ggp2_rside_swarm <- ggplot(data = tetris_games,
         color = "#ffffff",
         alpha = 2/3,
         size = 1.7,
-        show.legend = FALSE)
+        show.legend = FALSE) +
+    scale_y_continuous(labels = scales::label_comma())
 ggp2_rside_swarm +
     # add labels
     labs_beeswarm
@@ -359,7 +383,7 @@ The `cex` argument controls the "*scaling for adjusting point spacing*"
 #| layout-nrow: 1
 ggp2_beeswarm_cex <- ggplot(data = tetris_games,
     mapping = aes(x = player,
-                  y = lines_cleared)) +
+                  y = score)) +
     ggbeeswarm::geom_beeswarm(
       aes(fill = player),
         cex = 1.6,
@@ -367,7 +391,8 @@ ggp2_beeswarm_cex <- ggplot(data = tetris_games,
         color = "#ffffff",
         alpha = 2/3,
         size = 1.7,
-        show.legend = FALSE)
+        show.legend = FALSE) +
+    scale_y_continuous(labels = scales::label_comma())
 ggp2_beeswarm_cex +
     # add labels
     labs_beeswarm
@@ -390,7 +415,7 @@ ggp2_beeswarm_cex +
 #| layout-nrow: 1
 ggp2_jitter_swarm <- ggplot(data = tetris_games,
     mapping = aes(x = player,
-        y = lines_cleared)) +
+        y = score)) +
     geom_jitter(
         aes(fill = player),
         height = 0,
@@ -399,7 +424,8 @@ ggp2_jitter_swarm <- ggplot(data = tetris_games,
         color = "#ffffff",
         alpha = 2 / 3,
         size = 1.7,
-        show.legend = FALSE)
+        show.legend = FALSE) +
+    scale_y_continuous(labels = scales::label_comma())
 ggp2_jitter_swarm +
     # add labels
     labs_beeswarm +

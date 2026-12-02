@@ -20,6 +20,15 @@ ggplot2::theme_set(ggrewindr::theme_shows("seinfeld",
     base_size = 14))
 ```
 
+```{r}
+#| label: status
+#| results: "asis"
+#| echo: false
+# status ----
+# polish, dev, draft, complete
+status("polish")
+```
+
 ::: {.callout-tip collapse="true" appearance="simple"}
 ## Theme: `theme_shows("seinfeld")`
 
@@ -42,15 +51,17 @@ Graphs in this chapter use `ggrewindr::theme_shows("seinfeld")`, built from Sein
 library(ggplot2)
 library(dplyr)
 set.seed(1989)
+season_eps <- c(5, 12, 23, 24, 22, 24, 24, 22, 24)
+season_viewers <- c(19.2, 18.1, 17.7, 20.9, 29.4, 31.3, 33.2, 32.3, 35.5)
 seinfeld_eps <- tibble(
   episode = 1:180,
-  season = rep(1:9, each = 20)) |>
+  season = rep(1:9, times = season_eps)) |>
   mutate(
     kramer_minutes = round(rgamma(n(), shape = 6, rate = 1.5), 1),
     laughs_per_min = round(2 + 0.3 * kramer_minutes +
                              rnorm(n(), mean = 0, sd = 0.5), 1),
-    viewers = round(exp(rnorm(n(), mean = log(10 + 3 * (season - 1)),
-                              sd = 0.15)), 1))
+    viewers = round(exp(rnorm(n(), mean = log(season_viewers[season]),
+                              sd = 0.1)), 1))
 labs_bubble <- labs(
   title = "Seinfeld episodes",
   subtitle = "Kramer's screen time vs. laughs per minute",
@@ -109,13 +120,17 @@ library(dplyr) # for tibble() and data manipulation
 
 ### DATA {.unnumbered .fm-label}
 
-*Seinfeld* was famously a show about nothing, and every episode got a bump whenever Kramer slid through Jerry's door. We'll simulate 180 episodes across nine seasons (20 per season) with three numeric variables:
+*Seinfeld* was famously a show about nothing, and it ran on NBC for nine seasons, from 1989 to 1998. The seasons were not the same size. Season one had only 5 episodes and season two had 12, while the other seven had 22 to 24, for 180 episodes in all.
 
-  - `kramer_minutes`: Kramer's screen time, drawn from a right skewed gamma distribution with `rgamma()`
+The audience grew slowly at first. The first four seasons averaged about 18 to 21 million viewers. Then the show jumped to about 29 million in season five. It reached about 35 million in season nine, when it was the top rated show on TV.
 
-  - `laughs_per_min`: the studio audience's laughs per minute, which go up 0.3 for every minute of Kramer (plus noise from `rnorm()`)
+We'll simulate one row for each of those 180 episodes with the real episode count and the real average audience for each season. Kramer's screen time and the laughs have no published record, so we invent both. Our data has three numeric variables:
 
-  - `viewers`: the audience in millions, which grows by about 3 million each season. We draw these on the log scale with `rnorm()` and convert them back with `exp()`
+* `kramer_minutes`: Kramer's screen time, drawn from a right skewed gamma distribution with `rgamma()`
+
+* `laughs_per_min`: the studio audience's laughs per minute, which go up 0.3 for every minute of Kramer (plus noise from `rnorm()`)
+
+* `viewers`: the audience in millions for each episode, centered on its season's real average. We draw these on the log scale with `rnorm()` and convert them back with `exp()`
 
 Setting the seed with `set.seed()` means you'll get the same 180 episodes every time you run the code below.
 
@@ -125,9 +140,11 @@ Setting the seed with `set.seed()` means you'll get the same 180 episodes every 
 #| eval: true
 #| echo: true
 set.seed(1989) # same 180 episodes every time the code runs
+season_eps <- c(5, 12, 23, 24, 22, 24, 24, 22, 24) # real episodes in each season (180 in all)
+season_viewers <- c(19.2, 18.1, 17.7, 20.9, 29.4, 31.3, 33.2, 32.3, 35.5) # real average viewers (millions) in each season
 seinfeld_eps <- tibble(
   episode = 1:180, # 180 episodes, one row each
-  season = rep(1:9, each = 20) # nine seasons with 20 episodes each
+  season = rep(1:9, times = season_eps) # each season gets its real number of episodes
   ) |>
   mutate(
     kramer_minutes = round(
@@ -140,8 +157,8 @@ seinfeld_eps <- tibble(
       1 # one decimal place
       ),
     viewers = round(
-      exp(rnorm(n(), mean = log(10 + 3 * (season - 1)), # audience (millions) grows each season
-                sd = 0.15)), # random episode to episode noise
+      exp(rnorm(n(), mean = log(season_viewers[season]), # centered on the season's real average
+                sd = 0.1)), # random episode to episode noise
       1 # one decimal place
       )
     )
@@ -164,7 +181,7 @@ Start with the first five episodes.
 head(seinfeld_eps, 5)
 ```
 
-Below we summarise the `viewers` for each season. The mean grows each season, and so does the standard deviation, but their ratio (`cv`) stays close to 0.15.
+Below we summarise the `viewers` for each season. The mean stays between about 17 and 22 million for the first four seasons, then jumps in season five. The standard deviation grows with the mean, but their ratio (`cv`) stays close to 0.1.
 
 ```{r}
 #| label: count_summary_bubble
@@ -208,19 +225,19 @@ ggplot(three_bubbles, aes(x = x, y = y, size = viewers)) +
 
 ### NAME IT {.unnumbered .fm-step}
 
-The viewers come from a [lognormal distribution](https://en.wikipedia.org/wiki/Log-normal_distribution) (normal on the log scale), with a median that grows each season:
+The viewers come from a [lognormal distribution](https://en.wikipedia.org/wiki/Log-normal_distribution) (normal on the log scale), with a median set to each season's real average viewers:
 
 $$
-\log(\text{viewers}) \sim \text{Normal}\left(\log(10 + 3(\text{season} - 1)), \; 0.15\right)
+\log(\text{viewers}) \sim \text{Normal}\left(\log(\text{season average}), \; 0.1\right)
 $$
 
-On the log scale every season has the same spread (0.15), which is why the `cv` stays near 0.15 in every season: a lognormal variable wobbles by about the same *percent*, not the same number of viewers. When we map `viewers` to `size`, `scale_size()` sets each bubble's area in proportion to its value:
+On the log scale every season has the same spread (0.1), which is why the `cv` stays near 0.1 in every season: a lognormal variable wobbles by about the same *percent*, not the same number of viewers. When we map `viewers` to `size`, `scale_size()` sets each bubble's area in proportion to its value:
 
 $$
 \text{area} \propto \text{viewers}, \quad \text{radius} \propto \sqrt{\text{viewers}}
 $$
 
-A season nine episode with about `r round(seinfeld_seasons$mean_viewers[9])` million viewers gets a bubble about `r round(seinfeld_seasons$mean_viewers[9] / seinfeld_seasons$mean_viewers[1], 1)` times the area of a season one episode (`r round(seinfeld_seasons$mean_viewers[1])` million), but only about `r round(sqrt(seinfeld_seasons$mean_viewers[9] / seinfeld_seasons$mean_viewers[1]), 1)` times as wide. Try changing `sd = 0.15` to `sd = 0.5` and the bubbles within each season range from tiny to huge.
+A season nine episode with about `r round(seinfeld_seasons$mean_viewers[9])` million viewers gets a bubble about `r round(seinfeld_seasons$mean_viewers[9] / seinfeld_seasons$mean_viewers[1], 1)` times the area of a season one episode (`r round(seinfeld_seasons$mean_viewers[1])` million), but only about `r round(sqrt(seinfeld_seasons$mean_viewers[9] / seinfeld_seasons$mean_viewers[1]), 1)` times as wide. Try changing `sd = 0.1` to `sd = 0.5` and the bubbles within each season range from tiny to huge.
 
 ## Grammar
 

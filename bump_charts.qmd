@@ -46,14 +46,14 @@ library(tidyr)
 set.seed(2000)
 springboard_sales <- expand_grid(
   week = 1:12,
-  module = c("Modem", "VisorPhone", "Games",
+  module = c("Modem", "Backup", "Games",
              "MP3 Player", "GPS", "Camera")) |>
   mutate(
     module = factor(module, levels = unique(module)),
-    week_of = as.Date("2000-11-04") + 7 * (week - 1),
+    week_of = as.Date("2000-06-19") + 7 * (week - 1),
     avg_sales = case_when(
       module == "Modem" ~ 420 - 8 * (week - 1),
-      module == "VisorPhone" ~ 300 + 15 * (week - 1),
+      module == "Backup" ~ 300 + 15 * (week - 1),
       module == "Games" ~ 330,
       module == "MP3 Player" ~ 360 - 5 * (week - 1),
       module == "GPS" ~ 200 + 20 * (week - 1),
@@ -64,7 +64,7 @@ springboard_sales <- expand_grid(
   ungroup()
 labs_bump <- labs(title = "Springboard module sales",
   caption = "Simulated data",
-  subtitle = "Weekly rank, winter 2000 to 2001",
+  subtitle = "Weekly rank after the June 2000 IPO",
   x = "Week of", y = "Rank",
   color = "Module")
 ggp2_bump <- ggplot(springboard_sales,
@@ -75,7 +75,7 @@ ggp2_bump <- ggplot(springboard_sales,
     geom_text(data = filter(springboard_sales, week == 12),
       aes(label = module), color = "#3E3F3A",
       hjust = 0, nudge_x = 3) +
-    scale_x_date(expand = expansion(mult = c(0.05, 0.2))) +
+    scale_x_date(expand = expansion(mult = c(0.05, 0.3))) +
     scale_y_reverse(breaks = 1:6) +
     scale_color_manual(values = c("#50ADA0", "#21786B", "#808284",
                                   "#3E3F3A", "#B4BBAF", "#5CB8AC")) +
@@ -114,9 +114,7 @@ We can build bump charts in `ggplot2` with the [`ggbump` package:](https://githu
 
 ### PACKAGES {.unnumbered .fm-label}
 
-::: {.fm-small}
 Install packages.
-:::
 
 
 ```{r}
@@ -138,11 +136,19 @@ library(tidyr) # for expand_grid()
 
 ### DATA {.unnumbered .fm-label}
 
-::: {.fm-small}
-Handspring launched the Visor in 1999, and the Springboard expansion slot on its back turned the handheld into whatever module you slid in. By the end of 2000 there was a modem, a games cartridge, an MP3 player, a GPS receiver, a camera, and the new VisorPhone (which turned the Visor into a cell phone).
+The [Handspring Visor](https://en.wikipedia.org/wiki/Handspring,_Inc.#Visor_series) was one of those technologies that *almost* got it right. The Visor was launched in 1999, and it came with an expansion slot for [modules](https://en.wikipedia.org/wiki/Springboard_expansion_slot) that would turn the handheld device into whatever you slid in. 
 
-We'll simulate 12 weeks of module sales (the number of units sold across a panel of retailers) for six Springboard modules. Each module gets a weekly average (`avg_sales`) that rises, falls, or holds steady, and `rpois()` draws each week's actual sales around that average. Then we rank the modules within each week (`rank`), with `1` for the most units sold. Setting the seed with `set.seed()` means you'll get the same 72 module weeks every time you run the code below.
+![Handspring Visor Deluxe (source: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Handspring_Visor_DeLuxe_Green.jpg))](https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/Handspring_Visor_DeLuxe_Green.jpg/960px-Handspring_Visor_DeLuxe_Green.jpg){fig-align="center" width="40%" fig-alt="A translucent green Handspring Visor Deluxe handheld lying on a white surface next to its stylus. The gray screen shows the calculator app, and five round silver buttons run along the bottom."}
+
+::: {.column-margin}
+
+![Springboard modules (source: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Handspring_Springboard_Module.jpg))](https://upload.wikimedia.org/wikipedia/commons/c/c8/Handspring_Springboard_Module.jpg){fig-alt="Nine Springboard modules in a three by three grid. Each is a small cartridge with a printed label: V-Rally, a European Translator, PocketChess, a Handspring Backup Module, an InnoPak/2V, a Handspring 8MB Flash Module, Tiger Woods PGA Tour Golf, an OmniRemote, and a Blade."}
+
 :::
+
+During the 2000 dot-com bubble, investors were betting on its growing list of modules (modem, games cartridge, MP3 player, GPS receiver, camera, and more), causing its shares to rise 35% on the first day of trading. Read more the Visor on the [Mobile Home Museum](https://www.mobilephonemuseum.com/phone-detail/visor).
+
+We'll simulate module sales (the number of units sold across a panel of retailers) for six Springboard modules over the 12 weeks after the IPO. Each module gets a weekly average (`avg_sales`) that rises, falls, or holds steady, and `rpois()` draws each week's actual sales around that average. Then we rank the modules within each week (`rank`), with `1` for the most units sold. Setting the seed with `set.seed()` means you'll get the same 72 module weeks every time you run the code below.
 
 ```{r}
 #| label: data_code_bump
@@ -152,15 +158,15 @@ We'll simulate 12 weeks of module sales (the number of units sold across a panel
 set.seed(2000) # same 12 weeks of sales every time the code runs
 springboard_sales <- expand_grid(
   week = 1:12, # 12 weeks of sales
-  module = c("Modem", "VisorPhone", "Games", # six Springboard modules
+  module = c("Modem", "Backup", "Games", # six Springboard modules
              "MP3 Player", "GPS", "Camera") # (every module appears in every week)
   ) |>
   mutate(
     module = factor(module, levels = unique(module)), # keep modules in the order above
-    week_of = as.Date("2000-11-04") + 7 * (week - 1), # first day of each week
+    week_of = as.Date("2000-06-19") + 7 * (week - 1), # first day of each week
     avg_sales = case_when( # average weekly sales for each module
       module == "Modem" ~ 420 - 8 * (week - 1), # starts on top, then slowly falls
-      module == "VisorPhone" ~ 300 + 15 * (week - 1), # climbs each week
+      module == "Backup" ~ 300 + 15 * (week - 1), # climbs each week
       module == "Games" ~ 330, # holds steady
       module == "MP3 Player" ~ 360 - 5 * (week - 1), # slowly falls
       module == "GPS" ~ 200 + 20 * (week - 1), # starts last, climbs fastest
@@ -209,7 +215,7 @@ rank_changes <- springboard_sales |>
 rank_changes
 ```
 
-The VisorPhone and GPS climb because their averages climb, and the Modem and Camera slide because theirs slide. But Games changes rank `r rank_changes$rank_changes[rank_changes$module == "Games"]` times even though its average never changes.
+The Backup module and GPS climb because their averages climb, and the Modem and Camera slide because theirs slide. But Games changes rank `r rank_changes$rank_changes[rank_changes$module == "Games"]` times even though its average never changes.
 
 ### DRAW IT {.unnumbered .fm-step}
 
@@ -283,7 +289,7 @@ By week seven, both modules average 330 units and the chance is a coin flip (0.5
 #| out-width: '100%'
 labs_bump <- labs(title = "Springboard module sales",
   caption = "Simulated data",
-  subtitle = "Weekly rank, winter 2000 to 2001",
+  subtitle = "Weekly rank after the June 2000 IPO",
   x = "Week of", y = "Rank",
   color = "Module")
 ggp2_bump <- ggplot(springboard_sales,
@@ -294,7 +300,7 @@ ggp2_bump <- ggplot(springboard_sales,
     geom_text(data = filter(springboard_sales, week == 12),
       aes(label = module), color = "#3E3F3A",
       hjust = 0, nudge_x = 3) +
-    scale_x_date(expand = expansion(mult = c(0.05, 0.2))) +
+    scale_x_date(expand = expansion(mult = c(0.05, 0.3))) +
     scale_y_reverse(breaks = 1:6) +
     scale_color_manual(values = c("#50ADA0", "#21786B", "#808284",
                                   "#3E3F3A", "#B4BBAF", "#5CB8AC")) +
@@ -319,7 +325,7 @@ ggp2_bump +
 #| layout-nrow: 1
 labs_bump <- labs(title = "Springboard module sales",
   caption = "Simulated data",
-  subtitle = "Weekly rank, winter 2000 to 2001",
+  subtitle = "Weekly rank after the June 2000 IPO",
   x = "Week of", y = "Rank",
   color = "Module")
 ggp2_bump <- ggplot(springboard_sales,
@@ -330,7 +336,7 @@ ggp2_bump <- ggplot(springboard_sales,
     geom_text(data = filter(springboard_sales, week == 12),
       aes(label = module), color = "#3E3F3A",
       hjust = 0, nudge_x = 3) +
-    scale_x_date(expand = expansion(mult = c(0.05, 0.2))) +
+    scale_x_date(expand = expansion(mult = c(0.05, 0.3))) +
     scale_y_reverse(breaks = 1:6) +
     scale_color_manual(values = c("#50ADA0", "#21786B", "#808284",
                                   "#3E3F3A", "#B4BBAF", "#5CB8AC")) +

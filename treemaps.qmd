@@ -22,6 +22,15 @@ ggplot2::theme_set(ggrewindr::theme_hh_console("gamegear",
 library(treemapify)
 ```
 
+```{r}
+#| label: status
+#| results: "asis"
+#| echo: false
+# status ----
+# polish, dev, draft, complete
+status("polish")
+```
+
 ::: {.callout-tip collapse="true" appearance="simple"}
 ## Theme: `theme_hh_console("gamegear")`
 
@@ -46,19 +55,19 @@ library(ggplot2)
 library(dplyr)
 set.seed(2003)
 j2me_downloads <- tibble(
-  genre = c("Puzzle", "Puzzle", "Racing", "Racing",
-            "Sports", "Sports"),
-  title = c("Block Drop", "Gem Swap", "Street Rally", "Moto Sprint",
-            "Pocket Soccer", "Pro Bowling"),
-  yearly_rate = c(1800, 900, 2400, 700, 1200, 1000),
-  deck_share = c(0.80, 0.40, 0.35, 0.60, 0.55, 0.50)) |>
+  genre = c("Puzzle", "Puzzle", "Poker", "Poker",
+            "Arcade", "Arcade"),
+  title = c("Tetris", "Bejeweled", "Downtown Texas Hold'em",
+            "Phil Hellmuth's Texas Hold'em", "PAC-MAN", "Ms. PAC-MAN"),
+  yearly_rate = c(2400, 1100, 2000, 600, 1500, 1300),
+  deck_share = 0.90) |>
   tidyr::expand_grid(channel = c("Carrier deck", "Direct")) |>
   mutate(lambda = yearly_rate *
            if_else(channel == "Carrier deck", deck_share, 1 - deck_share),
          downloads = rpois(n(), lambda = lambda)) |>
   select(genre, title, channel, lambda, downloads)
 labs_treemap <- labs(
-  title = "J2ME downloads 2005",
+  title = "Mobile game downloads, 2005",
     caption = "Simulated data",
     fill = "Channel")
 ggp2_treemap <- ggplot(j2me_downloads,
@@ -147,9 +156,9 @@ library(tidyr) # for expand_grid()
 
 ### DATA {.unnumbered .fm-label}
 
-In the early to mid 2000s, most mobile phone games were small J2ME (Java ME) apps that a phone downloaded over the air. Most were bought from the carrier's deck (the games menu on the operator's portal). They held on until the iPhone App Store and Android Market replaced them.
+In the mid 2000s, most mobile phone games were small apps that a phone downloaded over the air. Most US carriers ran Java ME (J2ME) games, while Verizon Wireless ran games built on Qualcomm's BREW. Players bought most of these games from the carrier's deck (the games menu on the operator's portal). In late 2005, M:Metrics reported that 90 percent of mobile game buyers found and bought their games through the carrier. These games held on until the iPhone App Store and Android Market replaced them in 2008.
 
-We'll simulate one year of downloads for six made up titles in three genres. Each title gets a `yearly_rate` (the downloads we'd expect in a year) and a `deck_share` (the part of those downloads bought through the carrier deck instead of directly from the publisher's site). `tidyr::expand_grid()` creates a row for each title in each `channel`, `lambda` splits the yearly rate between the two channels, and `rpois()` draws the downloads. Setting the seed with `set.seed()` means you'll get the same downloads every time you run the code below.
+We'll simulate one year of downloads for six of these games. Each title gets a `yearly_rate` (the downloads we'd expect in a year) that follows Verizon's top ten games for January to May 2005. All six titles share one `deck_share` (0.90), the part sold on the deck instead of direct. `tidyr::expand_grid()` creates a row for each title in each `channel`, `lambda` splits the yearly rate between the two channels, and `rpois()` draws the downloads. Setting the seed with `set.seed()` means you'll get the same downloads every time you run the code below.
 
 ```{r}
 #| label: data_code_treemap
@@ -158,12 +167,12 @@ We'll simulate one year of downloads for six made up titles in three genres. Eac
 #| echo: true
 set.seed(2003) # same downloads every time the code runs
 j2me_downloads <- tibble(
-  genre = c("Puzzle", "Puzzle", "Racing", "Racing", # three genres, two games each
-            "Sports", "Sports"),
-  title = c("Block Drop", "Gem Swap", "Street Rally", "Moto Sprint", # six games
-            "Pocket Soccer", "Pro Bowling"),
-  yearly_rate = c(1800, 900, 2400, 700, 1200, 1000), # average downloads per year
-  deck_share = c(0.80, 0.40, 0.35, 0.60, 0.55, 0.50) # share sold through the carrier's menu
+  genre = c("Puzzle", "Puzzle", "Poker", "Poker", # three genres, two games each
+            "Arcade", "Arcade"),
+  title = c("Tetris", "Bejeweled", "Downtown Texas Hold'em", # six games from Verizon's top ten
+            "Phil Hellmuth's Texas Hold'em", "PAC-MAN", "Ms. PAC-MAN"),
+  yearly_rate = c(2400, 1100, 2000, 600, 1500, 1300), # ranks 1, 6, 2, 10, 4, 5 on the list
+  deck_share = 0.90 # share sold through the carrier's menu
   ) |>
   tidyr::expand_grid(channel = c("Carrier deck", "Direct")) |> # each game in both channels
   mutate(
@@ -181,7 +190,7 @@ A treemap nests counts inside counts: channels inside titles, and titles inside 
 
 ### COUNT IT {.unnumbered .fm-step}
 
-Start with the rows for Block Drop and Street Rally.
+Start with the rows for Tetris and Phil Hellmuth's Texas Hold'em.
 
 ```{r}
 #| label: count_values_treemap
@@ -189,10 +198,10 @@ Start with the rows for Block Drop and Street Rally.
 #| eval: true
 #| echo: true
 j2me_downloads |>
-  filter(title %in% c("Block Drop", "Street Rally"))
+  filter(title %in% c("Tetris", "Phil Hellmuth's Texas Hold'em"))
 ```
 
-Each simulated count (`downloads`) lands within a few percent of the rate we gave `rpois()` (`lambda`). Block Drop got most of its downloads through the carrier deck, while Street Rally got most of its downloads directly. Adding up the counts inside each genre gives the genre totals, and dividing by the overall total turns them into the shares the treemap draws.
+Each simulated count (`downloads`) lands within a few percent of the rate we gave `rpois()` (`lambda`). Both titles got about nine tenths of their downloads through the carrier deck, and Tetris sold about four times as many copies. Adding up the counts inside each genre gives the genre totals, and dividing by the overall total turns them into the shares the treemap draws.
 
 ```{r}
 #| label: count_summary_treemap
@@ -221,7 +230,7 @@ ggplot(j2me_downloads, aes(x = downloads, y = title, fill = channel)) +
   theme(legend.position = "bottom")
 ```
 
-A treemap takes the same parts and packs them into one rectangle. Below, the silver borders outline the genres, the black borders outline the titles, and the red and tan fills split each title by channel. The Block Drop tile is about four fifths carrier deck downloads, and the Street Rally tile is mostly direct downloads.
+A treemap takes the same parts and packs them into one rectangle. Below, the silver borders outline the genres, the black borders outline the titles, and the red and tan fills split each title by channel. Every title tile is about nine tenths carrier deck downloads, so the direct part of each tile stays thin.
 
 ```{r}
 #| label: draw_treemap
@@ -247,15 +256,15 @@ $$
 N_{\text{title, channel}} \sim \text{Poisson}(\lambda_{\text{title, channel}})
 $$
 
-Poisson counts have a useful property for treemaps: the sum of independent Poisson counts is also Poisson, with a rate equal to the sum of the rates. So each genre total is $\text{Poisson}(\sum \lambda)$: 2,700 for puzzle, 3,100 for racing, and 2,200 for sports.
+Poisson counts have a useful property for treemaps: the sum of independent Poisson counts is also Poisson, with a rate equal to the sum of the rates. So each genre total is $\text{Poisson}(\sum \lambda)$: 3,500 for puzzle, 2,600 for poker, and 2,800 for arcade.
 
-The standard deviation of a Poisson count is $\sqrt{\lambda}$, so its relative wobble is $\sqrt{\lambda} / \lambda = 1 / \sqrt{\lambda}$. For the Block Drop carrier deck tile ($\lambda = 1{,}440$) that's under 3%, which is why the treemap's tiles barely change shape from one simulation to the next. Try dividing every `yearly_rate` by 100 and the small tiles start to jump around.
+The standard deviation of a Poisson count is $\sqrt{\lambda}$, so its relative wobble is $\sqrt{\lambda} / \lambda = 1 / \sqrt{\lambda}$. For the Tetris carrier deck tile ($\lambda = 2{,}160$) that's about 2%, which is why the treemap's tiles barely change shape from one simulation to the next. Try dividing every `yearly_rate` by 100 and the small tiles start to jump around.
 
 ### CHANGE IT {.unnumbered .fm-step}
 
-So far the treemap shows what we expect: racing is the biggest genre, and no single tile fills more than a fifth of the rectangle. Now we'll change the downloads for one title. In 2005, a game at the top of the carrier deck sold far more copies than one buried a few screens down.
+So far the treemap shows what we expect: puzzle is the biggest genre, and no single tile fills more than a quarter of the rectangle. Now we'll change the downloads for one title. In 2005, a game at the top of the carrier deck sold far more copies than one buried a few screens down.
 
-Suppose a carrier moved Moto Sprint to the top of its games menu for the whole year. Its carrier deck rate grows tenfold (from 420 to 4,200). We'll draw a new count for that one tile and leave the other eleven tiles alone. Block Drop still has the same downloads, so we'd expect its tile to stay the same size, but does it?
+Suppose a carrier moved Phil Hellmuth's Texas Hold'em to the top of its games menu for the whole year. Its carrier deck rate grows tenfold (from 540 to 5,400). We'll draw a new count for that one tile and leave the other eleven tiles alone. Tetris still has the same downloads, so we'd expect its tile to stay the same size, but does it?
 
 ```{r}
 #| label: change_data_treemap
@@ -263,12 +272,12 @@ Suppose a carrier moved Moto Sprint to the top of its games menu for the whole y
 #| eval: true
 #| echo: true
 set.seed(2003) # same seed as above
-moto_deck <- j2me_downloads$title == "Moto Sprint" &
+phil_deck <- j2me_downloads$title == "Phil Hellmuth's Texas Hold'em" &
   j2me_downloads$channel == "Carrier deck" # the one tile we change
 j2me_featured <- j2me_downloads |>
   mutate(
-    lambda = if_else(moto_deck, 4200, lambda), # ten times the old rate
-    downloads = if_else(moto_deck, rpois(n(), lambda), downloads) # new count for that tile only
+    lambda = if_else(phil_deck, 5400, lambda), # ten times the old rate
+    downloads = if_else(phil_deck, rpois(n(), lambda), downloads) # new count for that tile only
     )
 j2me_featured |>
   group_by(genre) |>
@@ -297,18 +306,18 @@ ggplot(j2me_featured, aes(area = downloads, fill = channel,
 ```{r}
 #| label: change_numbers_treemap
 #| include: false
-block_deck <- j2me_downloads$downloads[j2me_downloads$title == "Block Drop" &
+tetris_deck <- j2me_downloads$downloads[j2me_downloads$title == "Tetris" &
   j2me_downloads$channel == "Carrier deck"]
-block_share_before <- block_deck / sum(j2me_downloads$downloads)
-block_share_after <- block_deck / sum(j2me_featured$downloads)
-moto_share <- j2me_featured$downloads[moto_deck] / sum(j2me_featured$downloads)
+tetris_share_before <- tetris_deck / sum(j2me_downloads$downloads)
+tetris_share_after <- tetris_deck / sum(j2me_featured$downloads)
+phil_share <- j2me_featured$downloads[phil_deck] / sum(j2me_featured$downloads)
 puzzle_share_before <- sum(j2me_downloads$downloads[j2me_downloads$genre == "Puzzle"]) /
   sum(j2me_downloads$downloads)
 puzzle_share_after <- sum(j2me_featured$downloads[j2me_featured$genre == "Puzzle"]) /
   sum(j2me_featured$downloads)
 ```
 
-One tile now fills about a third of the rectangle. The Moto Sprint carrier deck tile holds `r format(j2me_featured$downloads[moto_deck], big.mark = ",")` downloads, or `r round(100 * moto_share)` percent of the total. Block Drop sold the same `r format(block_deck, big.mark = ",")` copies through the carrier deck, but its tile shrank from `r round(100 * block_share_before)` to `r round(100 * block_share_after)` percent of the area. The puzzle genre shrank from `r round(100 * puzzle_share_before)` to `r round(100 * puzzle_share_after)` percent and moved to a new corner.
+One tile now fills about two fifths of the rectangle. The Phil Hellmuth's Texas Hold'em carrier deck tile holds `r format(j2me_featured$downloads[phil_deck], big.mark = ",")` downloads, or `r round(100 * phil_share)` percent of the total. Tetris sold the same `r format(tetris_deck, big.mark = ",")` copies through the carrier deck, but its tile shrank from `r round(100 * tetris_share_before)` to `r round(100 * tetris_share_after)` percent of the area. The puzzle genre shrank from `r round(100 * puzzle_share_before)` to `r round(100 * puzzle_share_after)` percent and moved to a new corner.
 
 Every tile is a share of the whole, so one big tile squeezes all the others. The graph can't tell us whether a title lost downloads or just lost space to a hit. I've found it's worth printing the totals next to a treemap (like the `downloads` column above). Then readers can tell a shrinking title from a growing neighbor.
 
@@ -351,7 +360,7 @@ Every tile is a share of the whole, so one big tile squeezes all the others. The
 #| out-height: '100%'
 #| out-width: '100%'
 labs_treemap <- labs(
-  title = "J2ME downloads 2005",
+  title = "Mobile game downloads, 2005",
     caption = "Simulated data",
     fill = "Channel")
 ggp2_treemap <- ggplot(j2me_downloads,
@@ -386,7 +395,7 @@ ggp2_treemap +
 #| out-width: '100%'
 #| layout-nrow: 1
 labs_treemap <- labs(
-  title = "J2ME downloads 2005",
+  title = "Mobile game downloads, 2005",
     caption = "Simulated data",
     fill = "Channel")
 ggp2_treemap <- ggplot(j2me_downloads,
