@@ -157,10 +157,10 @@ The [Handspring Visor](https://en.wikipedia.org/wiki/Handspring,_Inc.#Visor_seri
 
 During the 2000 dot-com bubble, investors were betting on its growing list of modules (modem, games cartridge, MP3 player, GPS receiver, camera, and more), causing its shares to rise 35% on the first day of trading. Read more the Visor on the [Mobile Home Museum](https://www.mobilephonemuseum.com/phone-detail/visor).
 
-We'll simulate module sales (the number of units sold across a panel of retailers) for six Springboard modules over the 12 weeks after the IPO. Each module gets a weekly average (`avg_sales`) that rises, falls, or holds steady, and `rpois()` draws each week's actual sales around that average. Then we rank the modules within each week (`rank`), with `1` for the most units sold. Setting the seed with `set.seed()` means you'll get the same 72 module weeks every time you run the code below.
+We'll simulate `module` sales (the number of units sold across a panel of retailers) for six Springboard modules over the 12 weeks after the IPO. Each module gets a weekly average (`avg_sales`) that rises, falls, or holds steady (see the comments for more details). Then, `rpois()` draws each week's actual `sales` around that average. 
 
 ```{r}
-#| label: data_code_bump
+#| label: data_code_module
 #| code-fold: show
 #| eval: true
 #| echo: true
@@ -182,7 +182,19 @@ springboard_sales <- expand_grid(
       module == "Camera" ~ 280 - 10 * (week - 1) # falls each week
       ),
     sales = rpois(n(), lambda = avg_sales) # weekly sales counts around each average
-    ) |>
+    ) 
+     
+glimpse(springboard_sales)
+```
+
+Finally, we rank the modules within each week (`rank`), with `1` for the most units sold. 
+
+```{r}
+#| label: data_code_bump
+#| code-fold: show
+#| eval: true
+#| echo: true
+springboard_sales <- springboard_sales |>
   group_by(week) |> # rank the modules within each week
   mutate(
     rank = rank(-sales, ties.method = "random") # 1 = best seller (ties broken at random)
@@ -190,6 +202,22 @@ springboard_sales <- expand_grid(
   ungroup()
 glimpse(springboard_sales)
 ```
+
+```{r}
+#| label: co_box_ties
+#| results: "asis"
+#| echo: false
+# status ----
+# polish, dev, draft, complete
+co_box(
+  color = "g", 
+  header = "What about ties?", size = "1.05", hsize = "1.15", fold = TRUE, look = "simple",
+  contents = "Ties are rare, but they can happen. For example, two modules might sell the same number of units in the same week. The `ties.method` argument in `rank()` determines how to settle them.  Bump charts need each module in its own position every week, so the default (`\"average\"`) won't work. That would give two modules tied for second a rank of `2.5`, and their lines would land on the same point. We can't use `\"min\"` because of the same problem (i.e., both modules would get `2`).
+
+`\"first\"` and `\"random\"` both give each `module` its own rank. `\"first\"` settles every tie in favor of the module listed first in the data, so `Modem` would always win. `\"random\"` doesn't favor any `module`, and because we set the seed above, it picks the same winner every time the code runs. None of the 72 module weeks in this data actually tie, so `ties.method` is a safeguard. If you change the seed or the averages, the chart still has one line per position.")
+```
+
+
 
 ## Distribution
 

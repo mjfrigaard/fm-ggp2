@@ -118,16 +118,26 @@ library(dplyr) # for data manipulation
 library(forcats) # for fct_rev()
 ```
 
-
-
 ### DATA {.unnumbered .fm-step}
 
-In the 90s, a Sony Walkman went everywhere, and the batteries never seemed to last long enough. We'll simulate a battery test: 20 tapes played until the batteries died for each combination of three Walkman models and two battery types.
+If you were in high school in the 90s, your [Sony Walkman](https://en.wikipedia.org/wiki/Walkman) went everywhere, and the batteries never seemed to last long enough. I am not referring to the Discman; I'm talking about the yellow cassette player: 
 
-The [`faux`](https://debruine.github.io/faux/) package's `sim_design()` function builds this kind of experiment for us. We give it the two factors (`between`), the number of tests in each combination (`n`), the average battery life for each combination (`mu`), and the standard deviation (`sd`). Then we calculate the median battery life for each model and battery (`med_hours`). Setting the seed with `set.seed()` means you'll get the same 120 tests every time you run the code below.
+![Sony Sports Walkman WM-SXF33 (source: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Walkman_WM-SXF33.jpg))](https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Walkman_WM-SXF33.jpg/960px-Walkman_WM-SXF33.jpg){fig-align="center" width="40%" fig-alt="A yellow and gray Sony Sports Walkman cassette player lying on a black surface. Yellow buttons run down the left side, and a gray panel on the right shows an FM and AM radio dial with Mega Bass and Walkman Sports labels."}
+
+::: {.column-margin}
+
+These were considered advanced technology in the 90s. And who could afford CDs?
+
+![Sony Discman ESP D-E307CK (source: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Sony-Discman-D-E307CK.jpg))](https://upload.wikimedia.org/wikipedia/commons/thumb/1/11/Sony-Discman-D-E307CK.jpg/960px-Sony-Discman-D-E307CK.jpg){fig-alt="A round gray Sony Discman ESP portable CD player seen from above, with Car Ready printed in red under the logo. A black band along the bottom holds the buttons and a small display reading 01 01:46."}
+
+:::
+
+We'll simulate a battery test: 20 tapes played until the batteries died for each combination of three Walkman models and two battery types.
+
+The [`faux`](https://debruine.github.io/faux/) package's `sim_design()` function builds this kind of experiment for us. We give it the two factors (`between`), the number of tests in each combination (`n`), the average battery life for each combination (`mu`), and the standard deviation (`sd`). Then we calculate the median battery life for each model and battery (`med_hours`). 
 
 ```{r}
-#| label: data_code_clev_dots
+#| label: walkman_tests
 #| code-fold: show
 #| eval: true
 #| echo: true
@@ -153,6 +163,14 @@ walkman_tests <- faux::sim_design(
       labels = c("WM-2", "WM-F45 Sports", "WM-EX194 Mega Bass") # full model names
       )
     )
+glimpse(walkman_tests)
+```
+
+```{r}
+#| label: walkman_clev_dots
+#| code-fold: show
+#| eval: true
+#| echo: true
 walkman_clev_dots <- walkman_tests |>
   group_by(battery, model) |> # one group for each model and battery
   summarise(

@@ -130,9 +130,9 @@ library(dplyr) # for tibble() and data manipulation
 
 ### DATA {.unnumbered .fm-label}
 
-The [Classic Tetris World Championship](https://en.wikipedia.org/wiki/Classic_Tetris_World_Championship) (CTWC) started in 2010, and players still compete on the original 1989 NES release of Tetris. [Jonas Neubauer](https://en.wikipedia.org/wiki/Jonas_Neubauer) dominated the tournament for nine years and won seven titles. [Harry Hong](https://liquipedia.net/tetris/Harry_Hong) (2014) and [Joseph Saelee](https://liquipedia.net/tetris/Joseph_Saelee) (2018) were two of the few players to take the title from him. NES Tetris also has a ceiling: the score display stops at 999,999. Reaching it is called a *max out*.
+The [Classic Tetris World Championship](https://en.wikipedia.org/wiki/Classic_Tetris_World_Championship) (CTWC) started in 2010, and players still compete on the original 1989 NES release of Tetris. [Jonas Neubauer](https://en.wikipedia.org/wiki/Jonas_Neubauer) is like the Babe Ruth of Tetris, dominating the tournament for nine years and winning seven titles. [Harry Hong](https://liquipedia.net/tetris/Harry_Hong) (2014) and [Joseph Saelee](https://liquipedia.net/tetris/Joseph_Saelee) (2018) were two of the few players to take the title from him. Scoring in NES Tetris is interesting to plot because it has a ceiling: the score display stops at 999,999. Reaching it is called a *max out*.
 
-We'll simulate the scores from 80 games by each of these three players. `rgamma()` draws each game's score from a gamma distribution. Each player gets a different average (`avg_score`): 550,000 points for Harry Hong, 650,000 for Joseph Saelee, and 750,000 for Jonas Neubauer. Then `pmin()` caps every score at the 999,999 max out. Setting the seed with `set.seed()` means you'll get the same 240 games every time you run the code below.
+We'll simulate the scores from 80 games by each of these three players. `rgamma()` draws each game's score from a gamma distribution. Each player gets a different average (`avg_score`): 550,000 points for Harry Hong, 650,000 for Joseph Saelee, and 750,000 for Jonas Neubauer. Then `pmin()` caps every score at the 999,999 max out.
 
 ```{r}
 #| label: data_code_beeswarm
@@ -177,7 +177,9 @@ first_ten <- head(tetris_games$score, 10)
 first_ten
 ```
 
-Harry Hong averages 550,000 points, but these ten games range from `r scales::comma(min(first_ten))` to `r scales::comma(max(first_ten))`. The summary below shows the standard deviation (`sd`) and the number of max outs (`max_outs`) for each player.
+Harry Hong averages 550,000 points, but these ten games range from a low score of `r scales::comma(min(first_ten))` to a high score of `r scales::comma(max(first_ten))`. 
+
+The summary below shows the standard deviation (`sd`) and the number of max outs (`max_outs`) for each player.
 
 ```{r}
 #| label: count_summary_beeswarm
@@ -186,19 +188,23 @@ Harry Hong averages 550,000 points, but these ten games range from `r scales::co
 #| echo: true
 ctwc_summary <- tetris_games |> 
   group_by(player) |> 
-  summarise(mean = mean(score), sd = sd(score),
-            min = min(score), max_outs = sum(score == 999999))
+  summarise(
+            mean = mean(score), 
+            sd = sd(score),
+            min = min(score), 
+            max_outs = sum(score == 999999)
+            )
 ctwc_summary
 ```
 
-The spread grows with the average, so Jonas Neubauer's games are the most spread out. He also maxes out the most (`r ctwc_summary$max_outs[ctwc_summary$player == "Jonas Neubauer"]` of 80 games), and every one of those games records the same 999,999.
+The spread grows with the average, so Jonas Neubauer's games are the most spread out. He also maxes out the most (`r ctwc_summary$max_outs[ctwc_summary$player == "Jonas Neubauer"]` of the 80 games), and every one of those games records the same 999,999.
 
 ### DRAW IT {.unnumbered .fm-step}
 
-The beeswarms below compare Jonas Neubauer's 80 games to 80 new games drawn from the same gamma distribution without the cap. The uncapped swarm keeps climbing past 999,999. The capped swarm flattens into a row at the max out, because every game past the ceiling records the same score.
+The beeswarms below compare Jonas Neubauer's 80 games to 80 new games drawn from the same gamma distribution without the cap. The uncapped swarm keeps climbing past 999,999. We'll take look at the mean, standard deviation, and min for these data before plotting them: 
 
 ```{r}
-#| label: draw_beeswarm
+#| label: jonas_games
 #| code-fold: show
 #| eval: true
 #| echo: true
@@ -208,6 +214,22 @@ jonas_games <- tibble(
     tetris_games$score[tetris_games$player == "Jonas Neubauer"],
     round(rgamma(80, shape = 5, scale = 750000 / 5), -1)))
 
+jonas_games |> 
+    group_by(model) |> 
+    summarise(
+            mean = mean(score), 
+            sd = sd(score),
+            min = min(score)
+            )
+```
+
+The capped swarm flattens into a row at the max out, because every game past the ceiling records the same score.
+
+```{r}
+#| label: draw_beeswarm
+#| code-fold: show
+#| eval: true
+#| echo: true
 ggplot(jonas_games, aes(x = model, y = score)) + 
   ggbeeswarm::geom_beeswarm(size = 1.6, color = "#00F0F0") + 
   geom_hline(yintercept = 999999, linetype = "dashed", color = "#F5F5F5") + 

@@ -177,7 +177,7 @@ library(dplyr) # for tibble() and data manipulation
 
 Tiger's [R-Zone](https://en.wikipedia.org/wiki/R-Zone) (1995) was a game console you wore on your head: a cartridge projected red LCD graphics onto a small visor in front of one eye. The games were simple, so most players cleared the first level much faster on their second try (if their eyes held out). We'll simulate how many seconds it took 100 players to clear the first level on their first and second tries.
 
-`faux::rnorm_multi()` draws two correlated columns from a normal distribution: the log of the first try (centered on 40 seconds) and the log of the second try (centered on 20 seconds). The correlation (`r`) of 0.7 means players who are slow the first time tend to be slow the second time too. `exp()` turns the logs back into seconds. Setting the seed with `set.seed()` means you'll get the same 100 players every time you run the code below.
+`faux::rnorm_multi()` draws two correlated columns from a normal distribution: the log of the first try (centered on 40 seconds) and the log of the second try (centered on 20 seconds). The correlation (`r`) of 0.7 means players who are slow the first time tend to be slow the second time too. `exp()` turns the logs back into seconds.
 
 The `raincloudplots` package has a `data_1x1()` function we can use to build the dataset for a 1x1 repeated measure graph (`rzone_1x1`). This function takes two array arguments (`array_1` and `array_2`), which we create from the `first_try` and `second_try` columns. The `jit_distance` and `jit_seed` refer to the points in the plot.
 

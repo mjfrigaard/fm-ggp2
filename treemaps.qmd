@@ -158,7 +158,7 @@ library(tidyr) # for expand_grid()
 
 In the mid 2000s, most mobile phone games were small apps that a phone downloaded over the air. Most US carriers ran Java ME (J2ME) games, while Verizon Wireless ran games built on Qualcomm's BREW. Players bought most of these games from the carrier's deck (the games menu on the operator's portal). In late 2005, M:Metrics reported that 90 percent of mobile game buyers found and bought their games through the carrier. These games held on until the iPhone App Store and Android Market replaced them in 2008.
 
-We'll simulate one year of downloads for six of these games. Each title gets a `yearly_rate` (the downloads we'd expect in a year) that follows Verizon's top ten games for January to May 2005. All six titles share one `deck_share` (0.90), the part sold on the deck instead of direct. `tidyr::expand_grid()` creates a row for each title in each `channel`, `lambda` splits the yearly rate between the two channels, and `rpois()` draws the downloads. Setting the seed with `set.seed()` means you'll get the same downloads every time you run the code below.
+We'll simulate one year of downloads for six of these games. Each title gets a `yearly_rate` (the downloads we'd expect in a year) that follows Verizon's top ten games for January to May 2005. All six titles share one `deck_share` (0.90), the part sold on the deck instead of direct. `tidyr::expand_grid()` creates a row for each title in each `channel`, `lambda` splits the yearly rate between the two channels, and `rpois()` draws the downloads.
 
 ```{r}
 #| label: data_code_treemap
