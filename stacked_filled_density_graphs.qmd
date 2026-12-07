@@ -208,9 +208,36 @@ ggplot(modem_sessions, aes(x = speed_kbps, after_stat(count), fill = modem)) +
 ggplot(modem_sessions, aes(x = speed_kbps, after_stat(count), fill = modem)) + 
   geom_density(position = "fill") + 
   geom_vline(xintercept = 29, linetype = "dashed") + 
-  labs(title = "Filled shares", x = "Speed (kbps)", y = "Share", 
+  labs(title = "Filled shares", x = "Speed (kbps)", y = "Share",
     fill = "Modem")
 ```
+
+```{r}
+#| label: draw_numbers_fill_density
+#| include: false
+slice_at <- function(position, at) {
+  ggplot2::get_layer_data(
+    ggplot(modem_sessions, aes(x = speed_kbps, after_stat(count), fill = modem)) +
+      geom_density(position = position)) |>
+    group_by(group) |>
+    slice_min(abs(x - at), n = 1, with_ties = FALSE) |>
+    mutate(height = ymax - ymin)
+}
+stack_29 <- slice_at("stack", 29)
+fill_29 <- slice_at("fill", 29)
+stack_peak <- ggplot2::get_layer_data(
+  ggplot(modem_sessions, aes(x = speed_kbps, after_stat(count), fill = modem)) +
+    geom_density(position = "stack")) |>
+  slice_max(ymax, n = 1, with_ties = FALSE)
+```
+
+#### Y-axis {.unnumbered}
+
+The two y-axes answer different questions, so read them differently. 
+
+* On the left, the top of the stack is a rate. At 29 kbps it sits near `r round(max(stack_29$ymax))` sessions per kbps, while the peak at `r round(stack_peak$x)` kbps reaches about `r round(stack_peak$ymax)`. Few sessions connected this fast. Of those `r round(max(stack_29$ymax))`, the 28.8k band holds about `r round(stack_29$height[2])` and the 56k band about `r round(stack_29$height[3])`.
+
+* On the right, the same slice is stretched to a height of 1, and the bands split it `r round(100 * fill_29$height[2])`% for 28.8k and `r round(100 * fill_29$height[3])`% for 56k. The filled y-axis tells us which modem a session at 29 kbps most likely used. Only the stacked y-axis tells us how many sessions stand behind that answer.
 
 ### NAME IT {.unnumbered .fm-step}
 
