@@ -120,7 +120,7 @@ library(forcats) # for fct_rev()
 
 ### DATA {.unnumbered .fm-step}
 
-If you were in high school in the 90s, your [Sony Walkman](https://en.wikipedia.org/wiki/Walkman) went everywhere. I am not referring to the Discman; I'm talking about the yellow cassette player: 
+If you were in high school in the 90s, your [Sony Walkman](https://en.wikipedia.org/wiki/Walkman) went everywhere. I am not referring to the [Discman](https://en.wikipedia.org/wiki/Discman); I'm talking about the yellow cassette player: 
 
 ![Sony Sports Walkman WM-SXF33 (source: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Walkman_WM-SXF33.jpg))](https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Walkman_WM-SXF33.jpg/960px-Walkman_WM-SXF33.jpg){fig-align="center" width="40%" fig-alt="A yellow and gray Sony Sports Walkman cassette player lying on a black surface. Yellow buttons run down the left side, and a gray panel on the right shows an FM and AM radio dial with Mega Bass and Walkman Sports labels."}
 
@@ -140,7 +140,7 @@ Rechargeable AA batteries weren't new in the 90s, but the good ones were. [Nicke
 
 We'll simulate a battery test: 20 tapes played until the batteries died for each combination of three Walkman models and two battery types.
 
-The [`faux`](https://debruine.github.io/faux/) package's `sim_design()` function builds this kind of experiment for us. We give it the two factors (`between`), the number of tests in each combination (`n`), the average battery life for each combination (`mu`), and the standard deviation (`sd`). Then we calculate the median battery life for each model and battery (`med_hours`). 
+The [`faux`](https://debruine.github.io/faux/) package's `sim_design()` function builds this kind of experiment for us. We give it the two factors (`between`), the number of tests in each combination (`n`), the average battery life for each combination (`mu`), and the standard deviation (`sd`). 
 
 ```{r}
 #| label: walkman_tests
@@ -162,22 +162,23 @@ walkman_tests <- faux::sim_design(
   long = TRUE, # one row per test
   plot = FALSE # skip the design plot
   ) |>
-  as_tibble() |>
+  as_tibble() 
+glimpse(walkman_tests)
+```
+
+Then we calculate the median battery life for each model and battery (`med_hours`). 
+```{r}
+#| label: walkman_tests_levels_labels
+#| code-fold: show
+#| eval: true
+#| echo: true
+walkman_clev_dots <- walkman_tests |>
   mutate(
     model = factor(model,
       levels = c("WM2", "Sports", "MegaBass"), # oldest to newest model
       labels = c("WM-2", "WM-F45 Sports", "WM-EX194 Mega Bass") # full model names
       )
-    )
-glimpse(walkman_tests)
-```
-
-```{r}
-#| label: walkman_clev_dots
-#| code-fold: show
-#| eval: true
-#| echo: true
-walkman_clev_dots <- walkman_tests |>
+    ) |>
   group_by(battery, model) |> # one group for each model and battery
   summarise(
     med_hours = median(hours), # median battery life in each group
@@ -185,6 +186,7 @@ walkman_clev_dots <- walkman_tests |>
     )
 glimpse(walkman_clev_dots)
 ```
+
 
 ## Distribution
 
