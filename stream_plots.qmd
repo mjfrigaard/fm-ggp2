@@ -122,9 +122,11 @@ Install packages.
 remotes::install_github("davidsjoberg/ggstream")
 library(ggstream)
 library(ggplot2)
-library(dplyr) # for data manipulation
-library(tidyr) # for expand_grid()
+library(dplyr) # <1>
+library(tidyr) # <2>
 ```
+1. For data manipulation
+2. For `expand_grid()`
 
 
 
@@ -140,25 +142,36 @@ We'll simulate the monthly sales (in thousands) for four fads from 1990 through 
 #| eval: true
 #| echo: true
 fads <- tibble(
-  fad = c("Slap bracelets", "Hypercolor", "Koosh balls", "Scrunchies"), # four early 90s fads
-  peak = c(1990.8, 1991.5, 1992.5, 1994), # when each fad peaked
-  spread = c(0.4, 0.6, 1.5, 2.2), # how long each fad lasted (in years)
-  total = c(3000, 4000, 5000, 9000) # total sales over the decade
+  fad = c("Slap bracelets", "Hypercolor", "Koosh balls", "Scrunchies"), # <1>
+  peak = c(1990.8, 1991.5, 1992.5, 1994), # <2>
+  spread = c(0.4, 0.6, 1.5, 2.2), # <3>
+  total = c(3000, 4000, 5000, 9000) # <4>
   )
-set.seed(1991) # same monthly sales every time the code runs
+set.seed(1991) # <5>
 fad_sales <- expand_grid(
-  month = seq(as.Date("1990-01-01"), as.Date("1999-12-01"), by = "month"), # 120 months
-  fads # every fad in every month
+  month = seq(as.Date("1990-01-01"), as.Date("1999-12-01"), by = "month"), # <6>
+  fads # <7>
   ) |>
   mutate(
-    fad = factor(fad, levels = fads$fad), # keep the order above
-    t = lubridate::year(month) + (lubridate::month(month) - 1) / 12, # month as a decimal year
-    avg_sales = total / 12 * dnorm(t, mean = peak, sd = spread), # bell shaped rise and fall
-    sales = rpois(n(), lambda = avg_sales) # monthly sales around the curve
+    fad = factor(fad, levels = fads$fad), # <8>
+    t = lubridate::year(month) + (lubridate::month(month) - 1) / 12, # <9>
+    avg_sales = total / 12 * dnorm(t, mean = peak, sd = spread), # <10>
+    sales = rpois(n(), lambda = avg_sales) # <11>
     ) |>
   select(month, fad, avg_sales, sales)
 glimpse(fad_sales)
 ```
+1. Four early 90s fads
+2. When each fad peaked
+3. How long each fad lasted (in years)
+4. Total sales over the decade
+5. Same monthly sales every time the code runs
+6. 120 months
+7. Every fad in every month
+8. Keep the order above
+9. Month as a decimal year
+10. Bell shaped rise and fall
+11. Monthly sales around the curve
 
 ## Distribution
 

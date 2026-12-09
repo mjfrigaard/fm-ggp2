@@ -106,8 +106,9 @@ Install packages.
 #| message: false
 #| results: hide
 library(ggplot2)
-library(dplyr) # for tibble() and data manipulation
+library(dplyr) # <1>
 ```
+1. For `tibble()` and data manipulation
 
 ### DATA {.unnumbered .fm-label}
 
@@ -118,21 +119,27 @@ R.L. Stine's *Goosebumps* books were everywhere in the mid 90s, and older kids t
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1992) # same 120 students every time the code runs
+set.seed(1992) # <1>
 goosebumps_readers <- tibble(
-  student_id = 1:120, # 120 different students, one row each
-  grade = rep(c("3rd grade", "4th grade", "5th grade"), each = 40) # 40 students per grade
+  student_id = 1:120, # <2>
+  grade = rep(c("3rd grade", "4th grade", "5th grade"), each = 40) # <3>
   ) |>
   mutate(
     grade = factor(grade,
-      levels = c("3rd grade", "4th grade", "5th grade")), # youngest to oldest
+      levels = c("3rd grade", "4th grade", "5th grade")), # <4>
     books_read = rpois(n(),
-      lambda = c(`3rd grade` = 3, `4th grade` = 6, # average books read
-                 `5th grade` = 9)[as.character(grade)] # (looked up for each grade)
+      lambda = c(`3rd grade` = 3, `4th grade` = 6, # <5>
+                 `5th grade` = 9)[as.character(grade)] # <6>
       )
     )
 dplyr::glimpse(goosebumps_readers)
 ```
+1. Same 120 students every time the code runs
+2. 120 different students, one row each
+3. 40 students per grade
+4. Youngest to oldest
+5. Average books read
+6. (looked up for each grade)
 
 ## Distribution
 

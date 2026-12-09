@@ -112,11 +112,14 @@ Install packages.
 #| message: false
 #| results: hide
 install.packages("faux")
-library(faux) # for sim_design()
+library(faux) # <1>
 library(ggplot2)
-library(dplyr) # for data manipulation
-library(forcats) # for fct_rev()
+library(dplyr) # <2>
+library(forcats) # <3>
 ```
+1. For `sim_design()`
+2. For data manipulation
+3. For `fct_rev()`
 
 ### DATA {.unnumbered .fm-step}
 
@@ -147,24 +150,34 @@ The [`faux`](https://debruine.github.io/faux/) package's `sim_design()` function
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1979) # same battery tests every time the code runs
+set.seed(1979) # <1>
 walkman_tests <- faux::sim_design(
   between = list(
-    model = c("WM2", "Sports", "MegaBass"), # three Walkman models
-    battery = c("Alkaline", "Rechargeable") # two battery types
+    model = c("WM2", "Sports", "MegaBass"), # <2>
+    battery = c("Alkaline", "Rechargeable") # <3>
     ),
-  n = 20, # 20 tests for each model and battery combination
-  mu = c(WM2_Alkaline = 10, WM2_Rechargeable = 7, # average hours of play
-         Sports_Alkaline = 16, Sports_Rechargeable = 12, # (alkaline always lasts longer)
+  n = 20, # <4>
+  mu = c(WM2_Alkaline = 10, WM2_Rechargeable = 7, # <5>
+         Sports_Alkaline = 16, Sports_Rechargeable = 12, # <6>
          MegaBass_Alkaline = 22, MegaBass_Rechargeable = 17),
-  sd = 2, # tests vary about 2 hours around each average
-  dv = "hours", # name of the measured column
-  long = TRUE, # one row per test
-  plot = FALSE # skip the design plot
+  sd = 2, # <7>
+  dv = "hours", # <8>
+  long = TRUE, # <9>
+  plot = FALSE # <10>
   ) |>
   as_tibble() 
 glimpse(walkman_tests)
 ```
+1. Same battery tests every time the code runs
+2. Three Walkman models
+3. Two battery types
+4. 20 tests for each model and battery combination
+5. Average hours of play
+6. (alkaline always lasts longer)
+7. Tests vary about 2 hours around each average
+8. Name of the measured column
+9. One row per test
+10. Skip the design plot
 
 Then we calculate the median battery life for each model and battery (`med_hours`). 
 ```{r}
@@ -175,17 +188,22 @@ Then we calculate the median battery life for each model and battery (`med_hours
 walkman_clev_dots <- walkman_tests |>
   mutate(
     model = factor(model,
-      levels = c("WM2", "Sports", "MegaBass"), # oldest to newest model
-      labels = c("WM-2", "WM-F45 Sports", "WM-EX194 Mega Bass") # full model names
+      levels = c("WM2", "Sports", "MegaBass"), # <1>
+      labels = c("WM-2", "WM-F45 Sports", "WM-EX194 Mega Bass") # <2>
       )
     ) |>
-  group_by(battery, model) |> # one group for each model and battery
+  group_by(battery, model) |> # <3>
   summarise(
-    med_hours = median(hours), # median battery life in each group
-    .groups = "drop" # return an ungrouped tibble
+    med_hours = median(hours), # <4>
+    .groups = "drop" # <5>
     )
 glimpse(walkman_clev_dots)
 ```
+1. Oldest to newest model
+2. Full model names
+3. One group for each model and battery
+4. Median battery life in each group
+5. Return an ungrouped tibble
 
 
 ## Distribution
@@ -256,13 +274,13 @@ The graph so far shows what we expect: alkaline batteries win in every model. Be
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1979) # same seed as above
+set.seed(1979) # <1>
 walkman_tests_flip <- faux::sim_design(
   between = list(model = c("WM2", "Sports", "MegaBass"),
                  battery = c("Alkaline", "Rechargeable")),
   n = 20,
   mu = c(WM2_Alkaline = 10, WM2_Rechargeable = 7,
-         Sports_Alkaline = 16, Sports_Rechargeable = 19, # newer rechargeables
+         Sports_Alkaline = 16, Sports_Rechargeable = 19, # <2>
          MegaBass_Alkaline = 22, MegaBass_Rechargeable = 17),
   sd = 2, dv = "hours", long = TRUE, plot = FALSE) |>
   as_tibble() |>
@@ -275,6 +293,8 @@ walkman_clev_dots_flip |>
   tidyr::pivot_wider(names_from = battery, values_from = med_hours) |>
   mutate(difference = Alkaline - Rechargeable)
 ```
+1. Same seed as above
+2. Newer rechargeables
 
 ```{r}
 #| label: change_numbers_clev_dots
@@ -396,36 +416,53 @@ Cleveland dot plots are also helpful when comparing multiple differences on a co
 #| label: data_code_clev_dots2
 #| eval: true
 #| echo: true
-set.seed(1980) # same rewind tests every time the code runs
+set.seed(1980) # <1>
 walkman_rewind <- faux::sim_design(
   between = list(
-    model = c("WM2", "Sports", "MegaBass"), # same three Walkman models
-    battery = c("Alkaline", "Rechargeable") # same two battery types
+    model = c("WM2", "Sports", "MegaBass"), # <2>
+    battery = c("Alkaline", "Rechargeable") # <3>
     ),
-  n = 20, # 20 tests for each model and battery combination
-  mu = c(WM2_Alkaline = 110, WM2_Rechargeable = 125, # average seconds to rewind a tape
-         Sports_Alkaline = 95, Sports_Rechargeable = 105, # (rechargeable is always slower)
+  n = 20, # <4>
+  mu = c(WM2_Alkaline = 110, WM2_Rechargeable = 125, # <5>
+         Sports_Alkaline = 95, Sports_Rechargeable = 105, # <6>
          MegaBass_Alkaline = 80, MegaBass_Rechargeable = 90),
-  sd = 8, # tests vary about 8 seconds around each average
-  dv = "rewind_seconds", # name of the measured column
-  long = TRUE, # one row per test
-  plot = FALSE # skip the design plot
+  sd = 8, # <7>
+  dv = "rewind_seconds", # <8>
+  long = TRUE, # <9>
+  plot = FALSE # <10>
   ) |>
   as_tibble()
 walkman_clev_dots2 <- walkman_tests |>
-    dplyr::mutate(rewind_seconds = walkman_rewind$rewind_seconds) |> # add rewind times to the battery tests
-    dplyr::group_by(battery, model) |> # one group for each model and battery
+    dplyr::mutate(rewind_seconds = walkman_rewind$rewind_seconds) |> # <11>
+    dplyr::group_by(battery, model) |> # <12>
     dplyr::summarise(
-        `Median battery life (hours)` = median(hours), # first measure
-        `Median rewind time (seconds)` = median(rewind_seconds)) |> # second measure
+        `Median battery life (hours)` = median(hours), # <13>
+        `Median rewind time (seconds)` = median(rewind_seconds)) |> # <14>
     dplyr::ungroup() |>
     tidyr::pivot_longer(
-        cols = starts_with("Med"), # stack both median columns
-        names_to = "median_measure", # which measure each row holds
-        values_to = "median_value") |> # the median for that measure
+        cols = starts_with("Med"), # <15>
+        names_to = "median_measure", # <16>
+        values_to = "median_value") |> # <17>
     dplyr::mutate(median_measure = factor(median_measure))
 glimpse(walkman_clev_dots2)
 ```
+1. Same rewind tests every time the code runs
+2. Same three Walkman models
+3. Same two battery types
+4. 20 tests for each model and battery combination
+5. Average seconds to rewind a tape
+6. (rechargeable is always slower)
+7. Tests vary about 8 seconds around each average
+8. Name of the measured column
+9. One row per test
+10. Skip the design plot
+11. Add rewind times to the battery tests
+12. One group for each model and battery
+13. First measure
+14. Second measure
+15. Stack both median columns
+16. Which measure each row holds
+17. The median for that measure
 
 ### Scales
 

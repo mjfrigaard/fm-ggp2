@@ -111,9 +111,11 @@ Install packages.
 #| message: false
 #| results: hide
 library(ggplot2)
-library(dplyr) # for data manipulation
-library(tidyr) # for expand_grid()
+library(dplyr) # <1>
+library(tidyr) # <2>
 ```
+1. For data manipulation
+2. For `expand_grid()`
 
 
 ### DATA {.unnumbered .fm-label}
@@ -133,22 +135,31 @@ Every episode of *Mighty Morphin Power Rangers* had the same rhythm: Rita Repuls
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1993) # same 120 fights every time the code runs
+set.seed(1993) # <1>
 ranger_fights <- expand_grid(
-  ranger = c("Red", "Blue", "Yellow", "Pink", "Black"), # five Rangers
-  fight = 1:24 # 24 fights for each Ranger
+  ranger = c("Red", "Blue", "Yellow", "Pink", "Black"), # <2>
+  fight = 1:24 # <3>
   ) |>
   mutate(
     ranger = factor(ranger,
-      levels = c("Red", "Blue", "Yellow", "Pink", "Black")), # keep the order above
-    putty_rate = c(Red = 2.0, Blue = 1.2, Yellow = 1.6, # Putties defeated per minute
-                   Pink = 1.4, Black = 1.8)[as.character(ranger)], # (looked up for each Ranger)
-    fight_minutes = round(rgamma(n(), shape = 4, rate = 1), 1), # fights last about 4 minutes
-    putties_defeated = rpois(n(), lambda = putty_rate * fight_minutes), # longer fights, more Putties
-    hits_taken = rpois(n(), lambda = 0.6 * fight_minutes) # longer fights, more hits
+      levels = c("Red", "Blue", "Yellow", "Pink", "Black")), # <4>
+    putty_rate = c(Red = 2.0, Blue = 1.2, Yellow = 1.6, # <5>
+                   Pink = 1.4, Black = 1.8)[as.character(ranger)], # <6>
+    fight_minutes = round(rgamma(n(), shape = 4, rate = 1), 1), # <7>
+    putties_defeated = rpois(n(), lambda = putty_rate * fight_minutes), # <8>
+    hits_taken = rpois(n(), lambda = 0.6 * fight_minutes) # <9>
     )
 glimpse(ranger_fights)
 ```
+1. Same 120 fights every time the code runs
+2. Five Rangers
+3. 24 fights for each Ranger
+4. Keep the order above
+5. Putties defeated per minute
+6. (looked up for each Ranger)
+7. Fights last about 4 minutes
+8. Longer fights, more Putties
+9. Longer fights, more hits
 
 ## Distribution
 

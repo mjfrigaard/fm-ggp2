@@ -125,9 +125,11 @@ Install packages.
 #| message: false
 #| results: hide
 library(ggplot2)
-library(dplyr) # for data manipulation
-library(tidyr) # for expand_grid()
+library(dplyr) # <1>
+library(tidyr) # <2>
 ```
+1. For data manipulation
+2. For `expand_grid()`
 
 
 
@@ -143,22 +145,32 @@ We'll simulate how many packs of each flavor were traded at one lunch table ever
 #| eval: true
 #| echo: true
 snack_flavors <- tibble(
-  flavor = c("Strawberry splash", "Gushin' grape", # two launch flavors
-             "Sour berry blast", "Watermelon"), # two later flavors
-  before = c(0, 0, 0, 0), # no trades before a flavor was on sale
-  after = c(4, 2.5, 1, 6), # average yearly trades after the debut
-  debut = c(1991, 1991, 1994, 1997) # year each flavor came out
+  flavor = c("Strawberry splash", "Gushin' grape", # <1>
+             "Sour berry blast", "Watermelon"), # <2>
+  before = c(0, 0, 0, 0), # <3>
+  after = c(4, 2.5, 1, 6), # <4>
+  debut = c(1991, 1991, 1994, 1997) # <5>
   )
-set.seed(1993) # same trades every time the code runs
-lunch_trades <- expand_grid(year = 1991:2005, snack_flavors) |> # every flavor in every year
+set.seed(1993) # <6>
+lunch_trades <- expand_grid(year = 1991:2005, snack_flavors) |> # <7>
   mutate(
-    flavor = factor(flavor, levels = snack_flavors$flavor), # keep the order above
-    avg_n = if_else(year < debut, before, after), # pick the average for that year
-    n = rpois(n(), lambda = avg_n) # number of trades that year
+    flavor = factor(flavor, levels = snack_flavors$flavor), # <8>
+    avg_n = if_else(year < debut, before, after), # <9>
+    n = rpois(n(), lambda = avg_n) # <10>
     ) |>
   select(year, flavor, debut, avg_n, n)
 glimpse(lunch_trades)
 ```
+1. Two launch flavors
+2. Two later flavors
+3. No trades before a flavor was on sale
+4. Average yearly trades after the debut
+5. Year each flavor came out
+6. Same trades every time the code runs
+7. Every flavor in every year
+8. Keep the order above
+9. Pick the average for that year
+10. Number of trades that year
 
 An instance chart only shows the years a flavor was traded, so we'll filter out the years with no trades and store the rest in `gushers_trades`.
 
@@ -168,9 +180,10 @@ An instance chart only shows the years a flavor was traded, so we'll filter out 
 #| eval: true
 #| echo: true
 gushers_trades <- lunch_trades |>
-  filter(n > 0) # keep only the years with at least one trade
+  filter(n > 0) # <1>
 glimpse(gushers_trades)
 ```
+1. Keep only the years with at least one trade
 
 ## Distribution
 
@@ -331,11 +344,13 @@ ggp2_inst_gushers +
 #| echo: true
 gushers_trades_range <- gushers_trades |>
   mutate(
-    n_range = ggplot2::cut_interval(x = n, length = 3) # group trade counts into bins 3 wide
+    n_range = ggplot2::cut_interval(x = n, length = 3) # <1>
     )
 gushers_trades_range |>
-  count(n_range) # rows in each bin
+  count(n_range) # <2>
 ```
+1. Group trade counts into bins 3 wide
+2. Rows in each bin
 
 Below we can see the count ranges have been built with the [interval notation](https://ggplot2.tidyverse.org/reference/cut_interval.html): `"(a,b]"`
 
@@ -361,10 +376,11 @@ ggp2_inst_gushers_range <- ggplot(data = gushers_trades_range,
                 shape = 124,
                 size = 4) +
   scale_alpha_continuous(range = c(0.35, 1)) +
-  guides(alpha = "none") # the color key already shows the trade counts
+  guides(alpha = "none") # <1>
 ggp2_inst_gushers_range +
   labs_inst_gushers_range
 ```
+1. The color key already shows the trade counts
 
 ### Facets with `cut_number()`
 
@@ -381,17 +397,21 @@ To demonstrate facets, we'll create two other variables: `year_range` and `group
 #| echo: true
 gushers_trades_fct <- gushers_trades |>
   mutate(
-    year_grp = ggplot2::cut_number(year, n = 3, labels = FALSE) # three groups of years with similar counts
+    year_grp = ggplot2::cut_number(year, n = 3, labels = FALSE) # <1>
     ) |>
   group_by(year_grp) |>
-  mutate(year_range = paste(min(year), "-", max(year))) |> # label each group with its years
+  mutate(year_range = paste(min(year), "-", max(year))) |> # <2>
   ungroup() |>
   mutate(
-    year_range = factor(year_range, levels = unique(year_range[order(year)])), # earliest to latest
-    group = if_else(debut == 1991, "Launch flavors", "Later flavors"), # two flavor groups
+    year_range = factor(year_range, levels = unique(year_range[order(year)])), # <3>
+    group = if_else(debut == 1991, "Launch flavors", "Later flavors"), # <4>
     group = factor(group, levels = c("Launch flavors", "Later flavors"))
     )
 ```
+1. Three groups of years with similar counts
+2. Label each group with its years
+3. Earliest to latest
+4. Two flavor groups
 
 Below we can see how many flavor years (with at least one trade) fall in each cell of the cross-table of `year_range` and `group`
 

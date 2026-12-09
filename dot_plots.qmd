@@ -93,8 +93,9 @@ Install packages.
 #| message: false
 #| results: hide
 library(ggplot2)
-library(dplyr) # for tibble() and data manipulation
+library(dplyr) # <1>
 ```
+1. For `tibble()` and data manipulation
 
 
 
@@ -115,13 +116,16 @@ We'll simulate how many movies 60 households rented in one week with `rpois()`, 
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1993) # same 60 households every time the code runs
+set.seed(1993) # <1>
 blockbuster_rentals <- tibble(
-  household_id = 1:60, # 60 different households, one row each
-  rentals = rpois(n = 60, lambda = 3) # weekly rentals (about 3 on average)
+  household_id = 1:60, # <2>
+  rentals = rpois(n = 60, lambda = 3) # <3>
 )
 glimpse(blockbuster_rentals)
 ```
+1. Same 60 households every time the code runs
+2. 60 different households, one row each
+3. Weekly rentals (about 3 on average)
 
 ## Distribution
 
@@ -210,14 +214,16 @@ The Poisson piles above are what we expected. Real stores rarely behave this way
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1993) # same seed as above
+set.seed(1993) # <1>
 blockbuster_bingers <- tibble(
   household_id = 1:60,
-  rentals = rnbinom(n = 60, mu = 3, size = 1) # about 3 on average, households differ
+  rentals = rnbinom(n = 60, mu = 3, size = 1) # <2>
 )
 blockbuster_bingers |>
   summarise(mean = mean(rentals), variance = var(rentals))
 ```
+1. Same seed as above
+2. About 3 on average, households differ
 
 The mean dropped a little, to `r round(mean(blockbuster_bingers$rentals), 2)`, but the variance jumped to `r round(var(blockbuster_bingers$rentals), 2)`. We'll redraw the same dot plot with the same dashed line at three rentals.
 

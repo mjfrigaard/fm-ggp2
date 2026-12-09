@@ -97,9 +97,11 @@ Install packages.
 #| message: false
 #| results: hide
 library(ggplot2)
-library(dplyr) # for tibble() and data manipulation
-library(tidyr) # for uncount()
+library(dplyr) # <1>
+library(tidyr) # <2>
 ```
+1. For `tibble()` and data manipulation
+2. For `uncount()`
 
 ### DATA {.unnumbered .fm-step}
 
@@ -112,19 +114,25 @@ We'll simulate the number of workstations on the LAN for 24 offices in 1990, 199
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1990) # same 72 offices every time the code runs
+set.seed(1990) # <1>
 netware_offices <- tibble(
-  year = c("1990", "1994", "1998"), # three survey years
-  mean_nodes = c(22, 24, 27) # average workstations per office (networks grow over time)
+  year = c("1990", "1994", "1998"), # <2>
+  mean_nodes = c(22, 24, 27) # <3>
   ) |>
-  tidyr::uncount(24, .id = "office") |> # 24 offices in each year
+  tidyr::uncount(24, .id = "office") |> # <4>
   mutate(
-    nodes = round(rnorm(n(), mean = mean_nodes, sd = 2.5)), # each office's workstation count
-    lan_size = if_else(nodes >= 25, "25 or more", "Under 25") # sort offices into two sizes
+    nodes = round(rnorm(n(), mean = mean_nodes, sd = 2.5)), # <5>
+    lan_size = if_else(nodes >= 25, "25 or more", "Under 25") # <6>
     ) |>
   select(year, office, nodes, lan_size)
 glimpse(netware_offices)
 ```
+1. Same 72 offices every time the code runs
+2. Three survey years
+3. Average workstations per office (networks grow over time)
+4. 24 offices in each year
+5. Each office's workstation count
+6. Sort offices into two sizes
 
 ## Distribution
 
@@ -205,10 +213,10 @@ So far the graph shows what we expect: each year is one pile, and the piles move
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1990) # same seed as above
+set.seed(1990) # <1>
 netware_split <- netware_offices |>
   mutate(
-    split_mean = if_else(office <= 12, 32, 21), # 12 head offices, 12 branches
+    split_mean = if_else(office <= 12, 32, 21), # <2>
     nodes = if_else(year == "1998",
       round(rnorm(n(), mean = split_mean, sd = 1.5)), nodes),
     lan_size = if_else(nodes >= 25, "25 or more", "Under 25")) |>
@@ -218,6 +226,8 @@ netware_split |>
   summarise(mean = mean(nodes), sd = sd(nodes),
     min = min(nodes), max = max(nodes))
 ```
+1. Same seed as above
+2. 12 head offices, 12 branches
 
 The 1998 mean barely moved, to `r round(mean(netware_split$nodes[netware_split$year == "1998"]), 1)` workstations, but its standard deviation jumped to `r round(sd(netware_split$nodes[netware_split$year == "1998"]), 1)`. We'll redraw the same graph below with the same dashed lines.
 

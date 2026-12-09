@@ -109,8 +109,9 @@ Install packages.
 install.packages("faux")
 library(faux)
 library(ggplot2)
-library(dplyr) # for data manipulation
+library(dplyr) # <1>
 ```
+1. For data manipulation
 
 
 ### DATA {.unnumbered .fm-label}
@@ -122,28 +123,41 @@ In the early 90s, every kid picked a side: Sega or Nintendo. We'll simulate 120 
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1991) # same 240 kids every time the code runs
-genesis <- faux::rnorm_multi(n = 120, # 120 Sega Genesis owners
-    mu = c(games = 12, hours = 9), # average games owned and hours played per week
-    sd = c(4, 3), # spread of each column
-    r = 0.6 # more games goes with more hours (strong)
+set.seed(1991) # <1>
+genesis <- faux::rnorm_multi(n = 120, # <2>
+    mu = c(games = 12, hours = 9), # <3>
+    sd = c(4, 3), # <4>
+    r = 0.6 # <5>
     ) |>
   mutate(console = "Sega Genesis")
-snes <- faux::rnorm_multi(n = 120, # 120 Super Nintendo owners
-    mu = c(games = 10, hours = 11), # fewer games, more hours
-    sd = c(3.5, 3), # spread of each column
-    r = 0.3 # more games goes with more hours (weak)
+snes <- faux::rnorm_multi(n = 120, # <6>
+    mu = c(games = 10, hours = 11), # <7>
+    sd = c(3.5, 3), # <8>
+    r = 0.3 # <9>
     ) |>
   mutate(console = "Super Nintendo")
-console_kids <- bind_rows(genesis, snes) |> # stack both consoles
+console_kids <- bind_rows(genesis, snes) |> # <10>
   mutate(
-    kid_id = row_number(), # one row per kid
-    games_owned = pmax(1, round(games)), # whole games (everyone owns at least one)
-    hours_per_week = round(pmax(0, hours), 1) # no negative hours
+    kid_id = row_number(), # <11>
+    games_owned = pmax(1, round(games)), # <12>
+    hours_per_week = round(pmax(0, hours), 1) # <13>
     ) |>
   select(kid_id, console, games_owned, hours_per_week)
 glimpse(console_kids)
 ```
+1. Same 240 kids every time the code runs
+2. 120 Sega Genesis owners
+3. Average games owned and hours played per week
+4. Spread of each column
+5. More games goes with more hours (strong)
+6. 120 Super Nintendo owners
+7. Fewer games, more hours
+8. Spread of each column
+9. More games goes with more hours (weak)
+10. Stack both consoles
+11. One row per kid
+12. Whole games (everyone owns at least one)
+13. No negative hours
 
 ## Distribution
 

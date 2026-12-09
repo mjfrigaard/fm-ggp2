@@ -89,8 +89,9 @@ Install packages.
 #| message: false
 #| results: hide
 library(ggplot2)
-library(dplyr) # for tibble() and data manipulation
+library(dplyr) # <1>
 ```
+1. For `tibble()` and data manipulation
 
 
 
@@ -111,19 +112,23 @@ We'll simulate 300 messages recorded on a Talkboy with `rgamma()`, rounding each
 #| code-fold: false
 #| eval: true
 #| echo: true
-set.seed(1999) # same 300 clips every time the code runs
+set.seed(1999) # <1>
 talkboy_clips <- tibble(
-  clip_id = 1:300, # 300 different recordings, one row each
+  clip_id = 1:300, # <2>
   seconds = round(
     rgamma(
       n = 300, 
-     shape = 4, # clip lengths average 8 seconds (with a long right tail)
+     shape = 4, # <3>
      rate = 0.5), 
-    1 # one decimal place
+    1 # <4>
     )
 )
 glimpse(talkboy_clips)
 ```
+1. Same 300 clips every time the code runs
+2. 300 different recordings, one row each
+3. Clip lengths average 8 seconds (with a long right tail)
+4. One decimal place
 
 ## Distribution
 
@@ -234,8 +239,8 @@ set.seed(1999)
 talkboy_pranks <- tibble(
   clip_id = 1:300,
   seconds = round(c(
-    rgamma(n = 240, shape = 4, rate = 0.5), # everyday messages
-    rnorm(n = 60, mean = 25, sd = 2)), # 60 long pranks
+    rgamma(n = 240, shape = 4, rate = 0.5), # <1>
+    rnorm(n = 60, mean = 25, sd = 2)), # <2>
     1)
 )
 talkboy_pranks |>
@@ -243,6 +248,8 @@ talkboy_pranks |>
     mean = mean(seconds),
     median = median(seconds))
 ```
+1. Everyday messages
+2. 60 long pranks
 
 The mean climbs from `r round(mean(talkboy_clips$seconds), 1)` to 11.7 seconds and the median from `r median(talkboy_clips$seconds)` to 9.25. On their own, these numbers only say the skew got stronger. The polygon below tells a different story.
 

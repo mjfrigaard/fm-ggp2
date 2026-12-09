@@ -168,10 +168,12 @@ remotes::install_github('mjskay/ggdist')
 install.packages("faux")
 library(raincloudplots)
 library(ggdist)
-library(faux) # for rnorm_multi()
+library(faux) # <1>
 library(ggplot2)
-library(dplyr) # for tibble() and data manipulation
+library(dplyr) # <2>
 ```
+1. For `rnorm_multi()`
+2. For `tibble()` and data manipulation
 
 ### DATA {.unnumbered .fm-label}
 
@@ -186,26 +188,38 @@ The `raincloudplots` package has a `data_1x1()` function we can use to build the
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1993) # same 100 players every time the code runs
-rzone_tries <- faux::rnorm_multi(n = 100, # 100 different players
-    mu = c(log(40), log(20)), # first try averages 40 seconds, second try 20 (on the log scale)
-    sd = 0.5, # spread on the log scale
-    r = 0.7, # players who are slow the first time are slow the second time
+set.seed(1993) # <1>
+rzone_tries <- faux::rnorm_multi(n = 100, # <2>
+    mu = c(log(40), log(20)), # <3>
+    sd = 0.5, # <4>
+    r = 0.7, # <5>
     varnames = c("log_first", "log_second")) |>
   as_tibble() |>
   mutate(
-    player_id = 1:100, # one row per player
-    first_try = round(exp(log_first), 1), # back to seconds
-    second_try = round(exp(log_second), 1) # back to seconds
+    player_id = 1:100, # <6>
+    first_try = round(exp(log_first), 1), # <7>
+    second_try = round(exp(log_second), 1) # <8>
     ) |>
   select(player_id, first_try, second_try)
 rzone_1x1 <- raincloudplots::data_1x1(
-  array_1 = rzone_tries$first_try, # first group of points
-  array_2 = rzone_tries$second_try, # second group of points
-  jit_distance = 0.2, # distance between points
-  jit_seed = 2736) # used in set.seed()
+  array_1 = rzone_tries$first_try, # <9>
+  array_2 = rzone_tries$second_try, # <10>
+  jit_distance = 0.2, # <11>
+  jit_seed = 2736) # <12>
 glimpse(rzone_1x1)
 ```
+1. Same 100 players every time the code runs
+2. 100 different players
+3. First try averages 40 seconds, second try 20 (on the log scale)
+4. Spread on the log scale
+5. Players who are slow the first time are slow the second time
+6. One row per player
+7. Back to seconds
+8. Back to seconds
+9. First group of points
+10. Second group of points
+11. Distance between points
+12. Used in `set.seed()`
 
 ## Distribution
 
@@ -365,23 +379,31 @@ We'll simulate first tries for 80 players on each of three kinds of R-Zone games
 #| label: data_code_ggdist
 #| eval: true
 #| echo: true
-set.seed(1994) # same 240 players every time the code runs
+set.seed(1994) # <1>
 rzone_games <- tibble(
-  player_id = 1:240, # 240 different players, one row each
-  game = rep(c("Racing", "Fighting", "Shooter"), each = 80) # 80 players per game
+  player_id = 1:240, # <2>
+  game = rep(c("Racing", "Fighting", "Shooter"), each = 80) # <3>
   ) |>
   mutate(
     game = factor(game,
-      levels = c("Racing", "Fighting", "Shooter")), # shortest to longest
+      levels = c("Racing", "Fighting", "Shooter")), # <4>
     seconds = round(
-      rlnorm(n(), sdlog = 0.5, # seconds to finish the first level (skewed right)
-        meanlog = log(c(Racing = 15, Fighting = 30, # typical seconds
-                        Shooter = 60)[as.character(game)])), # (looked up for each game)
-      1 # one decimal place
+      rlnorm(n(), sdlog = 0.5, # <5>
+        meanlog = log(c(Racing = 15, Fighting = 30, # <6>
+                        Shooter = 60)[as.character(game)])), # <7>
+      1 # <8>
       )
     )
 glimpse(rzone_games)
 ```
+1. Same 240 players every time the code runs
+2. 240 different players, one row each
+3. 80 players per game
+4. Shortest to longest
+5. Seconds to finish the first level (skewed right)
+6. Typical seconds
+7. (looked up for each game)
+8. One decimal place
 
 ### Box-plot
 
@@ -432,17 +454,24 @@ We then add a horizontal density curve with `ggdist::stat_halfeye()`, mapping `g
 #| layout-nrow: 1
 ggp2_stat_halfeye <- ggp2_box +
   ggdist::stat_halfeye(aes(fill = game),
-    adjust = 0.6, # shape = adjust * density estimator
-    .width = 0, # can use probabilities or 0
-    point_colour = NA, # removes the point in center
-    orientation = "horizontal", # like the box plot
-    height = 0.5, # height of curve
-    justification = -0.3, # shift vertically above box
-    show.legend = FALSE # don't need this
+    adjust = 0.6, # <1>
+    .width = 0, # <2>
+    point_colour = NA, # <3>
+    orientation = "horizontal", # <4>
+    height = 0.5, # <5>
+    justification = -0.3, # <6>
+    show.legend = FALSE # <7>
 )
 ggp2_stat_halfeye +
     labs_raincloud_2
 ```
+1. Shape = adjust * density estimator
+2. Can use probabilities or 0
+3. Removes the point in center
+4. Like the box plot
+5. Height of curve
+6. Shift vertically above box
+7. Don't need this
 
 ### Points
 

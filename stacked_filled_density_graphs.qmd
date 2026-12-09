@@ -109,8 +109,9 @@ Install packages.
 #| message: false
 #| results: hide
 library(ggplot2)
-library(dplyr) # for tibble() and data manipulation
+library(dplyr) # <1>
 ```
+1. For `tibble()` and data manipulation
 
 
 
@@ -127,26 +128,34 @@ No modem can connect faster than its rating, so `pmin()` caps each speed: 14.4 k
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1998) # same 600 sessions every time the code runs
+set.seed(1998) # <1>
 modem_sessions <- tibble(
-  session_id = 1:600, # 600 different dial up sessions, one row each
+  session_id = 1:600, # <2>
   modem = sample(
-    c("14.4k", "28.8k", "56k"), 600, # one modem for each session
+    c("14.4k", "28.8k", "56k"), 600, # <3>
     replace = TRUE,
-    prob = c(0.09, 0.51, 0.40) # April 1998 survey shares
+    prob = c(0.09, 0.51, 0.40) # <4>
     ),
   speed_kbps = round(
-    case_when( # real speeds fall short of each modem's rating
+    case_when( # <5>
       modem == "14.4k" ~ pmin(rnorm(600, mean = 13, sd = 0.7), 14.4),
       modem == "28.8k" ~ pmin(rnorm(600, mean = 25.5, sd = 1.5), 28.8),
-      TRUE ~ pmin(rnorm(600, mean = 42, sd = 6), 53.3) # 56k modems vary the most
+      TRUE ~ pmin(rnorm(600, mean = 42, sd = 6), 53.3) # <6>
       ),
-    1 # one decimal place
+    1 # <7>
     )
   ) |>
-  mutate(modem = factor(modem, levels = c("14.4k", "28.8k", "56k"))) # slowest to fastest
+  mutate(modem = factor(modem, levels = c("14.4k", "28.8k", "56k"))) # <8>
 dplyr::glimpse(modem_sessions)
 ```
+1. Same 600 sessions every time the code runs
+2. 600 different dial up sessions, one row each
+3. One modem for each session
+4. April 1998 survey shares
+5. Real speeds fall short of each modem's rating
+6. 56k modems vary the most
+7. One decimal place
+8. Slowest to fastest
 
 ## Distribution
 
@@ -265,16 +274,16 @@ So far the filled graph shows what we expect: each modem's band is widest where 
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1998) # same seed as above
+set.seed(1998) # <1>
 modem_early <- tibble(
   session_id = 1:600,
   modem = sample(
     c("14.4k", "28.8k", "56k"), 600,
     replace = TRUE,
-    prob = c(0.16, 0.65, 0.19) # October 1997 survey shares
+    prob = c(0.16, 0.65, 0.19) # <2>
     ),
   speed_kbps = round(
-    case_when( # same speeds for each modem as above
+    case_when( # <3>
       modem == "14.4k" ~ pmin(rnorm(600, mean = 13, sd = 0.7), 14.4),
       modem == "28.8k" ~ pmin(rnorm(600, mean = 25.5, sd = 1.5), 28.8),
       TRUE ~ pmin(rnorm(600, mean = 42, sd = 6), 53.3)
@@ -287,6 +296,9 @@ modem_early |>
   count(modem) |> 
   mutate(share = n / sum(n))
 ```
+1. Same seed as above
+2. October 1997 survey shares
+3. Same speeds for each modem as above
 
 Below we redraw the same filled density graph with the 1997 sessions.
 

@@ -101,13 +101,14 @@ Install packages.
 #| warning: false
 #| message: false
 #| results: hide
-# ggwaffle is GitHub-only
-install.packages("pak")
+install.packages("pak") # <1>
 pak::pak("liamgilbey/ggwaffle")
 library(ggwaffle)
 library(ggplot2)
-library(dplyr) # for tibble() and data manipulation
+library(dplyr) # <2>
 ```
+1. `ggwaffle` is GitHub-only
+2. For `tibble()` and data manipulation
 
 
 
@@ -132,21 +133,28 @@ Before we can draw a waffle, the data needs a special transformation with `ggwaf
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1993) # same 100 pogs every time the code runs
+set.seed(1993) # <1>
 pog_collection <- tibble(
-  pog_id = 1:100, # 100 different pogs, one row each
+  pog_id = 1:100, # <2>
   type = sample(
-    c("Milk caps", "Printed pogs", "Holographic", "Slammers"), # four kinds of pogs
-    size = 100, replace = TRUE, # one kind for each pog
-    prob = c(0.45, 0.30, 0.15, 0.10) # milk caps are the most common
+    c("Milk caps", "Printed pogs", "Holographic", "Slammers"), # <3>
+    size = 100, replace = TRUE, # <4>
+    prob = c(0.45, 0.30, 0.15, 0.10) # <5>
     )
   )
 waffle_pogs <- ggwaffle::waffle_iron(pog_collection,
-                      aes_d(group = type), # one square per pog, grouped by kind
-                      rows = 10) # a 10 by 10 grid
+                      aes_d(group = type), # <6>
+                      rows = 10) # <7>
 
 glimpse(waffle_pogs)
 ```
+1. Same 100 pogs every time the code runs
+2. 100 different pogs, one row each
+3. Four kinds of pogs
+4. One kind for each pog
+5. Milk caps are the most common
+6. One square per pog, grouped by kind
+7. A 10 by 10 grid
 
 ## Distribution
 
@@ -232,13 +240,13 @@ The waffle above is what we expect: 100 pieces, so every square is one percent. 
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1993) # same seed as above
+set.seed(1993) # <1>
 pog_starter <- tibble(
-  pog_id = 1:47, # a smaller collection
+  pog_id = 1:47, # <2>
   type = sample(
     c("Milk caps", "Printed pogs", "Holographic", "Slammers"),
     size = 47, replace = TRUE,
-    prob = c(0.45, 0.30, 0.15, 0.10) # same chances as above
+    prob = c(0.45, 0.30, 0.15, 0.10) # <3>
     )
   )
 waffle_starter <- ggwaffle::waffle_iron(pog_starter,
@@ -247,6 +255,9 @@ pog_starter |>
   count(type) |>
   mutate(percent = round(100 * n / sum(n), 1))
 ```
+1. Same seed as above
+2. A smaller collection
+3. Same chances as above
 
 We'll redraw the same waffle with the smaller collection.
 

@@ -104,9 +104,11 @@ Install packages.
 #| message: false
 #| results: hide
 library(ggplot2)
-library(dplyr) # for tibble() and data manipulation
-library(tidyr) # for uncount()
+library(dplyr) # <1>
+library(tidyr) # <2>
 ```
+1. For `tibble()` and data manipulation
+2. For `uncount()`
 
 
 
@@ -121,24 +123,32 @@ We'll simulate 28 days of Happy Meal sales at one restaurant for four promotions
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1997) # same 28 days of sales every time the code runs
+set.seed(1997) # <1>
 happy_meals <- tibble(
-  promotion = c("Teenie Beanie Babies", "Furby", # four Happy Meal promotions
+  promotion = c("Teenie Beanie Babies", "Furby", # <2>
                 "Hot Wheels", "Inspector Gadget"),
-  lambda = c(420, 310, 220, 180) # average Happy Meals sold per day
+  lambda = c(420, 310, 220, 180) # <3>
   ) |>
-  tidyr::uncount(28, .id = "day") |> # 28 days of each promotion
+  tidyr::uncount(28, .id = "day") |> # <4>
   mutate(
-    promotion = factor(promotion, levels = unique(promotion)), # keep the order above
-    sold = rpois(n(), lambda = lambda) # daily sales around each average
+    promotion = factor(promotion, levels = unique(promotion)), # <5>
+    sold = rpois(n(), lambda = lambda) # <6>
     ) |>
   select(promotion, day, sold)
 hm_sum_col <- happy_meals |>
-  group_by(promotion) |> # one group per promotion
-  summarise(avg_sold = mean(sold)) |> # average daily sales
+  group_by(promotion) |> # <7>
+  summarise(avg_sold = mean(sold)) |> # <8>
   ungroup()
 dplyr::glimpse(hm_sum_col)
 ```
+1. Same 28 days of sales every time the code runs
+2. Four Happy Meal promotions
+3. Average Happy Meals sold per day
+4. 28 days of each promotion
+5. Keep the order above
+6. Daily sales around each average
+7. One group per promotion
+8. Average daily sales
 
 ## Distribution
 
@@ -218,7 +228,7 @@ So far each bar shows what we expect: steady days of sales, with the average sit
 set.seed(1997)
 hm_sellout <- happy_meals |>
   mutate(sold = if_else(
-    promotion == "Teenie Beanie Babies" & day > 10, # toys sold out
+    promotion == "Teenie Beanie Babies" & day > 10, # <1>
     rpois(n(), lambda = 120), sold))
 hm_sellout_stats <- hm_sellout |>
   group_by(promotion) |>
@@ -228,6 +238,7 @@ hm_sellout_stats <- hm_sellout |>
     se = sd(sold) / sqrt(n()))
 hm_sellout_stats
 ```
+1. Toys sold out
 
 Below we redraw the graph from DRAW IT with the sellout data.
 

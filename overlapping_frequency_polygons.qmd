@@ -102,8 +102,9 @@ Install packages.
 #| message: false
 #| results: hide
 library(ggplot2)
-library(dplyr) # for tibble() and data manipulation
+library(dplyr) # <1>
 ```
+1. For `tibble()` and data manipulation
 
 
 
@@ -116,24 +117,32 @@ Every summer in the early 90s, backyard water fights were won by whoever had the
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1990) # same 600 shots every time the code runs
+set.seed(1990) # <1>
 soaker_shots <- tibble(
-  shot_id = 1:600, # 600 different shots, one row each
-  model = rep(c("SS 50", "SS 100", "CPS 2000"), each = 200) # 200 shots per model
+  shot_id = 1:600, # <2>
+  model = rep(c("SS 50", "SS 100", "CPS 2000"), each = 200) # <3>
   ) |>
   mutate(
-    model = factor(model, levels = c("SS 50", "SS 100", "CPS 2000")), # shortest to longest range
-    avg_range = c(`SS 50` = 25, `SS 100` = 35, # average range in feet
-                  `CPS 2000` = 45)[as.character(model)], # (looked up for each model)
+    model = factor(model, levels = c("SS 50", "SS 100", "CPS 2000")), # <4>
+    avg_range = c(`SS 50` = 25, `SS 100` = 35, # <5>
+                  `CPS 2000` = 45)[as.character(model)], # <6>
     range_ft = round(
       rnorm(n(), mean = avg_range,
-            sd = 0.12 * avg_range), # bigger soakers spread out more
-      1 # one decimal place
+            sd = 0.12 * avg_range), # <7>
+      1 # <8>
       )
     ) |>
   select(shot_id, model, range_ft)
 glimpse(soaker_shots)
 ```
+1. Same 600 shots every time the code runs
+2. 600 different shots, one row each
+3. 200 shots per model
+4. Shortest to longest range
+5. Average range in feet
+6. (looked up for each model)
+7. Bigger soakers spread out more
+8. One decimal place
 
 ## Distribution
 

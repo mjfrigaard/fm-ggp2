@@ -107,8 +107,9 @@ Install packages.
 install.packages("ggridges")
 library(ggridges)
 library(ggplot2)
-library(dplyr) # for tibble() and data manipulation
+library(dplyr) # <1>
 ```
+1. For `tibble()` and data manipulation
 
 ### DATA {.unnumbered .fm-label}
 
@@ -119,24 +120,31 @@ Squeezit was General Mills' fruit drink in a squeezable plastic bottle shaped li
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1998) # same 360 bottles every time the code runs
+set.seed(1998) # <1>
 squeezit_drinks <- tibble(
-  bottle_id = 1:360, # 360 different bottles, one row each
+  bottle_id = 1:360, # <2>
   flavor = rep(c("Tropical", "Blue raspberry", "Strawberry", "Green punch", "Orange", "Cherry"),
-              each = 60) # 60 bottles of each flavor
+              each = 60) # <3>
   ) |>
   mutate(
     flavor = factor(flavor, levels = c("Cherry", "Orange", "Green punch", "Strawberry",
-                                       "Blue raspberry", "Tropical")), # fastest to slowest
+                                       "Blue raspberry", "Tropical")), # <4>
     avg_seconds = c(Tropical = 40, `Blue raspberry` = 32, Strawberry = 26, `Green punch` = 22,
-                    Orange = 18, Cherry = 12)[as.character(flavor)], # average seconds to finish a bottle
-    seconds_to_finish = pmax(1, # at least one second
+                    Orange = 18, Cherry = 12)[as.character(flavor)], # <5>
+    seconds_to_finish = pmax(1, # <6>
       round(rgamma(n(), shape = 2.5,
-                   scale = avg_seconds / 2.5))) # skewed right around each average
+                   scale = avg_seconds / 2.5))) # <7>
     ) |>
   select(bottle_id, flavor, seconds_to_finish)
 glimpse(squeezit_drinks)
 ```
+1. Same 360 bottles every time the code runs
+2. 360 different bottles, one row each
+3. 60 bottles of each flavor
+4. Fastest to slowest
+5. Average seconds to finish a bottle
+6. At least one second
+7. Skewed right around each average
 
 ## Distribution
 

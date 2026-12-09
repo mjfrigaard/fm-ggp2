@@ -107,9 +107,11 @@ Install packages.
 #| message: false
 #| results: hide
 library(ggplot2)
-library(dplyr) # for tibble() and data manipulation
-library(tidyr) # for expand_grid()
+library(dplyr) # <1>
+library(tidyr) # <2>
 ```
+1. For `tibble()` and data manipulation
+2. For `expand_grid()`
 
 
 
@@ -124,24 +126,33 @@ library(tidyr) # for expand_grid()
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1990) # same episodes every time the code runs
+set.seed(1990) # <1>
 fp_gags <- tibble(
-  gag = c("Will flirts", "Phil yells at Will", "Geoffrey zinger", # six running gags
+  gag = c("Will flirts", "Phil yells at Will", "Geoffrey zinger", # <2>
           "Jazz thrown out", "Hilary goes shopping", "Carlton dance"),
-  base = c(1.5, 1.2, 0.8, -0.4, -0.2, -2.2), # how common each gag is (higher is more common)
-  trend = c(-0.3, -0.1, 0, 0.2, 0, 0.5) # change per season (positive gags grow)
+  base = c(1.5, 1.2, 0.8, -0.4, -0.2, -2.2), # <3>
+  trend = c(-0.3, -0.1, 0, 0.2, 0, 0.5) # <4>
   )
 fp_episodes <- fp_gags |>
-  tidyr::expand_grid(season = 1:6, episode = 1:24) |> # every gag in every episode
+  tidyr::expand_grid(season = 1:6, episode = 1:24) |> # <5>
   mutate(
-    p = plogis(base + trend * (season - 3.5)), # chance the gag shows up in that episode
-    present = rbinom(n(), size = 1, prob = p) # 1 = the gag happened, 0 = it didn't
+    p = plogis(base + trend * (season - 3.5)), # <6>
+    present = rbinom(n(), size = 1, prob = p) # <7>
     )
 fp_heatmap <- fp_episodes |>
-  group_by(season, gag) |> # one group per gag per season
-  summarise(occurrences = sum(present), .groups = "drop") # episodes with the gag
+  group_by(season, gag) |> # <8>
+  summarise(occurrences = sum(present), .groups = "drop") # <9>
 glimpse(fp_heatmap)
 ```
+1. Same episodes every time the code runs
+2. Six running gags
+3. How common each gag is (higher is more common)
+4. Change per season (positive gags grow)
+5. Every gag in every episode
+6. Chance the gag shows up in that episode
+7. 1 = the gag happened, 0 = it didn't
+8. One group per gag per season
+9. Episodes with the gag
 
 ## Distribution
 
@@ -225,17 +236,20 @@ So far the heatmap shows what we expect: each row changes slowly from one season
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1990) # same seed as above
+set.seed(1990) # <1>
 fp_heatmap_jazz <- fp_episodes |>
   mutate(present = if_else(
-    gag == "Jazz thrown out" & season == 3, # one gag in one season
-    rbinom(n(), size = 1, prob = 0.9), # thrown out 90% of the time
+    gag == "Jazz thrown out" & season == 3, # <2>
+    rbinom(n(), size = 1, prob = 0.9), # <3>
     present)) |>
   group_by(season, gag) |>
   summarise(occurrences = sum(present), .groups = "drop")
 fp_heatmap_jazz |>
   filter(gag == "Jazz thrown out")
 ```
+1. Same seed as above
+2. One gag in one season
+3. Thrown out 90% of the time
 
 Jazz now gets thrown out in `r fp_heatmap_jazz$occurrences[fp_heatmap_jazz$gag == "Jazz thrown out" & fp_heatmap_jazz$season == 3]` of the 24 episodes in season 3. Below we redraw the simulated heatmap with the same fill scale (0 to 24).
 

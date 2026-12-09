@@ -112,8 +112,9 @@ Install packages.
 install.packages("ggpubr")
 library(ggpubr)
 library(ggplot2)
-library(dplyr) # for tibble() and data manipulation
+library(dplyr) # <1>
 ```
+1. For `tibble()` and data manipulation
 
 ### DATA {.unnumbered .fm-label}
 
@@ -124,25 +125,33 @@ The [Koosh ball](https://en.wikipedia.org/wiki/Koosh_ball) was a ball of rubber 
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1993) # same 200 Koosh balls every time the code runs
+set.seed(1993) # <1>
 koosh_balls <- tibble(
-  ball_id = 1:200, # 200 different Koosh balls, one row each
+  ball_id = 1:200, # <2>
   style = sample(
-    c("Tri color", "Rainbow", "Neon", "Glow"), # four styles
-    size = 200, replace = TRUE, # one style for each ball
-    prob = c(1/2, 1/4, 1/8, 1/8) # half are Tri color
+    c("Tri color", "Rainbow", "Neon", "Glow"), # <3>
+    size = 200, replace = TRUE, # <4>
+    prob = c(1/2, 1/4, 1/8, 1/8) # <5>
     )
   )
 koosh_pie <- koosh_balls |>
-  count(style, name = "cnt") |> # balls of each style
+  count(style, name = "cnt") |> # <6>
   mutate(
-    perc = cnt / sum(cnt), # share of all 200 balls
+    perc = cnt / sum(cnt), # <7>
     style = factor(style,
-      levels = c("Tri color", "Rainbow", "Neon", "Glow")) # most to least common
+      levels = c("Tri color", "Rainbow", "Neon", "Glow")) # <8>
     ) |>
   arrange(style)
 glimpse(koosh_pie)
 ```
+1. Same 200 Koosh balls every time the code runs
+2. 200 different Koosh balls, one row each
+3. Four styles
+4. One style for each ball
+5. Half are Tri color
+6. Balls of each style
+7. Share of all 200 balls
+8. Most to least common
 
 ## Distribution
 
@@ -237,13 +246,13 @@ So far the pie shows what we expect: we chose simple fractions, so the slices la
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1993) # same seed as above
+set.seed(1993) # <1>
 koosh_even <- tibble(
   ball_id = 1:200,
   style = sample(
     c("Tri color", "Rainbow", "Neon", "Glow"),
     size = 200, replace = TRUE,
-    prob = c(1/4, 1/4, 1/4, 1/4) # every style has the same chance
+    prob = c(1/4, 1/4, 1/4, 1/4) # <2>
     )
   ) |>
   count(style, name = "cnt") |>
@@ -255,6 +264,8 @@ koosh_even <- tibble(
   arrange(style)
 koosh_even
 ```
+1. Same seed as above
+2. Every style has the same chance
 
 Below we redraw the same pie chart with the second store's sales.
 

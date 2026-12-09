@@ -113,8 +113,9 @@ Install packages.
 #| message: false
 #| results: hide
 library(ggplot2)
-library(dplyr) # for tibble() and data manipulation
+library(dplyr) # <1>
 ```
+1. For `tibble()` and data manipulation
 
 
 
@@ -127,24 +128,32 @@ In *The Oregon Trail*, you picked a profession before you set out, and it decide
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1985) # same 300 parties every time the code runs
+set.seed(1985) # <1>
 oregon_trail <- tibble(
-  party_id = 1:300, # 300 different wagon parties, one row each
-  profession = rep(c("Banker", "Carpenter", "Farmer"), each = 100) # 100 parties per profession
+  party_id = 1:300, # <2>
+  profession = rep(c("Banker", "Carpenter", "Farmer"), each = 100) # <3>
   ) |>
   mutate(
     profession = factor(profession,
-      levels = c("Banker", "Carpenter", "Farmer")), # fastest to slowest
-    median_days = c(Banker = 140, Carpenter = 155, # typical days on the trail
-                    Farmer = 170)[as.character(profession)], # (looked up for each profession)
+      levels = c("Banker", "Carpenter", "Farmer")), # <4>
+    median_days = c(Banker = 140, Carpenter = 155, # <5>
+                    Farmer = 170)[as.character(profession)], # <6>
     days_to_oregon = round(
-      rlnorm(n(), meanlog = log(median_days), # trips cluster near the median
-             sdlog = 0.2) # with a longer tail of slow trips
+      rlnorm(n(), meanlog = log(median_days), # <7>
+             sdlog = 0.2) # <8>
       )
     ) |>
   select(party_id, profession, days_to_oregon)
 glimpse(oregon_trail)
 ```
+1. Same 300 parties every time the code runs
+2. 300 different wagon parties, one row each
+3. 100 parties per profession
+4. Fastest to slowest
+5. Typical days on the trail
+6. (looked up for each profession)
+7. Trips cluster near the median
+8. With a longer tail of slow trips
 
 ## Distribution
 

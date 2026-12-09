@@ -97,8 +97,9 @@ Install packages.
 #| message: false
 #| results: hide
 library(ggplot2)
-library(dplyr) # for tibble() and data manipulation
+library(dplyr) # <1>
 ```
+1. For `tibble()` and data manipulation
 
 
 
@@ -111,16 +112,20 @@ In 1999, IBM's 340MB Microdrive squeezed a tiny spinning hard disk into a Compac
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1999) # same 300 photos every time the code runs
+set.seed(1999) # <1>
 microdrive_photos <- tibble(
-  photo_id = 1:300, # 300 different photos, one row each
+  photo_id = 1:300, # <2>
   size_mb = round(
-    rlnorm(n = 300, meanlog = log(0.75), sdlog = 0.8), # file sizes (most near 0.75 MB, a few much larger)
-    2 # two decimal places
+    rlnorm(n = 300, meanlog = log(0.75), sdlog = 0.8), # <3>
+    2 # <4>
     )
 )
 glimpse(microdrive_photos)
 ```
+1. Same 300 photos every time the code runs
+2. 300 different photos, one row each
+3. File sizes (most near 0.75 MB, a few much larger)
+4. Two decimal places
 
 ## Distribution
 
@@ -220,7 +225,7 @@ So far the file sizes look the way the formula says they should. Now suppose the
 set.seed(1999)
 tiff_photos <- microdrive_photos
 tiff_photos$size_mb[251:300] <- round(
-  rnorm(n = 50, mean = 3.6, sd = 0.2), # uncompressed TIFF files near 3.6 MB
+  rnorm(n = 50, mean = 3.6, sd = 0.2), # <1>
   2)
 tiff_photos |> 
   summarise(
@@ -228,6 +233,7 @@ tiff_photos |>
     median = median(size_mb),
     q3 = quantile(size_mb, 0.75))
 ```
+1. Uncompressed TIFF files near 3.6 MB
 
 Below are the same two violins, drawn with the TIFF photos.
 

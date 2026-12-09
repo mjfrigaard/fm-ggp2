@@ -90,8 +90,9 @@ Install packages.
 #| message: false
 #| results: hide
 library(ggplot2)
-library(dplyr) # for tibble() and data manipulation
+library(dplyr) # <1>
 ```
+1. For `tibble()` and data manipulation
 
 
 ### DATA {.unnumbered .fm-step}
@@ -114,16 +115,20 @@ We'll simulate 200 lap times with `rt()`, which draws from a distribution with m
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(64) # same 200 laps every time the code runs
+set.seed(64) # <1>
 mario_kart_laps <- tibble(
-  lap_id = 1:200, # 200 different laps, one row each
+  lap_id = 1:200, # <2>
   seconds = round(
-    45 + 2 * rt(n = 200, df = 3), # lap times centered at 45 seconds (heavy tails create outliers)
-    2 # two decimal places
+    45 + 2 * rt(n = 200, df = 3), # <3>
+    2 # <4>
     )
 )
 glimpse(mario_kart_laps)
 ```
+1. Same 200 laps every time the code runs
+2. 200 different laps, one row each
+3. Lap times centered at 45 seconds (heavy tails create outliers)
+4. Two decimal places
 
 ## Distribution
 
@@ -238,7 +243,7 @@ Try `df = 30` in `rt()`. We'd expect only about 2 outliers in 200 laps, but this
 #| echo: true
 set.seed(64)
 tibble(
-  df = rep(c(3, 30), each = 5000), # 5,000 laps for each df
+  df = rep(c(3, 30), each = 5000), # <1>
   seconds = 45 + 2 * rt(n = 10000, df = df)) |>
   group_by(df) |>
   summarise(
@@ -248,6 +253,7 @@ tibble(
     outliers = sum(seconds < q1 - 1.5 * iqr | seconds > q3 + 1.5 * iqr),
     percent = round(100 * outliers / n(), 1))
 ```
+1. 5,000 laps for each df
 
 With more laps, the drop is clear: 5.3% of the `df = 3` laps are outliers, compared with 1.2% of the `df = 30` laps.
 
@@ -262,7 +268,7 @@ The table above counts the outliers, but we can also see them. Below we draw 200
 #| echo: true
 set.seed(64)
 mario_kart_compare <- tibble(
-  df = rep(c(30, 3), each = 200), # 200 laps for each df
+  df = rep(c(30, 3), each = 200), # <1>
   seconds = round(45 + 2 * rt(n = 400, df = df), 2))
 
 ggplot(data = mario_kart_compare, 
@@ -272,6 +278,7 @@ ggplot(data = mario_kart_compare,
   geom_boxplot(width = 0.4) + 
   labs(x = NULL, y = "Lap time (seconds)")
 ```
+1. 200 laps for each df
 
 The two boxes are about the same size (IQRs of 2.54 and 2.81 seconds), so the middle half of the laps barely changes. The difference is past the whiskers. The steady laps leave 6 points outside the fences, while the unexpected laps leave 14, and one of them is a 20.8 second lap. That matches the 1.2% and 5.3% above: changing only the tails fills a box plot with dots and leaves the box alone.
 

@@ -94,8 +94,9 @@ Install packages.
 #| message: false
 #| results: hide
 library(ggplot2)
-library(dplyr) # for tibble() and data manipulation
+library(dplyr) # <1>
 ```
+1. For `tibble()` and data manipulation
 
 
 
@@ -110,15 +111,18 @@ We'll simulate one day of sales at 300 test market stores with `rnorm()`, roundi
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1014) # same 300 stores every time the code runs
+set.seed(1014) # <1>
 ok_soda_sales <- tibble(
-  store_id = 1:300, # 300 different stores, one row each
+  store_id = 1:300, # <2>
   cans = round(
-    rnorm(n = 300, mean = 45, sd = 12) # cans sold in one day (centered on 45)
+    rnorm(n = 300, mean = 45, sd = 12) # <3>
     )
 )
 glimpse(ok_soda_sales)
 ```
+1. Same 300 stores every time the code runs
+2. 300 different stores, one row each
+3. Cans sold in one day (centered on 45)
 
 ## Distribution
 
@@ -219,11 +223,12 @@ So far the histogram shows exactly what we expect: one bell centered on 45 cans.
 set.seed(1014)
 ok_soda_campus <- ok_soda_sales
 ok_soda_campus$cans[241:300] <- round(
-  rnorm(n = 60, mean = 85, sd = 8) # 60 campus stores
+  rnorm(n = 60, mean = 85, sd = 8) # <1>
   )
 summarise(ok_soda_campus,
   mean = mean(cans), sd = sd(cans), median = median(cans))
 ```
+1. 60 campus stores
 
 The dashed line below marks the new mean.
 

@@ -125,8 +125,9 @@ Install packages.
 #| message: false
 #| results: hide
 library(ggplot2)
-library(dplyr) # for tibble() and data manipulation
+library(dplyr) # <1>
 ```
+1. For `tibble()` and data manipulation
 
 
 
@@ -141,24 +142,32 @@ We'll simulate the reading times of 400 stories in two steps. First, `sample()` 
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1993) # same 400 stories every time the code runs
+set.seed(1993) # <1>
 wired_stories <- tibble(
-  story_id = 1:400, # 400 different stories, one row each
+  story_id = 1:400, # <2>
   format = sample(
-    c("news", "feature"), # each story is a news post or a feature
-    size = 400, # one format for each story
-    replace = TRUE, # formats repeat across stories
-    prob = c(0.65, 0.35) # about two thirds are news posts
+    c("news", "feature"), # <3>
+    size = 400, # <4>
+    replace = TRUE, # <5>
+    prob = c(0.65, 0.35) # <6>
     ),
   minutes = round(
     if_else(format == "news",
-      rnorm(400, mean = 6, sd = 1.5), # news posts center on 6 minutes
-      rnorm(400, mean = 30, sd = 7) # features center on 30 minutes
+      rnorm(400, mean = 6, sd = 1.5), # <7>
+      rnorm(400, mean = 30, sd = 7) # <8>
       )
     )
 )
 glimpse(wired_stories)
 ```
+1. Same 400 stories every time the code runs
+2. 400 different stories, one row each
+3. Each story is a news post or a feature
+4. One format for each story
+5. Formats repeat across stories
+6. About two thirds are news posts
+7. News posts center on 6 minutes
+8. Features center on 30 minutes
 
 ## Distribution
 
@@ -252,21 +261,24 @@ The graph above shows what we expected: two formats, two peaks. Now we'll move t
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1993) # same seed, so each story keeps its format
+set.seed(1993) # <1>
 wired_short <- tibble(
   story_id = 1:400,
   format = sample(c("news", "feature"), size = 400, replace = TRUE,
     prob = c(0.65, 0.35)),
   minutes = round(
     if_else(format == "news",
-      rnorm(400, mean = 6, sd = 1.5), # news posts still center on 6 minutes
-      rnorm(400, mean = 10, sd = 3) # features now center on 10 minutes
+      rnorm(400, mean = 6, sd = 1.5), # <2>
+      rnorm(400, mean = 10, sd = 3) # <3>
       )
     )
 )
 wired_short |> 
   summarise(mean = mean(minutes), median = median(minutes))
 ```
+1. Same seed, so each story keeps its format
+2. News posts still center on 6 minutes
+3. Features now center on 10 minutes
 
 We'll redraw the same graph with the new data.
 

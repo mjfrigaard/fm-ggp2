@@ -93,8 +93,9 @@ Install packages.
 #| message: false
 #| results: hide
 library(ggplot2)
-library(dplyr) # for tibble() and data manipulation
+library(dplyr) # <1>
 ```
+1. For `tibble()` and data manipulation
 
 ### DATA {.unnumbered .fm-step}
 
@@ -117,18 +118,24 @@ We'll simulate the last stage reached by 300 players with `sample()`, giving eac
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1998) # same 300 games every time the code runs
+set.seed(1998) # <1>
 alleyway_games <- tibble(
-  player_id = 1:300, # 300 different players, one row (and one game) each
+  player_id = 1:300, # <2>
   stage = sample(
-    c("Stage 1", "Stage 2", "Stage 3"), # stages where the last ball can be lost
-    size = 300, # one stage for each player
-    replace = TRUE, # stages can repeat across players
-    prob = c(0.30, 0.42, 0.28) # probabilities for each stage (Stage 2 is most likely)
+    c("Stage 1", "Stage 2", "Stage 3"), # <3>
+    size = 300, # <4>
+    replace = TRUE, # <5>
+    prob = c(0.30, 0.42, 0.28) # <6>
     )
 )
 glimpse(alleyway_games)
 ```
+1. Same 300 games every time the code runs
+2. 300 different players, one row (and one game) each
+3. Stages where the last ball can be lost
+4. One stage for each player
+5. Stages can repeat across players
+6. Probabilities for each stage (Stage 2 is most likely)
 
 ## Distribution
 
@@ -392,16 +399,16 @@ ggp2_stat_count
 #| out-width: '100%'
 #| layout-nrow: 1
 alleyway_games |>
-    # create column of counts
-    dplyr::count(stage, name = "count") |>
-    # map into x and y
-    ggplot(mapping = aes(x = stage, y = count)) +
+    dplyr::count(stage, name = "count") |> # <1>
+    ggplot(mapping = aes(x = stage, y = count)) + # <2>
     geom_col() +
     labs_bar +
     labs(caption = "geom_col()")
 
 
-# compare to geom_bar()
-ggp2_bar +
+ggp2_bar + # <3>
   labs_bar
 ```
+1. Create column of counts
+2. Map into x and y
+3. Compare to `geom_bar()`

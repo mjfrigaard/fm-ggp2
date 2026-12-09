@@ -124,11 +124,12 @@ Install packages.
 #| warning: false
 #| message: false
 #| results: hide
-# pak::pak("corybrunson/ggalluvial")
-library(ggalluvial)
+library(ggalluvial) # <1>
 library(ggplot2)
-library(dplyr) # for data manipulation
+library(dplyr) # <2>
 ```
+1. Install from GitHub with `pak::pak("corybrunson/ggalluvial")`
+2. For data manipulation
 
 ### DATA {.unnumbered .fm-label}
 
@@ -143,37 +144,53 @@ For example, a household that isn't worried has a 70% chance of staying that way
 #| code-fold: show
 #| eval: true
 #| echo: true
-prep_levels <- c("Not worried", "Some supplies", "Bunker ready") # three levels of Y2K preparation
+prep_levels <- c("Not worried", "Some supplies", "Bunker ready") # <1>
 move_probs <- matrix(
-  c(0.70, 0.25, 0.05, # from 'Not worried'
-    0.15, 0.65, 0.20, # from 'Some supplies'
-    0.05, 0.15, 0.80), # from 'Bunker ready'
-  nrow = 3, byrow = TRUE, # rows are where a household starts
-  dimnames = list(prep_levels, prep_levels) # columns are where it ends up
+  c(0.70, 0.25, 0.05, # <2>
+    0.15, 0.65, 0.20, # <3>
+    0.05, 0.15, 0.80), # <4>
+  nrow = 3, byrow = TRUE, # <5>
+  dimnames = list(prep_levels, prep_levels) # <6>
   )
-next_survey <- function(prep) { # moves each household to its next level
+next_survey <- function(prep) { # <7>
   vapply(prep, function(p) {
-    sample(prep_levels, size = 1, prob = move_probs[p, ]) # use the row for its current level
+    sample(prep_levels, size = 1, prob = move_probs[p, ]) # <8>
   }, character(1), USE.NAMES = FALSE)
 }
-set.seed(1999) # same 300 households every time the code runs
+set.seed(1999) # <9>
 y2k_households <- tibble(
-  household_id = 1:300, # 300 different households, one row each
+  household_id = 1:300, # <10>
   jan_1999 = sample(prep_levels,
-    size = 300, # one starting level for each household
-    replace = TRUE, # levels repeat across households
-    prob = c(0.6, 0.3, 0.1) # most households start out 'Not worried'
+    size = 300, # <11>
+    replace = TRUE, # <12>
+    prob = c(0.6, 0.3, 0.1) # <13>
     )
   ) |>
   mutate(
-    jul_1999 = next_survey(jan_1999), # second survey builds on the first
-    dec_1999 = next_survey(jul_1999) # third survey builds on the second
+    jul_1999 = next_survey(jan_1999), # <14>
+    dec_1999 = next_survey(jul_1999) # <15>
     ) |>
   mutate(
-    across(-household_id, function(x) factor(x, levels = prep_levels)) # keep the level order
+    across(-household_id, function(x) factor(x, levels = prep_levels)) # <16>
     )
 glimpse(y2k_households)
 ```
+1. Three levels of Y2K preparation
+2. From 'Not worried'
+3. From 'Some supplies'
+4. From 'Bunker ready'
+5. Rows are where a household starts
+6. Columns are where it ends up
+7. Moves each household to its next level
+8. Use the row for its current level
+9. Same 300 households every time the code runs
+10. 300 different households, one row each
+11. One starting level for each household
+12. Levels repeat across households
+13. Most households start out 'Not worried'
+14. Second survey builds on the first
+15. Third survey builds on the second
+16. Keep the level order
 
 Below we count every combination of the three answers (as `y2k_wide`). Each row is a path through the three surveys, and `freq` is how many households took it.
 
@@ -183,11 +200,13 @@ Below we count every combination of the three answers (as `y2k_wide`). Each row 
 #| eval: true
 #| echo: true
 y2k_wide <- y2k_households |>
-  count(jan_1999, jul_1999, dec_1999, # every path through the three surveys
-    name = "freq" # number of households on each path
+  count(jan_1999, jul_1999, dec_1999, # <1>
+    name = "freq" # <2>
     )
 glimpse(y2k_wide)
 ```
+1. Every path through the three surveys
+2. Number of households on each path
 
 ## Distribution
 
@@ -362,15 +381,19 @@ Below we create `y2k_lodes` from the `y2k_wide` data using the `to_lodes_form()`
 #| eval: true
 #| echo: true
 y2k_lodes <- y2k_wide |>
-  rename(`Jan 1999` = jan_1999, `Jul 1999` = jul_1999, # readable axis labels
+  rename(`Jan 1999` = jan_1999, `Jul 1999` = jul_1999, # <1>
          `Dec 1999` = dec_1999, Households = freq) |>
-  mutate(January = `Jan 1999`) |> # keep each household's starting level for fill
+  mutate(January = `Jan 1999`) |> # <2>
   ggalluvial::to_lodes_form(
-    key = "Survey", # new column holding the survey names
-    axes = 1:3 # the three survey columns become the axes
+    key = "Survey", # <3>
+    axes = 1:3 # <4>
     )
 glimpse(y2k_lodes)
 ```
+1. Readable axis labels
+2. Keep each household's starting level for fill
+3. New column holding the survey names
+4. The three survey columns become the axes
 
 Create labels with `labs()`
 
@@ -422,19 +445,25 @@ If you'd like to arrange the date or time variable across the `x`, you can use t
 #| echo: true
 y2k_long <- y2k_households |>
   tidyr::pivot_longer(
-    cols = -household_id, # stack the three survey columns
-    names_to = "survey", # which survey each row comes from
-    values_to = "prep" # the household's level in that survey
+    cols = -household_id, # <1>
+    names_to = "survey", # <2>
+    values_to = "prep" # <3>
     ) |>
   mutate(
     survey = factor(survey,
-      levels = c("jan_1999", "jul_1999", "dec_1999"), # surveys in time order
-      labels = c("Jan 1999", "Jul 1999", "Dec 1999") # readable labels
+      levels = c("jan_1999", "jul_1999", "dec_1999"), # <4>
+      labels = c("Jan 1999", "Jul 1999", "Dec 1999") # <5>
       ),
-    household_id = factor(household_id) # each household is a category
+    household_id = factor(household_id) # <6>
     )
 glimpse(y2k_long)
 ```
+1. Stack the three survey columns
+2. Which survey each row comes from
+3. The household's level in that survey
+4. Surveys in time order
+5. Readable labels
+6. Each household is a category
 
   - Create labels with `labs()`
 
@@ -449,14 +478,12 @@ glimpse(y2k_long)
 #| code-fold: show
 #| eval: true
 #| echo: true
-# labels
-labs_alluvial <- labs(
+labs_alluvial <- labs( # <1>
   title = "Y2K prep across three surveys",
   caption = "Simulated data",
   x = "Survey", y = "Households",
   fill = "Prep")
-# add geom_flow()
-ggp2_alluvial_flow <- ggplot(data = y2k_long,
+ggp2_alluvial_flow <- ggplot(data = y2k_long, # <2>
   mapping = aes(x = survey, stratum = prep,
     alluvium = household_id,
     fill = prep, label = prep)) +
@@ -466,6 +493,8 @@ ggp2_alluvial_flow <- ggplot(data = y2k_long,
 ggp2_alluvial_flow +
   labs_alluvial
 ```
+1. Labels
+2. Add `geom_flow()`
 
   - Add `ggalluvial::geom_stratum()`
 
@@ -474,12 +503,12 @@ ggp2_alluvial_flow +
 #| code-fold: show
 #| eval: true
 #| echo: true
-# add geom_stratum()
-ggp2_alluvial_stratum <- ggp2_alluvial_flow +
+ggp2_alluvial_stratum <- ggp2_alluvial_flow + # <1>
   geom_stratum()
 ggp2_alluvial_stratum +
   labs_alluvial
 ```
+1. Add `geom_stratum()`
 
 ### `legend.position`
 

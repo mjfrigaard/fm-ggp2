@@ -123,9 +123,11 @@ Install packages.
 #| message: false
 #| results: hide
 library(ggplot2)
-library(dplyr) # for data manipulation
-library(tidyr) # for expand_grid()
+library(dplyr) # <1>
+library(tidyr) # <2>
 ```
+1. For data manipulation
+2. For `expand_grid()`
 
 
 
@@ -140,27 +142,41 @@ Each student gets an average score for each semester (`avg_score`). Zack and Sla
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1989) # same quiz scores every time the code runs
+set.seed(1989) # <1>
 bayside_quizzes <- expand_grid(
-  student = c("Zack", "Kelly", "Slater", "Jessie", "Lisa", "Screech"), # six Bayside students
-  semester = c("Fall 1990", "Spring 1991"), # two semesters
-  subject = c("Biology", "History"), # two subjects
-  quiz = 1:10 # ten quizzes in each subject
+  student = c("Zack", "Kelly", "Slater", "Jessie", "Lisa", "Screech"), # <2>
+  semester = c("Fall 1990", "Spring 1991"), # <3>
+  subject = c("Biology", "History"), # <4>
+  quiz = 1:10 # <5>
   ) |>
   mutate(
-    student = factor(student, levels = unique(student)), # keep the order above
-    avg_score = case_when( # each student's average score
-      student == "Zack" ~ if_else(semester == "Fall 1990", 70, 80), # improves
-      student == "Kelly" ~ 82, # holds steady
-      student == "Slater" ~ if_else(semester == "Fall 1990", 72, 78), # improves
-      student == "Jessie" ~ 91, # holds steady
-      student == "Lisa" ~ if_else(semester == "Fall 1990", 84, 81), # slips a little
-      student == "Screech" ~ if_else(semester == "Fall 1990", 93, 95) # improves a little
+    student = factor(student, levels = unique(student)), # <6>
+    avg_score = case_when( # <7>
+      student == "Zack" ~ if_else(semester == "Fall 1990", 70, 80), # <8>
+      student == "Kelly" ~ 82, # <9>
+      student == "Slater" ~ if_else(semester == "Fall 1990", 72, 78), # <10>
+      student == "Jessie" ~ 91, # <11>
+      student == "Lisa" ~ if_else(semester == "Fall 1990", 84, 81), # <12>
+      student == "Screech" ~ if_else(semester == "Fall 1990", 93, 95) # <13>
       ),
-    score = round(pmin(100, rnorm(n(), mean = avg_score, sd = 8))) # no score above 100
+    score = round(pmin(100, rnorm(n(), mean = avg_score, sd = 8))) # <14>
     )
 glimpse(bayside_quizzes)
 ```
+1. Same quiz scores every time the code runs
+2. Six Bayside students
+3. Two semesters
+4. Two subjects
+5. Ten quizzes in each subject
+6. Keep the order above
+7. Each student's average score
+8. Improves
+9. Holds steady
+10. Improves
+11. Holds steady
+12. Slips a little
+13. Improves a little
+14. No score above 100
 
 A slope graph needs one value per student per semester, so we'll average the 20 quizzes in each semester and store the results in `bayside_slope`.
 
@@ -171,11 +187,13 @@ A slope graph needs one value per student per semester, so we'll average the 20 
 #| echo: true
 #| message: false
 bayside_slope <- bayside_quizzes |>
-  group_by(semester, student) |> # one group per student per semester
-  summarise(avg_score = mean(score)) |> # average across both subjects
+  group_by(semester, student) |> # <1>
+  summarise(avg_score = mean(score)) |> # <2>
   ungroup()
 glimpse(bayside_slope)
 ```
+1. One group per student per semester
+2. Average across both subjects
 
 ## Distribution
 
@@ -340,11 +358,13 @@ We'll use the `bayside_quizzes` data again, but this time we group it by `semest
 #| echo: true
 #| message: false
 bayside_grp_slope <- bayside_quizzes |>
-    group_by(semester, student, subject) |> # one group per student, semester, and subject
-    summarise(avg_score = mean(score)) |> # average across the ten quizzes
+    group_by(semester, student, subject) |> # <1>
+    summarise(avg_score = mean(score)) |> # <2>
     ungroup()
 glimpse(bayside_grp_slope)
 ```
+1. One group per student, semester, and subject
+2. Average across the ten quizzes
 
 
 

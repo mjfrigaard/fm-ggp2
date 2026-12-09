@@ -105,8 +105,9 @@ Install packages.
 install.packages(c("hexbin", "colorspace"))
 library(colorspace)
 library(ggplot2)
-library(dplyr) # for tibble() and data manipulation
+library(dplyr) # <1>
 ```
+1. For `tibble()` and data manipulation
 
 
 ### DATA {.unnumbered .fm-label}
@@ -124,36 +125,52 @@ Surge launched in 1997 as Coca-Cola's answer to Mountain Dew, and it was markete
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1996) # same 3,000 teens every time the code runs
+set.seed(1996) # <1>
 surge_teens <- tibble(
-  teen_id = 1:3000, # 3,000 different teens, one row each
+  teen_id = 1:3000, # <2>
   school = sample(
-    c("Middle school", "High school", "College"), # school level
-    size = 3000, replace = TRUE, # one level for each teen
-    prob = c(0.3, 0.4, 0.3) # high school is the largest group
+    c("Middle school", "High school", "College"), # <3>
+    size = 3000, replace = TRUE, # <4>
+    prob = c(0.3, 0.4, 0.3) # <5>
     ),
   console = sample(
-    c("Nintendo 64", "PlayStation"), # each teen's console
-    size = 3000, replace = TRUE # equal chance of either
+    c("Nintendo 64", "PlayStation"), # <6>
+    size = 3000, replace = TRUE # <7>
     )
   ) |>
   mutate(
-    avg_cans = c(`Middle school` = 2, `High school` = 4, # average cans of Surge per week
-                 College = 6)[school], # (looked up for each school level)
+    avg_cans = c(`Middle school` = 2, `High school` = 4, # <8>
+                 College = 6)[school], # <9>
     cans_per_week = round(
-      rgamma(n(), shape = 2, rate = 2 / avg_cans), # cans per week (skewed right)
-      1 # one decimal place
+      rgamma(n(), shape = 2, rate = 2 / avg_cans), # <10>
+      1 # <11>
       ),
     game_hours = round(
-      pmax(0, 3 + 1.5 * cans_per_week + # more Surge, more gaming
-             if_else(console == "PlayStation", 2, 0) + # PlayStation owners play 2 hours more
-             rnorm(n(), mean = 0, sd = 3)), # random noise (no negative hours)
-      1 # one decimal place
+      pmax(0, 3 + 1.5 * cans_per_week + # <12>
+             if_else(console == "PlayStation", 2, 0) + # <13>
+             rnorm(n(), mean = 0, sd = 3)), # <14>
+      1 # <15>
       )
     ) |>
-  select(-avg_cans) # drop the helper column
+  select(-avg_cans) # <16>
 glimpse(surge_teens)
 ```
+1. Same 3,000 teens every time the code runs
+2. 3,000 different teens, one row each
+3. School level
+4. One level for each teen
+5. High school is the largest group
+6. Each teen's console
+7. Equal chance of either
+8. Average cans of Surge per week
+9. (looked up for each school level)
+10. Cans per week (skewed right)
+11. One decimal place
+12. More Surge, more gaming
+13. PlayStation owners play 2 hours more
+14. Random noise (no negative hours)
+15. One decimal place
+16. Drop the helper column
 
 ## Distribution
 
@@ -249,14 +266,14 @@ labs_hex <- labs(
     caption = "Simulated data",
     x = "Cans of Surge per week",
     y = "Gaming hours per week")
-# graph
-ggp2_hex <- ggplot(data = surge_teens,
+ggp2_hex <- ggplot(data = surge_teens, # <1>
     aes(x = cans_per_week, y = game_hours)) +
     geom_hex()
 
 ggp2_hex +
     labs_hex
 ```
+1. Graph
 
 ### GRAPH {.unnumbered .fm-label}
 

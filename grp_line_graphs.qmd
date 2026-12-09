@@ -160,9 +160,11 @@ Install packages.
 #| message: false
 #| results: hide
 library(ggplot2)
-library(dplyr) # for tibble() and data manipulation
-library(lubridate) # for working with dates
+library(dplyr) # <1>
+library(lubridate) # <2>
 ```
+1. For `tibble()` and data manipulation
+2. For working with dates
 
 
 
@@ -193,31 +195,44 @@ We'll also create the date variables we need for grouping:
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1992) # same daily ratings every time the code runs
+set.seed(1992) # <1>
 nick_ratings <- tibble(
-  date = seq(as.Date("1993-01-01"), as.Date("1999-12-31"), by = "day") # every day from 1993 to 1999
+  date = seq(as.Date("1993-01-01"), as.Date("1999-12-31"), by = "day") # <2>
   ) |>
   mutate(
     year = year(date),
     month = month(date),
-    day_of_week = factor(wday(date, label = TRUE), ordered = FALSE), # Sun through Sat
+    day_of_week = factor(wday(date, label = TRUE), ordered = FALSE), # <3>
     day_category = if_else(day_of_week %in% c("Sat", "Sun"),
                            "Weekend", "Weekday"),
-    yr_mnth = floor_date(date, unit = "month"), # first day of each month
-    yr_qtr = factor(paste0(year, "/0", quarter(date)), ordered = TRUE), # year and quarter
-    night_avg = c(Sun = 4.6, Mon = 3.7, Tue = 3.6, Wed = 3.6, # average rating for each night
-                  Thu = 3.7, Fri = 4.3, Sat = 6.65)[as.character(day_of_week)], # (Saturday is SNICK night)
-    trend = 0.25 * (year - 1993) - 0.04 * (year - 1993)^2, # ratings rise, then fall
-    summer = 0.3 * sin(2 * pi * (month - 4) / 12), # summer bump when school is out
+    yr_mnth = floor_date(date, unit = "month"), # <4>
+    yr_qtr = factor(paste0(year, "/0", quarter(date)), ordered = TRUE), # <5>
+    night_avg = c(Sun = 4.6, Mon = 3.7, Tue = 3.6, Wed = 3.6, # <6>
+                  Thu = 3.7, Fri = 4.3, Sat = 6.65)[as.character(day_of_week)], # <7>
+    trend = 0.25 * (year - 1993) - 0.04 * (year - 1993)^2, # <8>
+    summer = 0.3 * sin(2 * pi * (month - 4) / 12), # <9>
     rating = round(
-      rnorm(n(), mean = night_avg + trend + summer, # add the three parts together
-            sd = 0.35), # plus random night to night noise
-      2 # two decimal places
+      rnorm(n(), mean = night_avg + trend + summer, # <10>
+            sd = 0.35), # <11>
+      2 # <12>
       )
     ) |>
-  select(-night_avg, -trend, -summer) # drop the helper columns
+  select(-night_avg, -trend, -summer) # <13>
 glimpse(nick_ratings)
 ```
+1. Same daily ratings every time the code runs
+2. Every day from 1993 to 1999
+3. Sun through Sat
+4. First day of each month
+5. Year and quarter
+6. Average rating for each night
+7. (Saturday is SNICK night)
+8. Ratings rise, then fall
+9. Summer bump when school is out
+10. Add the three parts together
+11. Plus random night to night noise
+12. Two decimal places
+13. Drop the helper columns
 
 We'll use these data in the *More info* section for more line graphs, but for now:
 
@@ -233,11 +248,13 @@ We'll use these data in the *More info* section for more line graphs, but for no
 #| eval: true
 #| echo: true
 avg_rating_day_cat_yr <- nick_ratings |>
-    group_by(year, day_category) |> # one group per year for weekdays and weekends
-    summarise(avg_rating = mean(rating)) |> # average rating in each group
+    group_by(year, day_category) |> # <1>
+    summarise(avg_rating = mean(rating)) |> # <2>
     ungroup()
 glimpse(avg_rating_day_cat_yr)
 ```
+1. One group per year for weekdays and weekends
+2. Average rating in each group
 
 ## Distribution
 
@@ -293,10 +310,11 @@ ggplot() +
             aes(x = date, y = rating, color = day_of_week),
             alpha = 1 / 3) +
   geom_line(data = tue_sat_monthly,
-            aes(x = yr_mnth + 14, y = avg_rating, color = day_of_week), # middle of each month
+            aes(x = yr_mnth + 14, y = avg_rating, color = day_of_week), # <1>
             linewidth = 1.5) +
   labs(x = "1996", y = "Rating", color = "Night")
 ```
+1. Middle of each month
 
 ### NAME IT {.unnumbered .fm-step}
 
@@ -415,8 +433,7 @@ Now when we create our line graph, we will have a categorical variable with seve
 #| code-fold: show
 #| eval: true
 #| echo: true
-# here we create the labels (with the subtitle updating with the data)
-labs_line_graph_grp <- labs(title = "Nickelodeon ratings",
+labs_line_graph_grp <- labs(title = "Nickelodeon ratings", # <1>
                         caption = "Simulated data",
                         subtitle = paste0("Between ",
                                     min(avg_rating_dow_qtr$yr_qtr),
@@ -426,6 +443,7 @@ labs_line_graph_grp <- labs(title = "Nickelodeon ratings",
                         x = "Year/Quarter",
                         color = "Day of Week")
 ```
+1. Here we create the labels (with the subtitle updating with the data)
 
 ```{r}
 #| label: ggp2_line_grp
@@ -433,14 +451,12 @@ labs_line_graph_grp <- labs(title = "Nickelodeon ratings",
 #| eval: true
 #| echo: true
 #| fig-asp: 0.75
-# Build layer with yr_qtr and day_of_week
-ggp2_line_grp <- ggplot(data = avg_rating_dow_qtr,
+ggp2_line_grp <- ggplot(data = avg_rating_dow_qtr, # <1>
                    mapping = aes(x = yr_qtr,
                                  y = avg_rating,
                                  group = day_of_week)) +
         geom_line(aes(color = day_of_week))
-# name each line at its end, in place of the legend
-ggp2_line_grp +
+ggp2_line_grp + # <2>
     ggrepel::geom_text_repel(
         data = filter(avg_rating_dow_qtr, yr_qtr == max(yr_qtr)),
         aes(label = day_of_week, color = day_of_week),
@@ -450,6 +466,8 @@ ggp2_line_grp +
     labs_line_graph_grp +
     theme(legend.position = "none")
 ```
+1. Build layer with yr_qtr and day_of_week
+2. Name each line at its end, in place of the legend
 
 The Saturday line sits on top of every quarter (that's SNICK), and every night rises and falls with the summer bump.
 
@@ -521,11 +539,11 @@ ggp2_line_mon_thu_fri <-
             color = day_of_week),
         alpha = 1 / 4,
         linewidth = 0.85)
-# layer 1
-ggp2_line_mon_thu_fri +
+ggp2_line_mon_thu_fri + # <1>
     labs_line_styles +
     theme(legend.position = "top")
 ```
+1. Layer 1
 
 
 ### `linetype`
@@ -548,11 +566,11 @@ ggp2_line_sat_sun <- ggp2_line_mon_thu_fri +
         alpha = 1 / 2,
         linewidth = 0.75,
         linetype = "longdash")
-# layers 1 & 2
-ggp2_line_sat_sun +
+ggp2_line_sat_sun + # <1>
     labs_line_styles +
     theme(legend.position = "top")
 ```
+1. Layers 1 & 2
 
 ### Color palettes
 
@@ -567,34 +585,34 @@ ggp2_line_sat_sun +
 #| eval: true
 #| echo: true
 #| fig-asp: 0.75
-# original factor levels
-lev_order <- levels(avg_rating_dow_mnth$day_of_week)
-# SNICK colors
-snick_pal <- c(Sun = "#FF5FA2", Mon = "#29B6F6", Tue = "#8CC63F",
+lev_order <- levels(avg_rating_dow_mnth$day_of_week) # <1>
+snick_pal <- c(Sun = "#FF5FA2", Mon = "#29B6F6", Tue = "#8CC63F", # <2>
                Wed = "#FFD200", Thu = "#B07CE8", Fri = "#F4F1FA",
                Sat = "#F57D0D")
-# layer 3
-ggp2_line_pal_d <- ggp2_line_sat_sun +
-    # add line
-    geom_line(data = filter(avg_rating_dow_mnth,
+ggp2_line_pal_d <- ggp2_line_sat_sun + # <3>
+    geom_line(data = filter(avg_rating_dow_mnth, # <4>
             day_of_week %in% c("Tue", "Wed")),
         aes(x = yr_mnth,
             y = avg_rating,
             group = day_of_week,
             color = day_of_week),
         linewidth = 1.25) +
-    # add palette
-    scale_color_manual(
+    scale_color_manual( # <5>
         breaks = lev_order,
-        # original factor levels
-        values = snick_pal)
-# three layers
-ggp2_line_pal_d +
-    # labels
-    labs_line_styles +
-    # legend position
-    theme(legend.position = "top")
+        values = snick_pal) # <6>
+ggp2_line_pal_d + # <7>
+    labs_line_styles + # <8>
+    theme(legend.position = "top") # <9>
 ```
+1. Original factor levels
+2. SNICK colors
+3. Layer 3
+4. Add line
+5. Add palette
+6. Original factor levels
+7. Three layers
+8. Labels
+9. Legend position
 
 
 Changing the look of the lines is a great way to highlight or emphasize some lines over others.
@@ -632,18 +650,18 @@ arrange(label_max_dow, desc(max_rating)) |>
 #| eval: true
 #| echo: true
 label_max_avg_dow <- avg_rating_dow_mnth |>
-    # group by sun-sat
-    group_by(day_of_week) |>
-    # get max avg
-    slice_max(order_by = avg_rating, n = 1) |>
-    # ungroup
-    ungroup() |>
+    group_by(day_of_week) |> # <1>
+    slice_max(order_by = avg_rating, n = 1) |> # <2>
+    ungroup() |> # <3>
     rename(max_avg_rating = avg_rating) |>
     mutate(lbl = paste0(day_of_week,
         ": max avg rating = ", round(max_avg_rating, 2)))
 arrange(label_max_avg_dow, desc(max_avg_rating)) |>
     slice(1:2)
 ```
+1. Group by sun-sat
+2. Get max avg
+3. Ungroup
 
 Now that we have label tables for each metric, we can filter them to the days we want to label.
 
@@ -654,14 +672,14 @@ Now that we have label tables for each metric, we can filter them to the days we
 #| code-fold: show
 #| eval: true
 #| echo: true
-# get wed
-label_max_wed_dow <- label_max_dow |>
+label_max_wed_dow <- label_max_dow |> # <1>
     filter(day_of_week == "Wed")
 label_max_wed_dow
 label_max_avg_wed_dow <- label_max_avg_dow |>
     filter(day_of_week == "Wed")
 label_max_avg_wed_dow
 ```
+1. Get wed
 
 
 Add `geom_point()` and `geom_label()` for Wednesday.
@@ -672,8 +690,7 @@ Add `geom_point()` and `geom_label()` for Wednesday.
 #| eval: true
 #| echo: true
 #| fig-asp: 0.75
-# point for max rating
-ggp2_line_wed_max_pnts <- geom_point(
+ggp2_line_wed_max_pnts <- geom_point( # <1>
     data = label_max_wed_dow,
     aes(x = yr_mnth,
         y = max_rating,
@@ -720,11 +737,12 @@ ggp2_line_pal_d +
     ggp2_line_wed_max_avg_pnts +
     ggp2_line_wed_max_lbl +
     ggp2_line_wed_max_avg_lbl +
-    # add labels
-    labs_line_styles +
-    # move legend to top
-    theme(legend.position = "top")
+    labs_line_styles + # <2>
+    theme(legend.position = "top") # <3>
 ```
+1. Point for max rating
+2. Add labels
+3. Move legend to top
 
 
 We'll use `filter()` to get the maximum values for `"Tue"` (in `label_max_tue_dow` and `label_max_avg_tue_dow`):
@@ -734,14 +752,14 @@ We'll use `filter()` to get the maximum values for `"Tue"` (in `label_max_tue_do
 #| code-fold: show
 #| eval: true
 #| echo: true
-# get tue
-label_max_tue_dow <- label_max_dow |>
+label_max_tue_dow <- label_max_dow |> # <1>
     filter(day_of_week == "Tue")
 label_max_tue_dow
 label_max_avg_tue_dow <- label_max_avg_dow |>
     filter(day_of_week == "Tue")
 label_max_avg_tue_dow
 ```
+1. Get tue
 
 
 Add `geom_point()` and `geom_label()` for Tuesday
@@ -752,8 +770,7 @@ Add `geom_point()` and `geom_label()` for Tuesday
 #| eval: true
 #| echo: true
 #| fig-asp: 0.75
-# point for max rating
-ggp2_line_tue_max_pnts <-
+ggp2_line_tue_max_pnts <- # <1>
     geom_point(data = label_max_tue_dow,
         aes(x = yr_mnth,
             y = max_rating,
@@ -797,21 +814,22 @@ ggp2_line_tue_max_avg_lbl <-
 
 
 ggp2_line_pal_d +
-    # wednesday layers
-    ggp2_line_wed_max_pnts +
+    ggp2_line_wed_max_pnts + # <2>
     ggp2_line_wed_max_avg_pnts +
     ggp2_line_wed_max_lbl +
     ggp2_line_wed_max_avg_lbl +
-    # tuesday layers
-    ggp2_line_tue_max_pnts +
+    ggp2_line_tue_max_pnts + # <3>
     ggp2_line_tue_max_avg_pnts +
     ggp2_line_tue_max_lbl +
     ggp2_line_tue_max_avg_lbl +
-    # add labels
-    labs_line_styles +
-    # move legend to top
-    theme(legend.position = "top")
+    labs_line_styles + # <4>
+    theme(legend.position = "top") # <5>
 ```
+1. Point for max rating
+2. Wednesday layers
+3. Tuesday layers
+4. Add labels
+5. Move legend to top
 
 Notice the highest daily ratings sit well above the highest monthly averages. A single night can get lucky, but an average of four or five nights rarely does (just like we saw in the **Distribution** section).
 
@@ -842,8 +860,7 @@ glimpse(daily_ratings_9899)
 #| eval: true
 #| echo: true
 #| fig-asp: 0.8
-# labels
-labs_line_graph_facet_wrap <- labs(
+labs_line_graph_facet_wrap <- labs( # <1>
     title = "Nickelodeon ratings",
     caption = "Simulated data",
     subtitle = paste0(
@@ -856,8 +873,7 @@ labs_line_graph_facet_wrap <- labs(
     x = "Date",
     color = "Day of Week"
 )
-# layer
-ggp2_line_facet_wrap <- ggplot(data = daily_ratings_9899,
+ggp2_line_facet_wrap <- ggplot(data = daily_ratings_9899, # <2>
     mapping = aes(x = date,
         y = rating,
         group = day_of_week)) +
@@ -870,8 +886,11 @@ ggp2_line_facet_wrap <- ggplot(data = daily_ratings_9899,
 
 ggp2_line_facet_wrap +
     labs_line_graph_facet_wrap +
-    theme(legend.position = "none") # the small graph names already say which night
+    theme(legend.position = "none") # <3>
 ```
+1. Labels
+2. Layer
+3. The small graph names already say which night
 
 
   - It's always a good idea to check the `x` and `y` axis text when using facets. I've adjusted the `x` and `y` axes above using `scale_y_continuous()` and `scale_x_date()` before adding `facet_wrap()`
@@ -882,8 +901,7 @@ ggp2_line_facet_wrap +
 #| eval: true
 #| echo: true
 #| fig-asp: 1
-# labels
-labs_line_graph_facet_grid <- labs(
+labs_line_graph_facet_grid <- labs( # <1>
     title = "Nickelodeon ratings",
     caption = "Simulated data",
     subtitle = paste0(
@@ -896,8 +914,7 @@ labs_line_graph_facet_grid <- labs(
     x = "Date",
     color = "Day of Week"
 )
-# layer
-ggp2_line_facet_grid <- ggplot(data = daily_ratings_9899,
+ggp2_line_facet_grid <- ggplot(data = daily_ratings_9899, # <2>
     mapping = aes(x = date,
         y = rating,
         group = day_of_week)) +
@@ -910,8 +927,11 @@ ggp2_line_facet_grid <- ggplot(data = daily_ratings_9899,
 
 ggp2_line_facet_grid +
     labs_line_graph_facet_grid +
-    theme(legend.position = "none") # the facet labels already say which night
+    theme(legend.position = "none") # <3>
 ```
+1. Labels
+2. Layer
+3. The facet labels already say which night
 
 Seven of the 14 panels are empty, because each night of the week belongs to only one `day_category` (`Weekday` or `Weekend`).
 

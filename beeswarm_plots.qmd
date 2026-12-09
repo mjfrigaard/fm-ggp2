@@ -111,11 +111,12 @@ Install packages.
 #| warning: false
 #| message: false
 #| results: hide
-# pak::pak("eclarke/ggbeeswarm")
-library(ggbeeswarm)
+library(ggbeeswarm) # <1>
 library(ggplot2)
-library(dplyr) # for tibble() and data manipulation
+library(dplyr) # <2>
 ```
+1. Install from GitHub with `pak::pak("eclarke/ggbeeswarm")`
+2. For `tibble()` and data manipulation
 
 
 
@@ -130,26 +131,37 @@ We'll simulate the scores from 80 games by each of these three players. `rgamma(
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(2010) # same 240 games every time the code runs
-ctwc_players <- c("Harry Hong", "Joseph Saelee", "Jonas Neubauer") # lowest to highest average
+set.seed(2010) # <1>
+ctwc_players <- c("Harry Hong", "Joseph Saelee", "Jonas Neubauer") # <2>
 tetris_games <- tibble(
-  game_id = 1:240, # 240 different games of Tetris, one row each
-  player = rep(ctwc_players, each = 80) # 80 games for each player
+  game_id = 1:240, # <3>
+  player = rep(ctwc_players, each = 80) # <4>
   ) |>
   mutate(
     player = factor(player, levels = ctwc_players),
-    avg_score = c(`Harry Hong` = 550000, `Joseph Saelee` = 650000, # average score
-                  `Jonas Neubauer` = 750000)[as.character(player)], # (looked up for each player)
+    avg_score = c(`Harry Hong` = 550000, `Joseph Saelee` = 650000, # <5>
+                  `Jonas Neubauer` = 750000)[as.character(player)], # <6>
     score = round(
       rgamma(n(),
-        shape = 5, # small shape spreads the scores out
-        scale = avg_score / 5), # average = shape x scale
-      -1), # round to the nearest 10 points
-    score = pmin(score, 999999) # the score display stops at the max out
+        shape = 5, # <7>
+        scale = avg_score / 5), # <8>
+      -1), # <9>
+    score = pmin(score, 999999) # <10>
     ) |>
-  select(-avg_score) # drop the helper column
+  select(-avg_score) # <11>
 glimpse(tetris_games)
 ```
+1. Same 240 games every time the code runs
+2. Lowest to highest average
+3. 240 different games of Tetris, one row each
+4. 80 games for each player
+5. Average score
+6. (looked up for each player)
+7. Small shape spreads the scores out
+8. Average = shape x scale
+9. Round to the nearest 10 points
+10. The score display stops at the max out
+11. Drop the helper column
 
 ## Distribution
 
@@ -352,9 +364,9 @@ ggp2_compact_swarm <- ggplot(data = tetris_games,
         show.legend = FALSE) +
     scale_y_continuous(labels = scales::label_comma())
 ggp2_compact_swarm +
-    # add labels
-    labs_beeswarm
+    labs_beeswarm # <1>
 ```
+1. Add labels
 
 ### `side`
 
@@ -376,7 +388,7 @@ ggp2_rside_swarm <- ggplot(data = tetris_games,
                   y = score)) +
     ggbeeswarm::geom_beeswarm(
       aes(fill = player),
-        side = 1, # right side only
+        side = 1, # <1>
         shape = 21,
         color = "#ffffff",
         alpha = 2/3,
@@ -384,9 +396,10 @@ ggp2_rside_swarm <- ggplot(data = tetris_games,
         show.legend = FALSE) +
     scale_y_continuous(labels = scales::label_comma())
 ggp2_rside_swarm +
-    # add labels
-    labs_beeswarm
+    labs_beeswarm # <2>
 ```
+1. Right side only
+2. Add labels
 
 ### `cex`
 
@@ -416,9 +429,9 @@ ggp2_beeswarm_cex <- ggplot(data = tetris_games,
         show.legend = FALSE) +
     scale_y_continuous(labels = scales::label_comma())
 ggp2_beeswarm_cex +
-    # add labels
-    labs_beeswarm
+    labs_beeswarm # <1>
 ```
+1. Add labels
 
 ### `geom_jitter()`
 
@@ -449,7 +462,7 @@ ggp2_jitter_swarm <- ggplot(data = tetris_games,
         show.legend = FALSE) +
     scale_y_continuous(labels = scales::label_comma())
 ggp2_jitter_swarm +
-    # add labels
-    labs_beeswarm +
+    labs_beeswarm + # <1>
     labs(caption = "Simulated data; points jittered to the side at random")
 ```
+1. Add labels

@@ -125,12 +125,14 @@ Install packages.
 #| warning: false
 #| message: false
 #| results: hide
-# pak::pak("davidsjoberg/ggbump")
-library(ggbump)
+library(ggbump) # <1>
 library(ggplot2)
-library(dplyr) # for data manipulation
-library(tidyr) # for expand_grid()
+library(dplyr) # <2>
+library(tidyr) # <3>
 ```
+1. Install from GitHub with `pak::pak("davidsjoberg/ggbump")`
+2. For data manipulation
+3. For `expand_grid()`
 
 
 
@@ -155,28 +157,42 @@ We'll simulate `module` sales (the number of units sold across a panel of retail
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(2000) # same 12 weeks of sales every time the code runs
+set.seed(2000) # <1>
 springboard_sales <- expand_grid(
-  week = 1:12, # 12 weeks of sales
-  module = c("Modem", "Backup", "Games", # six Springboard modules
-             "MP3 Player", "GPS", "Camera") # (every module appears in every week)
+  week = 1:12, # <2>
+  module = c("Modem", "Backup", "Games", # <3>
+             "MP3 Player", "GPS", "Camera") # <4>
   ) |>
   mutate(
-    module = factor(module, levels = unique(module)), # keep modules in the order above
-    week_of = as.Date("2000-06-19") + 7 * (week - 1), # first day of each week
-    avg_sales = case_when( # average weekly sales for each module
-      module == "Modem" ~ 420 - 8 * (week - 1), # starts on top, then slowly falls
-      module == "Backup" ~ 300 + 15 * (week - 1), # climbs each week
-      module == "Games" ~ 330, # holds steady
-      module == "MP3 Player" ~ 360 - 5 * (week - 1), # slowly falls
-      module == "GPS" ~ 200 + 20 * (week - 1), # starts last, climbs fastest
-      module == "Camera" ~ 280 - 10 * (week - 1) # falls each week
+    module = factor(module, levels = unique(module)), # <5>
+    week_of = as.Date("2000-06-19") + 7 * (week - 1), # <6>
+    avg_sales = case_when( # <7>
+      module == "Modem" ~ 420 - 8 * (week - 1), # <8>
+      module == "Backup" ~ 300 + 15 * (week - 1), # <9>
+      module == "Games" ~ 330, # <10>
+      module == "MP3 Player" ~ 360 - 5 * (week - 1), # <11>
+      module == "GPS" ~ 200 + 20 * (week - 1), # <12>
+      module == "Camera" ~ 280 - 10 * (week - 1) # <13>
       ),
-    sales = rpois(n(), lambda = avg_sales) # weekly sales counts around each average
+    sales = rpois(n(), lambda = avg_sales) # <14>
     ) 
      
 glimpse(springboard_sales)
 ```
+1. Same 12 weeks of sales every time the code runs
+2. 12 weeks of sales
+3. Six Springboard modules
+4. (every module appears in every week)
+5. Keep modules in the order above
+6. First day of each week
+7. Average weekly sales for each module
+8. Starts on top, then slowly falls
+9. Climbs each week
+10. Holds steady
+11. Slowly falls
+12. Starts last, climbs fastest
+13. Falls each week
+14. Weekly sales counts around each average
 
 Finally, we rank the modules within each week (`rank`), with `1` for the most units sold. 
 
@@ -186,13 +202,15 @@ Finally, we rank the modules within each week (`rank`), with `1` for the most un
 #| eval: true
 #| echo: true
 springboard_sales <- springboard_sales |>
-  group_by(week) |> # rank the modules within each week
+  group_by(week) |> # <1>
   mutate(
-    rank = rank(-sales, ties.method = "random") # 1 = best seller (ties broken at random)
+    rank = rank(-sales, ties.method = "random") # <2>
     ) |>
   ungroup()
 glimpse(springboard_sales)
 ```
+1. Rank the modules within each week
+2. 1 = best seller (ties broken at random)
 
 ```{r}
 #| label: co_box_ties

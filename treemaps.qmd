@@ -145,12 +145,14 @@ Install packages.
 #| warning: false
 #| message: false
 #| results: hide
-# pak::pak("wilkox/treemapify")
-library(treemapify)
+library(treemapify) # <1>
 library(ggplot2)
-library(dplyr) # for tibble() and data manipulation
-library(tidyr) # for expand_grid()
+library(dplyr) # <2>
+library(tidyr) # <3>
 ```
+1. Install from GitHub with `pak::pak("wilkox/treemapify")`
+2. For `tibble()` and data manipulation
+3. For `expand_grid()`
 
 
 
@@ -165,24 +167,32 @@ We'll simulate one year of downloads for six of these games. Each title gets a `
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(2003) # same downloads every time the code runs
+set.seed(2003) # <1>
 j2me_downloads <- tibble(
-  genre = c("Puzzle", "Puzzle", "Poker", "Poker", # three genres, two games each
+  genre = c("Puzzle", "Puzzle", "Poker", "Poker", # <2>
             "Arcade", "Arcade"),
-  title = c("Tetris", "Bejeweled", "Downtown Texas Hold'em", # six games from Verizon's top ten
+  title = c("Tetris", "Bejeweled", "Downtown Texas Hold'em", # <3>
             "Phil Hellmuth's Texas Hold'em", "PAC-MAN", "Ms. PAC-MAN"),
-  yearly_rate = c(2400, 1100, 2000, 600, 1500, 1300), # ranks 1, 6, 2, 10, 4, 5 on the list
-  deck_share = 0.90 # share sold through the carrier's menu
+  yearly_rate = c(2400, 1100, 2000, 600, 1500, 1300), # <4>
+  deck_share = 0.90 # <5>
   ) |>
-  tidyr::expand_grid(channel = c("Carrier deck", "Direct")) |> # each game in both channels
+  tidyr::expand_grid(channel = c("Carrier deck", "Direct")) |> # <6>
   mutate(
     lambda = yearly_rate *
-      if_else(channel == "Carrier deck", deck_share, 1 - deck_share), # average downloads in each channel
-    downloads = rpois(n(), lambda = lambda) # download counts around each average
+      if_else(channel == "Carrier deck", deck_share, 1 - deck_share), # <7>
+    downloads = rpois(n(), lambda = lambda) # <8>
     ) |>
   select(genre, title, channel, lambda, downloads)
 glimpse(j2me_downloads)
 ```
+1. Same downloads every time the code runs
+2. Three genres, two games each
+3. Six games from Verizon's top ten
+4. Ranks 1, 6, 2, 10, 4, 5 on the list
+5. Share sold through the carrier's menu
+6. Each game in both channels
+7. Average downloads in each channel
+8. Download counts around each average
 
 ## Distribution
 
@@ -271,19 +281,23 @@ Suppose a carrier moved Phil Hellmuth's Texas Hold'em to the top of its games me
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(2003) # same seed as above
+set.seed(2003) # <1>
 phil_deck <- j2me_downloads$title == "Phil Hellmuth's Texas Hold'em" &
-  j2me_downloads$channel == "Carrier deck" # the one tile we change
+  j2me_downloads$channel == "Carrier deck" # <2>
 j2me_featured <- j2me_downloads |>
   mutate(
-    lambda = if_else(phil_deck, 5400, lambda), # ten times the old rate
-    downloads = if_else(phil_deck, rpois(n(), lambda), downloads) # new count for that tile only
+    lambda = if_else(phil_deck, 5400, lambda), # <3>
+    downloads = if_else(phil_deck, rpois(n(), lambda), downloads) # <4>
     )
 j2me_featured |>
   group_by(genre) |>
   summarise(downloads = sum(downloads)) |>
   mutate(share = round(downloads / sum(downloads), 3))
 ```
+1. Same seed as above
+2. The one tile we change
+3. Ten times the old rate
+4. New count for that tile only
 
 Below we redraw the same treemap with the new downloads.
 

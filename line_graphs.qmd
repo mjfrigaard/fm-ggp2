@@ -94,8 +94,9 @@ Install packages.
 #| message: false
 #| results: hide
 library(ggplot2)
-library(dplyr) # for tibble() and data manipulation
+library(dplyr) # <1>
 ```
+1. For `tibble()` and data manipulation
 
 
 
@@ -110,18 +111,24 @@ We'll simulate 26 weeks of box office gross (in millions of dollars) along a tre
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1989) # same 26 weeks every time the code runs
+set.seed(1989) # <1>
 batman_box <- tibble(
-  week = 1:26, # 26 weeks in theaters, one row each
-  week_of = as.Date("1989-06-23") + 7 * (week - 1), # first day of each week (opening was June 23)
+  week = 1:26, # <2>
+  week_of = as.Date("1989-06-23") + 7 * (week - 1), # <3>
   gross = round(
-    55 * exp(-0.25 * (week - 1)) * # trend starts at $55 million, falling about 22% each week
-      exp(rnorm(26, mean = 0, sd = 0.12)), # random week to week noise
-    2 # two decimal places
+    55 * exp(-0.25 * (week - 1)) * # <4>
+      exp(rnorm(26, mean = 0, sd = 0.12)), # <5>
+    2 # <6>
     )
   )
 glimpse(batman_box)
 ```
+1. Same 26 weeks every time the code runs
+2. 26 weeks in theaters, one row each
+3. First day of each week (opening was June 23)
+4. Trend starts at $55 million, falling about 22% each week
+5. Random week to week noise
+6. Two decimal places
 
 ## Distribution
 

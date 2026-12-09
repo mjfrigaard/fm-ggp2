@@ -118,9 +118,11 @@ Install packages.
 #| message: false
 #| results: hide
 library(ggplot2)
-library(dplyr) # for tibble() and data manipulation
-library(tidyr) # for uncount()
+library(dplyr) # <1>
+library(tidyr) # <2>
 ```
+1. For `tibble()` and data manipulation
+2. For `uncount()`
 
 
 
@@ -149,26 +151,37 @@ Each species gets a head count on each island (`n`), taken from InGen's last cou
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1993) # same dinosaur weights every time the code runs
+set.seed(1993) # <1>
 jp_dinos <- tibble(
-  island = rep(c("Isla Nublar", "Isla Sorna"), each = 5), # the park and Site B
-  species = rep(c("Brachiosaurus", "Triceratops", "Tyrannosaurus", # five species on each island
+  island = rep(c("Isla Nublar", "Isla Sorna"), each = 5), # <2>
+  species = rep(c("Brachiosaurus", "Triceratops", "Tyrannosaurus", # <3>
                   "Gallimimus", "Velociraptor"), times = 2),
-  n = c(6, 3, 1, 24, 3, # InGen's last 1993 head counts on Isla Nublar
-        10, 10, 6, 20, 18), # InGen's last 1993 head counts on Isla Sorna
-  mean_tons = rep(c(40, 9, 8, 0.45, 0.07), times = 2), # average weight (tons), same on both islands
-  sd_tons = rep(c(5, 1.2, 1, 0.08, 0.01), times = 2) # spread of each species' weights
+  n = c(6, 3, 1, 24, 3, # <4>
+        10, 10, 6, 20, 18), # <5>
+  mean_tons = rep(c(40, 9, 8, 0.45, 0.07), times = 2), # <6>
+  sd_tons = rep(c(5, 1.2, 1, 0.08, 0.01), times = 2) # <7>
   ) |>
-  tidyr::uncount(n) |> # one row per animal
+  tidyr::uncount(n) |> # <8>
   mutate(
-    weight_tons = round(rnorm(n(), mean = mean_tons, sd = sd_tons), 2) # each animal's weight
+    weight_tons = round(rnorm(n(), mean = mean_tons, sd = sd_tons), 2) # <9>
     ) |>
   select(island, species, weight_tons)
 jp_paddocks <- jp_dinos |>
-  group_by(island, species) |> # one group per paddock on each island
-  summarise(total_tons = sum(weight_tons), .groups = "drop") # total weight in each paddock
+  group_by(island, species) |> # <10>
+  summarise(total_tons = sum(weight_tons), .groups = "drop") # <11>
 glimpse(jp_paddocks)
 ```
+1. Same dinosaur weights every time the code runs
+2. The park and Site B
+3. Five species on each island
+4. InGen's last 1993 head counts on Isla Nublar
+5. InGen's last 1993 head counts on Isla Sorna
+6. Average weight (tons), same on both islands
+7. Spread of each species' weights
+8. One row per animal
+9. Each animal's weight
+10. One group per paddock on each island
+11. Total weight in each paddock
 
 ## Distribution
 
@@ -239,17 +252,19 @@ Suppose we use that count instead. Each Gallimimus still weighs under half a ton
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1993) # same seed as above
+set.seed(1993) # <1>
 jp_herd <- jp_dinos |>
   bind_rows(tibble(
     island = "Isla Nublar",
     species = "Gallimimus",
-    weight_tons = round(rnorm(12, mean = 0.45, sd = 0.08), 2))) # 12 more Gallimimus (36 in all)
+    weight_tons = round(rnorm(12, mean = 0.45, sd = 0.08), 2))) # <2>
 jp_paddocks_herd <- jp_herd |>
   group_by(island, species) |>
   summarise(dinosaurs = n(), total_tons = sum(weight_tons), .groups = "drop")
 jp_paddocks_herd
 ```
+1. Same seed as above
+2. 12 more Gallimimus (36 in all)
 
 Below we redraw the grouped bar graph with the new totals. We keep only the Gallimimus and Tyrannosaurus paddocks, so the small bars are easy to compare.
 

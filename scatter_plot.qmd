@@ -94,8 +94,9 @@ Install packages.
 #| message: false
 #| results: hide
 library(ggplot2)
-library(dplyr) # for tibble() and data manipulation
+library(dplyr) # <1>
 ```
+1. For `tibble()` and data manipulation
 
 
 ### DATA {.unnumbered .fm-label}
@@ -107,18 +108,24 @@ When *Doom* came out in December 1993, the first question every PC owner asked w
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1993) # same 200 PCs every time the code runs
+set.seed(1993) # <1>
 doom_pcs <- tibble(
-  pc_id = 1:200, # 200 different PCs, one row each
-  cpu_mhz = round(runif(200, min = 25, max = 100)), # processor speeds spread evenly from 25 to 100 MHz
+  pc_id = 1:200, # <2>
+  cpu_mhz = round(runif(200, min = 25, max = 100)), # <3>
   fps = round(
-    pmin(35, 0.45 * cpu_mhz + # faster processors, more frames (Doom caps out at 35)
-           rnorm(200, mean = 0, sd = 3)), # random PC to PC noise
-    1 # one decimal place
+    pmin(35, 0.45 * cpu_mhz + # <4>
+           rnorm(200, mean = 0, sd = 3)), # <5>
+    1 # <6>
     )
   )
 glimpse(doom_pcs)
 ```
+1. Same 200 PCs every time the code runs
+2. 200 different PCs, one row each
+3. Processor speeds spread evenly from 25 to 100 MHz
+4. Faster processors, more frames (Doom caps out at 35)
+5. Random PC to PC noise
+6. One decimal place
 
 ## Distribution
 

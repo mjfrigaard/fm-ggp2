@@ -111,11 +111,12 @@ Install packages.
 #| warning: false
 #| message: false
 #| results: hide
-# pak::pak("haleyjeppson/ggmosaic")
-library(ggmosaic)
+library(ggmosaic) # <1>
 library(ggplot2)
-library(dplyr) # for tibble() and data manipulation
+library(dplyr) # <2>
 ```
+1. Install from GitHub with `pak::pak("haleyjeppson/ggmosaic")`
+2. For `tibble()` and data manipulation
 
 
 
@@ -130,31 +131,40 @@ We'll simulate 500 moviegoers in three linked steps. First, `sample()` decides e
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1997) # same 500 fans every time the code runs
+set.seed(1997) # <1>
 titanic_fans <- tibble(
-  fan_id = 1:500, # 500 different fans, one row each
+  fan_id = 1:500, # <2>
   age_group = sample(
-    c("Teen", "Adult"), 500, # each fan is a teen or an adult
-    replace = TRUE, # groups repeat across fans
-    prob = c(0.4, 0.6) # a few more adults than teens
+    c("Teen", "Adult"), 500, # <3>
+    replace = TRUE, # <4>
+    prob = c(0.4, 0.6) # <5>
     )
   ) |>
   mutate(
     viewings = if_else(age_group == "Teen",
       sample(c("Once", "Twice", "3+ times"), n(), replace = TRUE,
-        prob = c(0.35, 0.35, 0.30)), # teens go back to the theater more often
+        prob = c(0.35, 0.35, 0.30)), # <6>
       sample(c("Once", "Twice", "3+ times"), n(), replace = TRUE,
-        prob = c(0.70, 0.22, 0.08)) # most adults see it once
+        prob = c(0.70, 0.22, 0.08)) # <7>
       ),
     soundtrack = if_else(
-      runif(n()) < c(Once = 0.25, Twice = 0.50, `3+ times` = 0.80)[viewings], # more viewings, more likely to buy
+      runif(n()) < c(Once = 0.25, Twice = 0.50, `3+ times` = 0.80)[viewings], # <8>
       "Yes", "No"),
     age_group = factor(age_group, levels = c("Teen", "Adult")),
-    viewings = factor(viewings, levels = c("Once", "Twice", "3+ times")), # fewest to most viewings
+    viewings = factor(viewings, levels = c("Once", "Twice", "3+ times")), # <9>
     soundtrack = factor(soundtrack, levels = c("No", "Yes"))
     )
 glimpse(titanic_fans)
 ```
+1. Same 500 fans every time the code runs
+2. 500 different fans, one row each
+3. Each fan is a teen or an adult
+4. Groups repeat across fans
+5. A few more adults than teens
+6. Teens go back to the theater more often
+7. Most adults see it once
+8. More viewings, more likely to buy
+9. Fewest to most viewings
 
 ## Distribution
 
@@ -242,19 +252,19 @@ Suppose a theater surveyed 500 matinee fans, and only 5 percent were teens. Each
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1997) # same seed as above
+set.seed(1997) # <1>
 matinee_fans <- tibble(
   fan_id = 1:500,
   age_group = sample(
     c("Teen", "Adult"), 500,
     replace = TRUE,
-    prob = c(0.05, 0.95) # teens are in school
+    prob = c(0.05, 0.95) # <2>
     )
   ) |>
   mutate(
     viewings = if_else(age_group == "Teen",
       sample(c("Once", "Twice", "3+ times"), n(), replace = TRUE,
-        prob = c(0.35, 0.35, 0.30)), # same chances as above
+        prob = c(0.35, 0.35, 0.30)), # <3>
       sample(c("Once", "Twice", "3+ times"), n(), replace = TRUE,
         prob = c(0.70, 0.22, 0.08))
       ),
@@ -267,6 +277,9 @@ matinee_fans |>
   mutate(share = round(n / sum(n), 2)) |>
   ungroup()
 ```
+1. Same seed as above
+2. Teens are in school
+3. Same chances as above
 
 We'll redraw the same mosaic with the matinee fans.
 
@@ -468,8 +481,7 @@ Once again we can see the counts for each category in the cross-tabulation:
 #| out-height: '100%'
 #| out-width: '100%'
 #| layout-nrow: 1
-# build 2-variable mosaic plot
-labs_mosaic_2var <- labs(
+labs_mosaic_2var <- labs( # <1>
   title = "Titanic",
   caption = "Simulated data",
   subtitle = "2-Variable plot",
@@ -487,6 +499,7 @@ ggp2_mosaic_2var <- ggplot(data = titanic_fans) +
 ggp2_mosaic_2var +
     labs_mosaic_2var
 ```
+1. Build 2-variable mosaic plot
 
 
 For conditional variables, we map the `product()` variable as `viewings` and the `fill` variable as `viewings`, but include a `conds` variable (as `product(soundtrack)`).
@@ -500,17 +513,16 @@ For conditional variables, we map the `product()` variable as `viewings` and the
 #| out-height: '100%'
 #| out-width: '100%'
 #| layout-nrow: 1
-# build conditional mosaic plot
-labs_mosaic_cond <- labs(
+labs_mosaic_cond <- labs( # <1>
   title = "Titanic",
   caption = "Simulated data",
   subtitle = "Conditional plot",
   fill = "viewings")
 ggp2_mosaic_cond <- ggplot(data = titanic_fans) +
   geom_mosaic(aes(
-    x = product(viewings), # product variable
+    x = product(viewings), # <2>
     fill = viewings,
-    conds = product(soundtrack))) + # conditional variable
+    conds = product(soundtrack))) + # <3>
   scale_x_productlist("Bought the soundtrack?") +
   scale_y_productlist("Times seen in theaters") +
   theme(legend.position = "bottom",
@@ -519,6 +531,9 @@ ggp2_mosaic_cond <- ggplot(data = titanic_fans) +
 ggp2_mosaic_cond +
     labs_mosaic_cond
 ```
+1. Build conditional mosaic plot
+2. Product variable
+3. Conditional variable
 
 ### Facets
 

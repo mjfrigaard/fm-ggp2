@@ -138,8 +138,9 @@ Install packages.
 install.packages("faux")
 library(faux)
 library(ggplot2)
-library(dplyr) # for data manipulation
+library(dplyr) # <1>
 ```
+1. For data manipulation
 
 
 
@@ -152,28 +153,39 @@ library(dplyr) # for data manipulation
 #| code-fold: show
 #| eval: true
 #| echo: true
-make_group <- function(group, n, mu, sd, r) { # simulates one age group
+make_group <- function(group, n, mu, sd, r) { # <1>
   faux::rnorm_multi(n = n,
-    mu = c(bop_ms = mu[1], twist_ms = mu[2]), # average reaction times (milliseconds)
-    sd = sd, # spread of each reaction time
-    r = r # correlation between bop and twist times
+    mu = c(bop_ms = mu[1], twist_ms = mu[2]), # <2>
+    sd = sd, # <3>
+    r = r # <4>
     ) |>
     mutate(age_group = group)
 }
-set.seed(1996) # same 450 players every time the code runs
+set.seed(1996) # <5>
 bopit_players <- bind_rows(
-  make_group("Teens", 150, mu = c(350, 400), sd = c(30, 35), r = 0.6), # fastest group
-  make_group("Kids", 150, mu = c(480, 560), sd = c(40, 45), r = 0.7), # in the middle
-  make_group("Parents", 150, mu = c(630, 720), sd = c(50, 60), r = 0.5) # slowest group
+  make_group("Teens", 150, mu = c(350, 400), sd = c(30, 35), r = 0.6), # <6>
+  make_group("Kids", 150, mu = c(480, 560), sd = c(40, 45), r = 0.7), # <7>
+  make_group("Parents", 150, mu = c(630, 720), sd = c(50, 60), r = 0.5) # <8>
   ) |>
   mutate(
-    player_id = row_number(), # one row per player
-    age_group = factor(age_group, levels = c("Teens", "Kids", "Parents")), # fastest to slowest
-    across(c(bop_ms, twist_ms), round) # whole milliseconds
+    player_id = row_number(), # <9>
+    age_group = factor(age_group, levels = c("Teens", "Kids", "Parents")), # <10>
+    across(c(bop_ms, twist_ms), round) # <11>
     ) |>
   select(player_id, age_group, bop_ms, twist_ms)
 glimpse(bopit_players)
 ```
+1. Simulates one age group
+2. Average reaction times (milliseconds)
+3. Spread of each reaction time
+4. Correlation between bop and twist times
+5. Same 450 players every time the code runs
+6. Fastest group
+7. In the middle
+8. Slowest group
+9. One row per player
+10. Fastest to slowest
+11. Whole milliseconds
 
 ## Distribution
 
@@ -265,8 +277,7 @@ Points where the part in square brackets takes the same value share the same den
 #| message: false
 #| out-height: '100%'
 #| out-width: '100%'
-# labels
-labs_dnsty_2d <- labs(
+labs_dnsty_2d <- labs( # <1>
   title = "Bop It reaction times",
   subtitle = "Milliseconds to respond to each command",
   caption = "Simulated data",
@@ -274,11 +285,9 @@ labs_dnsty_2d <- labs(
   y = "'Twist it!' (ms)"
 )
 
-# x limits
-x_min <- min(bopit_players$bop_ms) - 50
+x_min <- min(bopit_players$bop_ms) - 50 # <2>
 x_max <- max(bopit_players$bop_ms) + 50
-# y limits
-y_min <- min(bopit_players$twist_ms) - 50
+y_min <- min(bopit_players$twist_ms) - 50 # <3>
 y_max <- max(bopit_players$twist_ms) + 50
 
 ggp2_dnsty_2d <- ggplot(
@@ -288,16 +297,19 @@ ggp2_dnsty_2d <- ggplot(
     y = twist_ms
   )
 ) +
-  # use our stored values
-  expand_limits(
+  expand_limits( # <4>
     x = c(x_min, x_max),
     y = c(y_min, y_max)
   ) +
   geom_density_2d()
-# plot
-ggp2_dnsty_2d +
+ggp2_dnsty_2d + # <5>
   labs_dnsty_2d
 ```
+1. Labels
+2. X limits
+3. Y limits
+4. Use our stored values
+5. Plot
 
 
 ### GRAPH {.unnumbered .fm-label}
@@ -374,8 +386,7 @@ labs_sdens_2d <- labs(
   y = "'Twist it!' (ms)",
   color = "Age group"
 )
-# base
-base_sdens_2d <- ggplot(
+base_sdens_2d <- ggplot( # <1>
   data = bopit_players,
   mapping = aes(
     x = bop_ms,
@@ -389,6 +400,7 @@ base_sdens_2d <- ggplot(
 base_sdens_2d +
   labs_sdens_2d
 ```
+1. Base
 
 ### Stat
 
@@ -468,17 +480,17 @@ The bright areas in the contour lines are the areas with higher value density, b
 #| code-fold: show
 #| eval: true
 #| echo: true
-# geom_point()
-pnts_sdens_2d <- fill_sdens_2d +
+pnts_sdens_2d <- fill_sdens_2d + # <1>
   geom_point(aes(color = age_group),
     size = 2,
     alpha = 2 / 3
   ) +
   scale_color_manual(values = c("#1E90FF", "#3CB043", "#FF5FA2"))
-# final
-pnts_sdens_2d +
+pnts_sdens_2d + # <2>
   labs_sdens_2d
 ```
+1. `geom_point()`
+2. Final
 
 We set the point colors with `scale_color_manual()` so they stand out from the yellow and purple fill.
 
@@ -652,8 +664,7 @@ ggp2_dnsty_2d <- ggplot(
     y = twist_ms
   )
 ) +
-  # use our stored values
-  expand_limits(
+  expand_limits( # <1>
     x = c(x_min, x_max),
     y = c(y_min, y_max)
   ) +
@@ -669,6 +680,7 @@ ggp2_dnsty_2d_fill +
     legend.title = element_text(size = 9, face = "bold")
   )
 ```
+1. Use our stored values
 
 ### Lines
 

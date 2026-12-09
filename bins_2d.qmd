@@ -106,8 +106,9 @@ Install packages.
 install.packages("colorspace")
 library(colorspace)
 library(ggplot2)
-library(dplyr) # for tibble() and data manipulation
+library(dplyr) # <1>
 ```
+1. For `tibble()` and data manipulation
 
 
 
@@ -126,30 +127,42 @@ In the late 90s, anyone could build a home page on GeoCities, and most people lo
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1997) # same 5,000 pages every time the code runs
+set.seed(1997) # <1>
 geocities_pages <- tibble(
-  page_id = 1:5000, # 5,000 different GeoCities home pages
+  page_id = 1:5000, # <2>
   modem = sample(
-    c("28.8k", "56k"), # modem used to load each page
-    size = 5000, # one modem for each page
-    replace = TRUE # modems repeat (with equal probability)
+    c("28.8k", "56k"), # <3>
+    size = 5000, # <4>
+    replace = TRUE # <5>
     ),
   page_kb = round(
-    rlnorm(5000, meanlog = log(60), sdlog = 0.45), # page sizes (most near 60 KB, a few much larger)
-    1 # one decimal place
+    rlnorm(5000, meanlog = log(60), sdlog = 0.45), # <6>
+    1 # <7>
     )
   ) |>
   mutate(
-    kbps = if_else(modem == "28.8k", 24, 44), # real world modem speeds (kilobits per second)
+    kbps = if_else(modem == "28.8k", 24, 44), # <8>
     load_sec = round(
-      2 + page_kb * 8 / kbps + # 2 second wait plus kilobits divided by speed
-        rnorm(n(), mean = 0, sd = 1.5), # random network noise
-      1 # one decimal place
+      2 + page_kb * 8 / kbps + # <9>
+        rnorm(n(), mean = 0, sd = 1.5), # <10>
+      1 # <11>
       )
     ) |>
-  select(-kbps) # drop the helper column
+  select(-kbps) # <12>
 glimpse(geocities_pages)
 ```
+1. Same 5,000 pages every time the code runs
+2. 5,000 different GeoCities home pages
+3. Modem used to load each page
+4. One modem for each page
+5. Modems repeat (with equal probability)
+6. Page sizes (most near 60 KB, a few much larger)
+7. One decimal place
+8. Real world modem speeds (kilobits per second)
+9. 2 second wait plus kilobits divided by speed
+10. Random network noise
+11. One decimal place
+12. Drop the helper column
 
 ## Distribution
 

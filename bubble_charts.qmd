@@ -17,7 +17,7 @@ source("_common.R")
 showtext::showtext_auto()
 # set theme
 ggplot2::theme_set(ggrewindr::theme_shows("seinfeld",
-    base_size = 14))
+    base_size = 14, mode = "dark"))
 ```
 
 ```{r}
@@ -48,34 +48,82 @@ Graphs in this chapter use `ggrewindr::theme_shows("seinfeld")`, built from Sein
 #| out-height: '60%'
 #| out-width: '60%'
 #| fig-align: right
+#| fig-height: 9
+#| fig-width: 10
 library(ggplot2)
 library(dplyr)
 set.seed(1989)
 season_eps <- c(5, 12, 23, 24, 22, 24, 24, 22, 24)
-season_viewers <- c(19.2, 18.1, 17.7, 20.9, 29.4, 31.3, 33.2, 32.3, 35.5)
-seinfeld_eps <- tibble(
-  episode = 1:180,
-  season = rep(1:9, times = season_eps)) |>
+leads <- tibble(
+  character = c("Jerry", "George", "Elaine", "Kramer"),
+  mean_minutes = c(8, 7, 5.5, 5),
+  share_per_min = c(4.5, 3.5, 3, 4),
+  base_rate = c(4, 18, 8, 28))
+episodes <- tibble(season = rep(1:9, times = season_eps)) |>
+  mutate(episode = row_number(), .by = season)
+seinfeld_laughs <- episodes |>
+  cross_join(leads) |>
   mutate(
-    kramer_minutes = round(rgamma(n(), shape = 6, rate = 1.5), 1),
-    laughs_per_min = round(2 + 0.3 * kramer_minutes +
-                             rnorm(n(), mean = 0, sd = 0.5), 1),
-    viewers = round(exp(rnorm(n(), mean = log(season_viewers[season]),
-                              sd = 0.1)), 1))
-labs_bubble <- labs(
-  title = "Seinfeld episodes",
-  subtitle = "Kramer's screen time vs. laughs per minute",
-  caption = "Simulated data",
-  x = "Kramer screen time (minutes)", y = "Laughs per minute",
-  size = "Viewers (millions)")
+    screen_minutes = round(pmax(rnorm(n(), mean = mean_minutes, sd = 1.2), 2), 1),
+    laugh_share = round(pmax(share_per_min * screen_minutes +
+                               rnorm(n(), mean = 0, sd = 3), 2), 1),
+    laugh_rate = round(pmax(base_rate + 0.6 * laugh_share +
+                              rnorm(n(), mean = 0, sd = 3), 2), 1)) |>
+  select(season, episode, character, screen_minutes, laugh_share, laugh_rate)
+kirk_eps <- tribble(
+  ~season, ~episode, ~character, ~title, ~screen_minutes, ~laugh_share, ~laugh_rate,
+  1, 2, "Jerry", "The Stake Out", 12, 64, 35,
+  3, 17, "Jerry", "The Boyfriend (Part 1)", 10, 48, 41,
+  9, 24, "Jerry", "The Finale (Part 2)", 7, 14, 7,
+  3, 1, "George", "The Note", 10, 44, 48,
+  9, 24, "George", "The Finale (Part 2)", 7, 5, 3,
+  7, 15, "Elaine", "The Cadillac (Part 2)", 4, 22, 40,
+  9, 24, "Elaine", "The Finale (Part 2)", 6, 3, 2,
+  9, 7, "Kramer", "The Slicer", 8, 37, 44,
+  4, 6, "Kramer", "The Watch", 3, 25, 68,
+  9, 24, "Kramer", "The Finale (Part 2)", 7, 4, 5)
+seinfeld_laughs <- seinfeld_laughs |>
+  rows_update(select(kirk_eps, -title),
+              by = c("season", "episode", "character")) |>
+  mutate(character = factor(character,
+                            levels = c("Jerry", "George", "Elaine", "Kramer")))
+kirk_eps <- kirk_eps |>
+  mutate(label = paste0("S", season, "E", episode, " \"", title, "\""),
+         character = factor(character, levels = levels(seinfeld_laughs$character)))
 
-ggp2_bubble <- seinfeld_eps |>
-  ggplot(
-    aes(x = kramer_minutes, y = laughs_per_min)) +
-  geom_point(aes(size = viewers), alpha = 1/3) +
-  scale_size(range = c(.1, 10),
-             name = "Viewers (millions)") +
-  theme(legend.position = "bottom")
+lead_colors <- c(Jerry = "#2EB8CA", George = "#EC1D2F",
+                 Elaine = "#F7D524", Kramer = "#FFFFFF")
+labs_bubble <- labs(
+  title = "Seinfeld's peak (and low) episodes",
+  subtitle = "Each bubble is one lead character in one episode",
+  caption = "Simulated data (episodes from Andy Kirk's The Seinfeld Chronicles)",
+  x = "Episode laughter rate (%)", y = "Share of episode laughs (%)",
+  size = "Screen time (minutes)")
+
+ggp2_bubble <- seinfeld_laughs |>
+  ggplot(aes(x = laugh_rate, y = laugh_share)) +
+  geom_hline(yintercept = 50, color = "#6B5F53") +
+  geom_vline(xintercept = 50, color = "#6B5F53") +
+  geom_point(data = select(seinfeld_laughs, -character),
+             aes(size = screen_minutes), color = "#3D352D") +
+  geom_point(aes(size = screen_minutes, color = character)) +
+  ggrepel::geom_text_repel(data = kirk_eps, aes(label = label),
+    size = 3.2, color = "#FFFFFF", segment.color = "#BFB5AA",
+    nudge_x = 10, nudge_y = 4, hjust = 0, box.padding = 0.5,
+    min.segment.length = 0, seed = 1989) +
+  geom_label(data = distinct(seinfeld_laughs, character),
+    aes(label = character, fill = character), x = 95, y = 68,
+    hjust = 1, vjust = 1, color = "#0F0803", size = 5) +
+  facet_wrap(~ character, ncol = 2) +
+  scale_color_manual(values = lead_colors, guide = "none") +
+  scale_fill_manual(values = lead_colors, guide = "none") +
+  scale_size(range = c(0.5, 5)) +
+  guides(size = guide_legend(nrow = 1,
+    override.aes = list(color = "#BFB5AA"))) +
+  coord_cartesian(xlim = c(0, 100), ylim = c(0, 70)) +
+  theme(legend.position = "bottom",
+        strip.text = element_blank(),
+        strip.background = element_blank())
 
 ggp2_bubble +
   labs_bubble
@@ -114,13 +162,16 @@ Install packages.
 #| message: false
 #| results: hide
 library(ggplot2)
-library(dplyr) # for tibble() and data manipulation
+library(dplyr) # <1>
+library(ggrepel) # <2>
 ```
+1. For `tibble()` and data manipulation
+2. For `geom_text_repel()`
 
 
 ### DATA {.unnumbered .fm-label}
 
-[Seinfeld](https://en.wikipedia.org/wiki/Seinfeld) was famously a show about nothing, and it ran on NBC for nine seasons, from 1989 to 1998. The number of episodes per season varied a lot: season one had only 5 episodes, season two had 12, while the other seven had 22 to 24, resulting in a total of 180 episodes in all.
+[Seinfeld](https://en.wikipedia.org/wiki/Seinfeld) was famously a show about nothing, and it ran on NBC for nine seasons, from 1989 to 1998. Since airing, it's become a cultural phenomenon, with accompanying [podcasts](https://www.acquired.fm/episodes/seinfeld), [wikis](https://seinfeld.fandom.com/wiki/Seinfeld), and even [religious holidays](https://festivusweb.com/).
 
 ::: {.column-margin}
 
@@ -128,85 +179,179 @@ library(dplyr) # for tibble() and data manipulation
 
 :::
 
-
-
-In its final season, Seinfeld was the top rated show on TV. But the audience for the show grew at a pace that somewhat mirrored the number of episodes per season: the first four seasons averaged about 18 to 21 million viewers, then jumped to about 29 million viewers in season five, finally reaching around 35 million in season nine.
+Data visualization expert [Andy Kirk](https://visualisingdata.com/) watched all 176 written episodes (skipping the four clip shows) and created [The Seinfeld Chronicles](https://visualisingdata.com/2020/09/new-project-the-seinfeld-chronicles/). Kirk recorded when each character was on screen and who caused each laugh. His charts show each lead's best and worst episodes. Jerry's peak was "The Stake Out" in season one, George's was "The Note", and Elaine's was "The Cadillac (Part 2)". Kramer's highest laughter rate came in "The Watch". All four hit their low in the second part of "The Finale".
 
 ![Jerry Seinfeld (upper left), Jason Alexander (upper right), Julia Louis-Dreyfus (lower left), and Michael Richards (lower right) (source: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Seinfeld_actors_montage.jpg))](https://upload.wikimedia.org/wikipedia/commons/1/1b/Seinfeld_actors_montage.jpg){fig-align="center" width="40%" fig-alt="Four photos of the Seinfeld cast in a two by two grid. Upper left, Jerry Seinfeld laughs in a tuxedo and bow tie. Upper right, Jason Alexander, bald with a beard, wears a dark collared shirt. Lower left, Julia Louis-Dreyfus smiles with long dark hair. Lower right, Michael Richards smiles in a tuxedo and bow tie."}
 
-We'll simulate one row for each of those 180 episodes with the [real episode count](https://en.wikipedia.org/wiki/Seinfeld#Episodes) and the [real average audience](https://en.wikipedia.org/wiki/Seinfeld#U.S._television_ratings) for each season. Kramer's screen time and the laughs have no published record, so we invent both. Our data has three numeric variables:
+We'll simulate one row for each lead in each of the 180 episodes (720 rows), using the [real episode count](https://en.wikipedia.org/wiki/Seinfeld#Episodes) for each season. We invent the values, but we place the episodes Kirk highlights where his charts put them. 
 
-* `kramer_minutes`: Kramer's screen time, drawn from a right skewed gamma distribution with `rgamma()`
 
-* `laughs_per_min`: the studio audience's laughs per minute, which go up 0.3 for every minute of Kramer (plus noise from `rnorm()`)
+A dataset like this has to be done in steps, because we the data to ultimately have three numeric variables:
 
-* `viewers`: the audience in millions for each episode, centered on its season's real average. We draw these on the log scale with `rnorm()` and convert them back with `exp()`
+* `screen_minutes`: the lead's screen time in the episode, drawn from a normal distribution with `rnorm()` around each lead's average
+
+* `laugh_share`: the lead's share of all the laughs in the episode (%), which goes up with every minute on screen
+
+* `laugh_rate`: the percent of the lead's lines that get a laugh, which goes up with `laugh_share`
+
+We'll start with season episodes (`season_eps`), the lead characters (`leads`), and an episodes table (`episodes`). 
+
+* `season_eps` is a table with the number of episodes per season.
+
+* The `leads` table holds each lead's average screen time, the laugh share each minute buys, and a starting laugh rate. Kramer gets less screen time than Jerry, but his lines get the most laughs.
+
+* `episodes` is a table with one row for each episode, containing the season number, episode number, and the total number of laughs in the episode.
 
 ```{r}
-#| label: data_code_bubble
+#| label: data_code_season_eps_leads_episodes
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1989) # same 180 episodes every time the code runs
-season_eps <- c(5, 12, 23, 24, 22, 24, 24, 22, 24) # real episodes in each season (180 in all)
-season_viewers <- c(19.2, 18.1, 17.7, 20.9, 29.4, 31.3, 33.2, 32.3, 35.5) # real average viewers (millions) in each season
-seinfeld_eps <- tibble(
-  episode = 1:180, # 180 episodes, one row each
-  season = rep(1:9, times = season_eps) # each season gets its real number of episodes
+set.seed(1989) # <1>
+season_eps <- c(5, 12, 23, 24, 22, 24, 24, 22, 24) # <2>
+leads <- tibble(
+  character = c("Jerry", "George", "Elaine", "Kramer"),
+  mean_minutes = c(8, 7, 5.5, 5), # <3>
+  share_per_min = c(4.5, 3.5, 3, 4), # <4>
+  base_rate = c(4, 18, 8, 28) # <5>
+  )
+episodes <- tibble(
+  season = rep(1:9, times = season_eps) # <6>
   ) |>
-  mutate(
-    kramer_minutes = round(
-      rgamma(n(), shape = 6, rate = 1.5), # Kramer's screen time (centered near 4 minutes)
-      1 # one decimal place
-      ),
-    laughs_per_min = round(
-      2 + 0.3 * kramer_minutes + # more Kramer means more laughs
-        rnorm(n(), mean = 0, sd = 0.5), # random episode to episode noise
-      1 # one decimal place
-      ),
-    viewers = round(
-      exp(rnorm(n(), mean = log(season_viewers[season]), # centered on the season's real average
-                sd = 0.1)), # random episode to episode noise
-      1 # one decimal place
-      )
-    )
-glimpse(seinfeld_eps)
+  mutate(episode = row_number(), .by = season) # <7>
 ```
+1. Same 720 rows every time the code runs  
+2. Real episodes in each season (180 in all)
+3. Average screen time (minutes)  
+4. Share of laughs (%) for each minute on screen
+5. Starting laughter rate (%) 
+6. Each season gets its real number of episodes 
+7. Episode number within each season
+
+Next, we create `seinfeld_laughs` by pairing every episode with every lead. Most joins match rows on a key column, but `cross_join()` has no key. It combines each row of `episodes` with each row of `leads`. The 180 episodes times the four leads gives us 720 rows (one for each lead in each episode). Each row keeps the episode's season and number, plus the lead's averages, which `mutate()` uses below to simulate screen time, laugh share, and laughter rate.
+
+```{r}
+#| label: data_code_seinfeld_laughs
+#| code-fold: show
+#| eval: true
+#| echo: true
+seinfeld_laughs <- episodes |>
+  cross_join(leads) |> # <1>
+  mutate(
+    screen_minutes = round(
+      pmax(rnorm(n(), mean = mean_minutes, sd = 1.2), 2), # <2>
+      1 # <3>
+      ),
+    laugh_share = round(
+      pmax(share_per_min * screen_minutes + # <4>
+             rnorm(n(), mean = 0, sd = 3), 2), # <5>
+      1
+      ),
+    laugh_rate = round(
+      pmax(base_rate + 0.6 * laugh_share + # <6>
+             rnorm(n(), mean = 0, sd = 3), 2), # <5>
+      1
+      )
+    ) |>
+  select(season, episode, character, screen_minutes, laugh_share, laugh_rate)
+```
+1. One row for each lead in each episode
+2. At least 2 minutes
+3. One decimal place
+4. More minutes means more laughs
+5. Random episode to episode noise
+6. A bigger share means a higher rate
+
+Next we put the episodes from Kirk's charts in `kirk_eps`. 
+
+```{r}
+#| label: data_kirk_eps
+#| code-fold: show
+#| eval: true
+#| echo: true
+kirk_eps <- tribble(
+  ~season, ~episode, ~character, ~title, ~screen_minutes, ~laugh_share, ~laugh_rate,
+  1, 2, "Jerry", "The Stake Out", 12, 64, 35, # <1>
+  3, 17, "Jerry", "The Boyfriend (Part 1)", 10, 48, 41,
+  9, 24, "Jerry", "The Finale (Part 2)", 7, 14, 7, # <2>
+  3, 1, "George", "The Note", 10, 44, 48, # <3>
+  9, 24, "George", "The Finale (Part 2)", 7, 5, 3,
+  7, 15, "Elaine", "The Cadillac (Part 2)", 4, 22, 40, # <4>
+  9, 24, "Elaine", "The Finale (Part 2)", 6, 3, 2,
+  9, 7, "Kramer", "The Slicer", 8, 37, 44,
+  4, 6, "Kramer", "The Watch", 3, 25, 68, # <5>
+  9, 24, "Kramer", "The Finale (Part 2)", 7, 4, 5)
+glimpse(kirk_eps)
+```
+1. Jerry's peak
+2. Low for all four
+3. George's peak
+4. Elaine's peak
+5. Kramer's highest laughter rate
+
+Now we finish `seinfeld_laughs` by swapping in the ten rows from `kirk_eps`. `rows_update()` finds the row with the same `season`, `episode`, and `lead`, then replaces its screen time, laugh share, and laughter rate with Kirk's values. We drop `title` first, because `rows_update()` can only fill columns that already exist in `seinfeld_laughs`. The table still has 720 rows; only ten of them change.
+
+Next we turn `character` into a factor, so the panels run Jerry, George, Elaine, and Kramer instead of alphabetical order. Last, `kirk_eps` gets a `label` column with each episode's name for the graph, and its `character` column gets the same factor levels.
+
+```{r}
+#| label: data_kirk_bubble
+#| code-fold: show
+#| eval: true
+#| echo: true
+seinfeld_laughs <- seinfeld_laughs |>
+  rows_update(select(kirk_eps, -title), # <1>
+              by = c("season", "episode", "character")) |>
+  mutate(character = factor(character, # <2>
+                            levels = c("Jerry", "George", "Elaine", "Kramer")))
+kirk_eps <- kirk_eps |>
+  mutate(label = paste0("S", season, "E", episode, " \"", title, "\""), # <3>
+         character = factor(character, levels = levels(seinfeld_laughs$character)))
+glimpse(seinfeld_laughs)
+```
+1. Replace the matching rows
+2. Order the panels
+3. For example, S1E2 "The Stake Out"
+
+
 
 ## Distribution
 
-A bubble chart adds a third variable to a scatter plot with the size of each point. Our eyes read the *area* of a bubble, not its width, so how a value gets turned into a size matters as much as the value itself. Below we'll move from the viewers, to a picture, to the formula.
+A bubble chart adds a third variable to a scatter plot with the size of each point. Our eyes read the *area* of a bubble, not its width, so how a value gets turned into a size matters as much as the value itself. Below we'll move from the screen time, to a picture, to the formula.
 
 ### COUNT IT {.unnumbered .fm-step}
 
-Start with the first five episodes.
+Start with the first five rows.
 
 ```{r}
 #| label: count_values_bubble
 #| code-fold: show
 #| eval: true
 #| echo: true
-head(seinfeld_eps, 5)
+head(seinfeld_laughs, 5)
 ```
 
-Below we summarise the `viewers` for each season. The mean stays between about 17 and 22 million for the first four seasons, then jumps in season five. The standard deviation grows with the mean, but their ratio (`cv`) stays close to 0.1.
+Below we summarise each lead. Jerry has the most screen time and the biggest share of the laughs, but Kramer's lines get laughs most often.
 
 ```{r}
 #| label: count_summary_bubble
 #| code-fold: show
 #| eval: true
 #| echo: true
-seinfeld_seasons <- seinfeld_eps |>
-  group_by(season) |>
-  summarise(mean_viewers = mean(viewers),
-            sd_viewers = sd(viewers),
-            cv = sd_viewers / mean_viewers)
-seinfeld_seasons
+seinfeld_leads <- seinfeld_laughs |>
+  group_by(character) |>
+  summarise(mean_minutes = mean(screen_minutes),
+            mean_share = mean(laugh_share),
+            mean_rate = mean(laugh_rate))
+seinfeld_leads
 ```
 
 ### DRAW IT {.unnumbered .fm-step}
 
-The graph below draws three bubbles for 10, 20, and 40 million viewers, two ways. On the left, `scale_size()` makes the *area* of each bubble proportional to the value (so 40 million looks four times bigger than 10 million). On the right, `scale_radius()` makes the *width* proportional to the value, and 40 million looks sixteen times bigger than 10 million.
+The graph below draws three bubbles for 3, 6, and 12 minutes of screen time, two ways. 
+
+* On the left, `scale_size()` makes the *area* of each bubble proportional to the value (so 12 minutes looks four times bigger than 3 minutes). 
+
+* On the right, `scale_radius()` makes the *width* proportional to the value, and 12 minutes looks sixteen times bigger than 3 minutes.
 
 ```{r}
 #| label: draw_bubble
@@ -214,16 +359,16 @@ The graph below draws three bubbles for 10, 20, and 40 million viewers, two ways
 #| eval: true
 #| echo: true
 #| layout-ncol: 2
-three_bubbles <- tibble(x = 1:3, y = 1, viewers = c(10, 20, 40))
-ggplot(three_bubbles, aes(x = x, y = y, size = viewers)) +
+three_bubbles <- tibble(x = 1:3, y = 1, minutes = c(3, 6, 12))
+ggplot(three_bubbles, aes(x = x, y = y, size = minutes)) +
   geom_point(color = "#F7C33C") +
-  scale_size(range = c(0, 20), limits = c(0, 40)) +
+  scale_size(range = c(0, 20), limits = c(0, 12)) +
   scale_x_continuous(limits = c(0.5, 3.5)) +
   labs(title = "scale_size()", x = NULL, y = NULL) +
   theme(legend.position = "none", axis.text = element_blank())
-ggplot(three_bubbles, aes(x = x, y = y, size = viewers)) +
+ggplot(three_bubbles, aes(x = x, y = y, size = minutes)) +
   geom_point(color = "#F7C33C") +
-  scale_radius(range = c(0, 20), limits = c(0, 40)) +
+  scale_radius(range = c(0, 20), limits = c(0, 12)) +
   scale_x_continuous(limits = c(0.5, 3.5)) +
   labs(title = "scale_radius()", x = NULL, y = NULL) +
   theme(legend.position = "none", axis.text = element_blank())
@@ -233,19 +378,23 @@ ggplot(three_bubbles, aes(x = x, y = y, size = viewers)) +
 
 ### NAME IT {.unnumbered .fm-step}
 
-The viewers come from a [lognormal distribution](https://en.wikipedia.org/wiki/Log-normal_distribution) (normal on the log scale), with a median set to each season's real average viewers:
+Each lead's screen time comes from a [normal distribution](https://en.wikipedia.org/wiki/Normal_distribution) around their own average, and the two laugh variables are straight lines plus noise:
 
 $$
-\log(\text{viewers}) \sim \text{Normal}\left(\log(\text{season average}), \; 0.1\right)
+\begin{aligned}
+\text{minutes} &\sim \text{Normal}\left(\text{lead average}, \; 1.2\right) \\
+\text{share} &= \text{share per minute} \times \text{minutes} + \text{Normal}(0, \; 3) \\
+\text{rate} &= \text{base rate} + 0.6 \times \text{share} + \text{Normal}(0, \; 3)
+\end{aligned}
 $$
 
-On the log scale every season has the same spread (0.1), which is why the `cv` stays near 0.1 in every season: a lognormal variable wobbles by about the same *percent*, not the same number of viewers. When we map `viewers` to `size`, `scale_size()` sets each bubble's area in proportion to its value:
+Because the share grows with the minutes, the bubbles get bigger as they move up the `y` axis. When we map `screen_minutes` to `size`, `scale_size()` sets each bubble's area in proportion to its value:
 
 $$
-\text{area} \propto \text{viewers}, \quad \text{radius} \propto \sqrt{\text{viewers}}
+\text{area} \propto \text{minutes}, \quad \text{radius} \propto \sqrt{\text{minutes}}
 $$
 
-A season nine episode with about `r round(seinfeld_seasons$mean_viewers[9])` million viewers gets a bubble about `r round(seinfeld_seasons$mean_viewers[9] / seinfeld_seasons$mean_viewers[1], 1)` times the area of a season one episode (`r round(seinfeld_seasons$mean_viewers[1])` million), but only about `r round(sqrt(seinfeld_seasons$mean_viewers[9] / seinfeld_seasons$mean_viewers[1]), 1)` times as wide. Try changing `sd = 0.1` to `sd = 0.5` and the bubbles within each season range from tiny to huge.
+Jerry's `r kirk_eps$screen_minutes[1]` minutes in "The Stake Out" give a bubble `r kirk_eps$screen_minutes[1] / kirk_eps$screen_minutes[9]` times the area of Kramer's `r kirk_eps$screen_minutes[9]` minutes in "The Watch", but only `r sqrt(kirk_eps$screen_minutes[1] / kirk_eps$screen_minutes[9])` times as wide. Try changing `sd = 1.2` to `sd = 3` and the bubbles for each lead range from tiny to huge.
 
 ## Grammar
 
@@ -253,17 +402,21 @@ A season nine episode with about `r round(seinfeld_seasons$mean_viewers[9])` mil
 
   - Create labels with `labs()`
 
-  - Map `kramer_minutes` to `x` axis
+  - Map `laugh_rate` to `x` axis and `laugh_share` to `y` axis
 
-  - Map `laughs_per_min` to `y` axis
+  - Add reference lines at 50% with `geom_hline()` and `geom_vline()`
 
-  - Map `viewers` to `size`
+  - Draw every lead's bubbles in dark gray with `geom_point()`, using data without the `character` column (so they show up in every panel)
 
-  - Set `alpha` to `1/3`
+  - Draw each lead's own bubbles on top with a second `geom_point()`, mapping `screen_minutes` to `size` and `character` to `color`
 
-  - Add `scale_size()`, set the `range` to `c(0.1, 10)` and `name` to `"Viewers (millions)"`
+  - Label the episodes in `kirk_eps` with `geom_text_repel()` from `ggrepel`
 
-  - Move the legend to the bottom of the graph with `theme(legend.position = "bottom")`
+  - Put each lead's name in the corner with `geom_label()`, then split the leads into panels with `facet_wrap()`
+
+  - Set the colors with `scale_color_manual()` and `scale_fill_manual()`, and the bubble sizes with `scale_size(range = c(0.5, 5))`
+
+  - Show the size legend in one gray row with `guides()`, move it to the bottom, and remove the panel strips with `theme()`
 
 ```{r}
 #| label: code_graph_bubble
@@ -274,20 +427,39 @@ A season nine episode with about `r round(seinfeld_seasons$mean_viewers[9])` mil
 #| message: false
 #| out-height: '100%'
 #| out-width: '100%'
+lead_colors <- c(Jerry = "#2EB8CA", George = "#EC1D2F",
+                 Elaine = "#F7D524", Kramer = "#FFFFFF")
 labs_bubble <- labs(
-  title = "Seinfeld episodes",
-  subtitle = "Kramer's screen time vs. laughs per minute",
-  caption = "Simulated data",
-  x = "Kramer screen time (minutes)", y = "Laughs per minute",
-  size = "Viewers (millions)")
+  title = "Seinfeld's peak (and low) episodes",
+  subtitle = "Each bubble is one lead character in one episode",
+  caption = "Simulated data (episodes from Andy Kirk's The Seinfeld Chronicles)",
+  x = "Episode laughter rate (%)", y = "Share of episode laughs (%)",
+  size = "Screen time (minutes)")
 
-ggp2_bubble <- seinfeld_eps |>
-  ggplot(
-    aes(x = kramer_minutes, y = laughs_per_min)) +
-  geom_point(aes(size = viewers), alpha = 1/3) +
-  scale_size(range = c(.1, 10),
-             name = "Viewers (millions)") +
-  theme(legend.position = "bottom")
+ggp2_bubble <- seinfeld_laughs |>
+  ggplot(aes(x = laugh_rate, y = laugh_share)) +
+  geom_hline(yintercept = 50, color = "#6B5F53") +
+  geom_vline(xintercept = 50, color = "#6B5F53") +
+  geom_point(data = select(seinfeld_laughs, -character),
+             aes(size = screen_minutes), color = "#3D352D") +
+  geom_point(aes(size = screen_minutes, color = character)) +
+  ggrepel::geom_text_repel(data = kirk_eps, aes(label = label),
+    size = 3.2, color = "#FFFFFF", segment.color = "#BFB5AA",
+    nudge_x = 10, nudge_y = 4, hjust = 0, box.padding = 0.5,
+    min.segment.length = 0, seed = 1989) +
+  geom_label(data = distinct(seinfeld_laughs, character),
+    aes(label = character, fill = character), x = 95, y = 68,
+    hjust = 1, vjust = 1, color = "#0F0803", size = 5) +
+  facet_wrap(~ character, ncol = 2) +
+  scale_color_manual(values = lead_colors, guide = "none") +
+  scale_fill_manual(values = lead_colors, guide = "none") +
+  scale_size(range = c(0.5, 5)) +
+  guides(size = guide_legend(nrow = 1,
+    override.aes = list(color = "#BFB5AA"))) +
+  coord_cartesian(xlim = c(0, 100), ylim = c(0, 70)) +
+  theme(legend.position = "bottom",
+        strip.text = element_blank(),
+        strip.background = element_blank())
 
 ggp2_bubble +
   labs_bubble
@@ -304,22 +476,44 @@ ggp2_bubble +
 #| message: false
 #| out-height: '100%'
 #| out-width: '100%'
-#| layout-nrow: 1
+#| fig-height: 9
+#| fig-width: 10
+lead_colors <- c(Jerry = "#2EB8CA", George = "#EC1D2F",
+                 Elaine = "#F7D524", Kramer = "#FFFFFF")
 labs_bubble <- labs(
-  title = "Seinfeld episodes",
-  subtitle = "Kramer's screen time vs. laughs per minute",
-  caption = "Simulated data",
-  x = "Kramer screen time (minutes)", y = "Laughs per minute",
-  size = "Viewers (millions)")
+  title = "Seinfeld's peak (and low) episodes",
+  subtitle = "Each bubble is one lead character in one episode",
+  caption = "Simulated data (episodes from Andy Kirk's The Seinfeld Chronicles)",
+  x = "Episode laughter rate (%)", y = "Share of episode laughs (%)",
+  size = "Screen time (minutes)")
 
-ggp2_bubble <- seinfeld_eps |>
-  ggplot(
-    aes(x = kramer_minutes, y = laughs_per_min)) +
-  geom_point(aes(size = viewers), alpha = 1/3) +
-  scale_size(range = c(.1, 10),
-             name = "Viewers (millions)") +
-  theme(legend.position = "bottom")
+ggp2_bubble <- seinfeld_laughs |>
+  ggplot(aes(x = laugh_rate, y = laugh_share)) +
+  geom_hline(yintercept = 50, color = "#6B5F53") +
+  geom_vline(xintercept = 50, color = "#6B5F53") +
+  geom_point(data = select(seinfeld_laughs, -character),
+             aes(size = screen_minutes), color = "#3D352D") +
+  geom_point(aes(size = screen_minutes, color = character)) +
+  ggrepel::geom_text_repel(data = kirk_eps, aes(label = label),
+    size = 3.2, color = "#FFFFFF", segment.color = "#BFB5AA",
+    nudge_x = 10, nudge_y = 4, hjust = 0, box.padding = 0.5,
+    min.segment.length = 0, seed = 1989) +
+  geom_label(data = distinct(seinfeld_laughs, character),
+    aes(label = character, fill = character), x = 95, y = 68,
+    hjust = 1, vjust = 1, color = "#0F0803", size = 5) +
+  facet_wrap(~ character, ncol = 2) +
+  scale_color_manual(values = lead_colors, guide = "none") +
+  scale_fill_manual(values = lead_colors, guide = "none") +
+  scale_size(range = c(0.5, 5)) +
+  guides(size = guide_legend(nrow = 1,
+    override.aes = list(color = "#BFB5AA"))) +
+  coord_cartesian(xlim = c(0, 100), ylim = c(0, 70)) +
+  theme(legend.position = "bottom",
+        strip.text = element_blank(),
+        strip.background = element_blank())
 
 ggp2_bubble +
   labs_bubble
 ```
+
+If you love Seinfeld and want to see more data visualizations, check it out Andy Kirk's [The Seinfeld Chronicles](https://visualisingdata.com/work/#Seinfeld).

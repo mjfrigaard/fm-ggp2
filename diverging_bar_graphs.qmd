@@ -186,9 +186,11 @@ Install packages.
 #| message: false
 #| results: hide
 library(ggplot2)
-library(dplyr) # for data manipulation
-library(tidyr) # for uncount()
+library(dplyr) # <1>
+library(tidyr) # <2>
 ```
+1. For data manipulation
+2. For `uncount()`
 
 
 
@@ -207,23 +209,32 @@ To make these data more realistic, we'll apply the following math: Surge's chanc
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1993) # same survey answers every time the code runs
-lunchroom_survey <- tibble(week = 1:7) |> # seven weeks of surveys
+set.seed(1993) # <1>
+lunchroom_survey <- tibble(week = 1:7) |> # <2>
   mutate(
-    p_surge = 0.8 * plogis(-2 + 0.6 * (week - 1)), # Surge's share climbs each week
-    p_orbitz = 0.8 - p_surge # Orbitz gets the rest of the 80% (the other 20% pick something else)
+    p_surge = 0.8 * plogis(-2 + 0.6 * (week - 1)), # <3>
+    p_orbitz = 0.8 - p_surge # <4>
     ) |>
-  tidyr::uncount(400, .id = "kid") |> # 400 kids answer each week
+  tidyr::uncount(400, .id = "kid") |> # <5>
   mutate(
-    u = runif(n()), # a random number between 0 and 1 for each kid
+    u = runif(n()), # <6>
     choice = case_when(
-      u < p_surge ~ "Surge", # below Surge's share
-      u < p_surge + p_orbitz ~ "Orbitz", # inside Orbitz's share
-      TRUE ~ "Other" # everything else
+      u < p_surge ~ "Surge", # <7>
+      u < p_surge + p_orbitz ~ "Orbitz", # <8>
+      TRUE ~ "Other" # <9>
       )
     ) |>
   select(week, kid, choice)
 ```
+1. Same survey answers every time the code runs
+2. Seven weeks of surveys
+3. Surge's share climbs each week
+4. Orbitz gets the rest of the 80% (the other 20% pick something else)
+5. 400 kids answer each week
+6. A random number between 0 and 1 for each kid
+7. Below Surge's share
+8. Inside Orbitz's share
+9. Everything else
 
 Then we keep Surge and Orbitz, calculate each one's share of the 400 kids, and make Orbitz's share negative so it points down.
 
@@ -233,16 +244,21 @@ Then we keep Surge and Orbitz, calculate each one's share of the 400 kids, and m
 #| eval: true
 #| echo: true
 orbitz_diverg <- lunchroom_survey |>
-  filter(choice != "Other") |> # keep only the two drinks
-  count(week, choice) |> # kids picking each drink each week
+  filter(choice != "Other") |> # <1>
+  count(week, choice) |> # <2>
   mutate(
-    share = n / 400, # share of all 400 kids
-    share = if_else(choice == "Orbitz", -share, share), # Orbitz bars point down
+    share = n / 400, # <3>
+    share = if_else(choice == "Orbitz", -share, share), # <4>
     choice = factor(choice, levels = c("Surge", "Orbitz")),
-    week = factor(week) # each week is a category
+    week = factor(week) # <5>
     )
 glimpse(orbitz_diverg)
 ```
+1. Keep only the two drinks
+2. Kids picking each drink each week
+3. Share of all 400 kids
+4. Orbitz bars point down
+5. Each week is a category
 
 ## Distribution
 
@@ -338,11 +354,11 @@ Suppose Surge never gains a single fan and stays at 30% every week. The kids who
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1993) # same seed as above
+set.seed(1993) # <1>
 lunchroom_switch <- tibble(week = 1:7) |>
   mutate(
-    p_surge = 0.3, # Surge stays flat
-    p_orbitz = 0.6 - 0.075 * (week - 1) # Orbitz falls from 60% to 15%
+    p_surge = 0.3, # <2>
+    p_orbitz = 0.6 - 0.075 * (week - 1) # <3>
     ) |>
   tidyr::uncount(400, .id = "kid") |>
   mutate(
@@ -350,7 +366,7 @@ lunchroom_switch <- tibble(week = 1:7) |>
     choice = case_when(
       u < p_surge ~ "Surge",
       u < p_surge + p_orbitz ~ "Orbitz",
-      TRUE ~ "Other" # grows as Orbitz falls
+      TRUE ~ "Other" # <4>
       )
     ) |>
   select(week, kid, choice)
@@ -367,6 +383,10 @@ lunchroom_switch |>
   count(week, choice) |>
   tidyr::pivot_wider(names_from = choice, values_from = n)
 ```
+1. Same seed as above
+2. Surge stays flat
+3. Orbitz falls from 60% to 15%
+4. Grows as Orbitz falls
 
 Below we redraw the same diverging bar graph with the new survey.
 
