@@ -50,28 +50,48 @@ Graphs in this chapter use `ggrewindr::theme_internet("netscape")`, modeled on t
 #| fig-align: right
 library(ggplot2)
 library(dplyr)
-set.seed(1998)
-modem_sessions <- tibble(
-  session_id = 1:600,
-  modem = sample(c("14.4k", "28.8k", "56k"), 600, replace = TRUE,
-    prob = c(0.09, 0.51, 0.40)),
-  speed_kbps = round(case_when(
-    modem == "14.4k" ~ pmin(rnorm(600, mean = 13, sd = 0.7), 14.4),
-    modem == "28.8k" ~ pmin(rnorm(600, mean = 25.5, sd = 1.5), 28.8),
-    TRUE ~ pmin(rnorm(600, mean = 42, sd = 6), 53.3)), 1)) |>
-  mutate(modem = factor(modem, levels = c("14.4k", "28.8k", "56k")))
+library(tidyr)
+d2s44_bins <- tribble(
+  ~bin, ~bp_low, ~bp_high, ~Canadian, ~Swiss, ~French, ~Spanish,
+     4,     872,      963,         5,      1,       3,        2,
+     5,     964,     1077,         8,     13,       3,        6,
+     6,    1078,     1196,        21,     16,      10,        7,
+     7,    1197,     1352,        35,     48,      26,       23,
+     8,    1353,     1507,        41,     30,      24,       17,
+     9,    1508,     1637,       130,    100,      68,       52,
+    10,    1638,     1788,        78,     73,      67,       43,
+    11,    1789,     1924,        72,     67,      35,       48,
+    12,    1925,     2088,        81,     60,      43,       24,
+    13,    2089,     2351,        81,     59,      56,       50,
+    14,    2352,     2522,        23,     24,      29,       18,
+    15,    2523,     2692,        19,     38,      14,       19,
+    16,    2693,     2862,        44,     40,      27,       22,
+    17,    2863,     3033,        98,     71,      72,       61,
+    18,    3034,     3329,        69,     64,      53,       36,
+    19,    3330,     3674,        64,     61,      48,       36,
+    20,    3675,     3979,        18,     12,      10,       18,
+    21,    3980,     4323,        11,     11,      11,       13)
+set.seed(1996)
+d2s44_alleles <- d2s44_bins |>
+  pivot_longer(Canadian:Spanish, names_to = "database",
+    values_to = "n") |>
+  uncount(n) |>
+  mutate(
+    fragment_bp = round(runif(n(), min = bp_low, max = bp_high)),
+    database = factor(database,
+      levels = c("Canadian", "Swiss", "French", "Spanish")))
 labs_fill_density <- labs(
-  title = "Dial up connections",
-  caption = "Simulated data",
-  subtitle = "Share of sessions from each modem at every speed",
-  x = "Connection speed (kbps)",
-  fill = "Modem")
-ggp2_fill_density <- ggplot(data = modem_sessions, 
-       aes(x = speed_kbps, 
+  title = "DNA databases",
+  caption = "Simulated from NRC (1996), Table 4.5",
+  subtitle = "Share of D2S44 alleles from each database at every size",
+  x = "Fragment size (base pairs)",
+  fill = "Database")
+ggp2_fill_density <- ggplot(data = d2s44_alleles,
+       aes(x = fragment_bp,
            after_stat(count),
-          fill = modem)) +
-      geom_density(position = "fill") 
-ggp2_fill_density + 
+          fill = database)) +
+      geom_density(position = "fill")
+ggp2_fill_density +
   labs_fill_density
 ```
 
@@ -80,7 +100,7 @@ ggp2_fill_density +
 :::
 
 ::: {.fm-req}
-**✅ a categorical variable**      
+**✅ a categorical variable**
 :::
 
 ::: {.fm-req}
@@ -89,7 +109,7 @@ ggp2_fill_density +
 
 ::::
 
-## Description 
+## Description
 
 Density graphs are typically used to visualize the distribution of a single variable, but stacked density graphs are great for visualizing how proportions vary across numeric (continuous) variables.
 
@@ -110,97 +130,126 @@ Install packages.
 #| results: hide
 library(ggplot2)
 library(dplyr) # <1>
+library(tidyr) # <2>
 ```
-1. For `tibble()` and data manipulation
+1. For `tribble()` and data manipulation
+2. For `pivot_longer()` and `uncount()`
 
 
 
 ### DATA {.unnumbered .fm-label}
 
-In the spring of 1998, Netscape Navigator was still the most popular web browser, and most people reached the web over a dial up modem. Three modem speeds were in use that spring: 14.4k, 28.8k, and 56k. The 56k modems were the newest; the first ones went on sale in February 1997. A survey of web users in April 1998 asked which modem each person used. Among people on these three modems, about 9 in 100 used 14.4k, 51 in 100 used 28.8k, and 40 in 100 used 56k.
+You can't watch a [True Crime](https://en.wikipedia.org/wiki/True_crime) documentary, [Law & Order](https://en.wikipedia.org/wiki/Law_%26_Order) episode, or any of the ***five*** [CSI shows](https://en.wikipedia.org/wiki/CSI_(franchise)) without someone using a DNA match. DNA profiling was [first used in a criminal case](https://en.wikipedia.org/wiki/Colin_Pitchfork) in the late 1980s, and by the 1990s it became a standard tool in criminal investigations and courtrooms (thanks to [better tests](https://en.wikipedia.org/wiki/DNA_profiling#DNA_testing_in_the_United_States), shared [databases](https://en.wikipedia.org/wiki/Combined_DNA_Index_System), and high-profile [cases](https://en.wikipedia.org/wiki/DNA_profiling#Cases)). 
 
-We'll simulate 600 browsing sessions from that spring in two steps, and we'll leave out 33.6k modems to keep three groups. First, `sample()` decides which modem each session used, with the survey's shares. Then `rnorm()` draws the connection speed from that modem's own normal distribution. Phone line noise pulls most speeds below the modem's rating and spreads them out.
+::: {.column-margin}
 
-No modem can connect faster than its rating, so `pmin()` caps each speed: 14.4 kbps, 28.8 kbps, or 53.3 kbps for 56k modems (the fastest speed U.S. phone rules allowed).
+![Alleles of different lengths at one marker (D1S80) in six people; each column is one person (source: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:D1S80Demo.png), CC BY-SA 3.0)](https://upload.wikimedia.org/wikipedia/commons/1/18/D1S80Demo.png){fig-alt="A DNA gel on a black background with six columns of glowing orange bands between two size ladders. Most columns hold two bands at different heights; one column holds a single band. Higher bands are longer alleles."}
+
+:::
+
+
+![The DNA double helix (source: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:DNA_double_helix_horizontal.png), public domain)](https://upload.wikimedia.org/wikipedia/commons/c/c4/DNA_double_helix_horizontal.png){fig-align="center" width="60%" fig-alt="A horizontal model of a DNA double helix: two twisting ribbons in blue, green, orange, and red, joined by rungs of green, blue, and red atoms."}
+
+
+In 1996, the National Research Council published [The Evaluation of Forensic DNA Evidence](https://www.ncbi.nlm.nih.gov/books/NBK232610/), a report on how courts should weigh a DNA match. You don't need any biology to follow this chapter, but a few terms help.
+
+Our chromosomes hold markers: spots where a short piece of DNA repeats over and over. The number of repeats varies from person to person. Every person carries two copies of each marker, one from their mother and one from their father, and each copy is called an allele. For example, one person's two alleles might hold 5 and 10 repeats, while another's hold 15 and 7.[^dna-101]
+
+More repeats make a longer piece of DNA. In the 1990s, crime labs compared these lengths, counted in base pairs (the letters of the DNA code). We'll use one marker, named D2S44. Each person adds two D2S44 alleles to a database.
+
+A match only means something if we know how common that length is. To find out, labs counted lengths in databases of people from different countries. Their equipment couldn't measure lengths exactly, so they sorted them into size ranges called bins. Table 4.5 of the report counts the D2S44 alleles in each bin for four databases: Canadian, Swiss, French, and Spanish.
+
+If the four databases spread their alleles the same way, it matters little which one a lab uses. A filled density graph lets us check.
+
+The report gives counts per bin, not each allele's exact length. We'll keep the 18 bins (4 to 21) whose size ranges Table 4.4 lists. They hold all but 64 of the 2,844 alleles. Then `uncount()` turns each bin's count into that many rows, and `runif()` places each allele at a random size inside its bin. The counts are real; only the exact sizes are invented.
 
 ```{r}
 #| label: data_code_fill_density
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1998) # <1>
-modem_sessions <- tibble(
-  session_id = 1:600, # <2>
-  modem = sample(
-    c("14.4k", "28.8k", "56k"), 600, # <3>
-    replace = TRUE,
-    prob = c(0.09, 0.51, 0.40) # <4>
-    ),
-  speed_kbps = round(
-    case_when( # <5>
-      modem == "14.4k" ~ pmin(rnorm(600, mean = 13, sd = 0.7), 14.4),
-      modem == "28.8k" ~ pmin(rnorm(600, mean = 25.5, sd = 1.5), 28.8),
-      TRUE ~ pmin(rnorm(600, mean = 42, sd = 6), 53.3) # <6>
-      ),
-    1 # <7>
-    )
-  ) |>
-  mutate(modem = factor(modem, levels = c("14.4k", "28.8k", "56k"))) # <8>
-dplyr::glimpse(modem_sessions)
+d2s44_bins <- tribble( # <1>
+  ~bin, ~bp_low, ~bp_high, ~Canadian, ~Swiss, ~French, ~Spanish,
+     4,     872,      963,         5,      1,       3,        2,
+     5,     964,     1077,         8,     13,       3,        6,
+     6,    1078,     1196,        21,     16,      10,        7,
+     7,    1197,     1352,        35,     48,      26,       23,
+     8,    1353,     1507,        41,     30,      24,       17,
+     9,    1508,     1637,       130,    100,      68,       52,
+    10,    1638,     1788,        78,     73,      67,       43,
+    11,    1789,     1924,        72,     67,      35,       48,
+    12,    1925,     2088,        81,     60,      43,       24,
+    13,    2089,     2351,        81,     59,      56,       50,
+    14,    2352,     2522,        23,     24,      29,       18,
+    15,    2523,     2692,        19,     38,      14,       19,
+    16,    2693,     2862,        44,     40,      27,       22,
+    17,    2863,     3033,        98,     71,      72,       61,
+    18,    3034,     3329,        69,     64,      53,       36,
+    19,    3330,     3674,        64,     61,      48,       36,
+    20,    3675,     3979,        18,     12,      10,       18,
+    21,    3980,     4323,        11,     11,      11,       13)
+set.seed(1996) # <2>
+d2s44_alleles <- d2s44_bins |>
+  pivot_longer(Canadian:Spanish, names_to = "database", # <3>
+    values_to = "n") |>
+  uncount(n) |> # <4>
+  mutate(
+    fragment_bp = round(runif(n(), min = bp_low, max = bp_high)), # <5>
+    database = factor(database,
+      levels = c("Canadian", "Swiss", "French", "Spanish"))) # <6>
+dplyr::glimpse(d2s44_alleles)
 ```
-1. Same 600 sessions every time the code runs
-2. 600 different dial up sessions, one row each
-3. One modem for each session
-4. April 1998 survey shares
-5. Real speeds fall short of each modem's rating
-6. 56k modems vary the most
-7. One decimal place
-8. Slowest to fastest
+1. Bin size ranges from Table 4.4; allele counts from Table 4.5
+2. Same allele sizes every time the code runs
+3. One row per bin and database
+4. One row per allele
+5. A random size inside the allele's bin
+6. Largest database to smallest
 
 ## Distribution
 
-A filled density graph answers a different question than a regular density plot. Instead of asking "how common is each speed?", it asks "at this speed, which modem is a session most likely using?" The answer depends on two things: how common each modem is, and how its speeds are spread out. Below we'll move from the sessions, to a picture, to the formula.
+A filled density graph answers a different question than a regular density plot. Instead of asking "how common is each fragment size?", it asks "at this size, which database is an allele most likely from?" The answer depends on two things: how large each database is, and how its alleles are spread out. Below we'll move from the alleles, to a picture, to the formula.
 
 ### COUNT IT {.unnumbered .fm-step}
 
-Start with the first six sessions.
+Start with the first six alleles.
 
 ```{r}
 #| label: count_values_fill_density
 #| code-fold: show
 #| eval: true
 #| echo: true
-head(modem_sessions, 6)
+head(d2s44_alleles, 6)
 ```
 
-The 28.8k sessions connect in the mid 20s, and the 14.4k session connects at 14 kbps, just under its rating. Counting all 600 sessions shows how common each modem is overall.
+The first rows all come from bin 4, the shortest bin we kept, so every size falls between 872 and 963 base pairs. Counting all `r format(nrow(d2s44_alleles), big.mark = ",")` alleles shows how large each database is.
 
 ```{r}
 #| label: count_summary_fill_density
 #| code-fold: show
 #| eval: true
 #| echo: true
-modem_sessions |> 
-  count(modem) |> 
+d2s44_alleles |>
+  count(database) |>
   mutate(share = n / sum(n))
 ```
 
-Now zoom in on the sessions that connected between 27 and 33 kbps. This is the overlap zone: a fast 28.8k connection and a slow 56k connection both land here. The 28.8k modems hold about 4 in 5 of these sessions. A 28.8k modem can't connect above 28.8 kbps, so every session above that line is a 56k modem that fell back on a noisy line.
+Now zoom in on bin 9 (1,508 to 1,637 base pairs), the most common bin overall. The shares here sit close to the overall shares above. All four databases come from people of European ancestry, so their alleles are spread out in much the same way.
 
 ```{r}
 #| label: count_window_fill_density
 #| code-fold: show
 #| eval: true
 #| echo: true
-modem_sessions |> 
-  filter(speed_kbps >= 27, speed_kbps < 33) |> 
-  count(modem) |> 
+d2s44_alleles |>
+  filter(bin == 9) |>
+  count(database) |>
   mutate(share = n / sum(n))
 ```
 
 ### DRAW IT {.unnumbered .fm-step}
 
-Below are two views of the same 600 sessions. The first stacks the count densities, so the height of each color at a speed is about how many sessions fall in a 1 kbps wide slice there.[^count-density] The second uses `position = "fill"`, which stretches every vertical slice to 100% and turns the counts into shares. The dashed line at 29 kbps sits in the overlap zone, where the filled graph splits between 28.8k and 56k.
+Below are two views of the same alleles. The first stacks the count densities.[^count-density] The height of each color at a size is about how many alleles fall in a 1 base pair slice there. The second uses `position = "fill"`, which stretches every vertical slice to 100% and turns the counts into shares. The dashed line at 4,100 base pairs sits in bin 21, near the long end of the range.
 
 ```{r}
 #| label: draw_fill_density
@@ -208,17 +257,17 @@ Below are two views of the same 600 sessions. The first stacks the count densiti
 #| eval: true
 #| echo: true
 #| layout-ncol: 2
-ggplot(modem_sessions, aes(x = speed_kbps, after_stat(count), fill = modem)) + 
-  geom_density(position = "stack") + 
-  geom_vline(xintercept = 29, linetype = "dashed") + 
-  labs(title = "Stacked counts", x = "Speed (kbps)", y = "Sessions per kbps", 
-    fill = "Modem")
+ggplot(d2s44_alleles, aes(x = fragment_bp, after_stat(count), fill = database)) +
+  geom_density(position = "stack") +
+  geom_vline(xintercept = 4100, linetype = "dashed") +
+  labs(title = "Stacked counts", x = "Size (base pairs)",
+    y = "Alleles per base pair", fill = "Database")
 
-ggplot(modem_sessions, aes(x = speed_kbps, after_stat(count), fill = modem)) + 
-  geom_density(position = "fill") + 
-  geom_vline(xintercept = 29, linetype = "dashed") + 
-  labs(title = "Filled shares", x = "Speed (kbps)", y = "Share",
-    fill = "Modem")
+ggplot(d2s44_alleles, aes(x = fragment_bp, after_stat(count), fill = database)) +
+  geom_density(position = "fill") +
+  geom_vline(xintercept = 4100, linetype = "dashed") +
+  labs(title = "Filled shares", x = "Size (base pairs)", y = "Share",
+    fill = "Database")
 ```
 
 ```{r}
@@ -226,118 +275,108 @@ ggplot(modem_sessions, aes(x = speed_kbps, after_stat(count), fill = modem)) +
 #| include: false
 slice_at <- function(position, at) {
   ggplot2::get_layer_data(
-    ggplot(modem_sessions, aes(x = speed_kbps, after_stat(count), fill = modem)) +
+    ggplot(d2s44_alleles, aes(x = fragment_bp, after_stat(count), fill = database)) +
       geom_density(position = position)) |>
     group_by(group) |>
     slice_min(abs(x - at), n = 1, with_ties = FALSE) |>
     mutate(height = ymax - ymin)
 }
-stack_29 <- slice_at("stack", 29)
-fill_29 <- slice_at("fill", 29)
+stack_4100 <- slice_at("stack", 4100)
+fill_4100 <- slice_at("fill", 4100)
 stack_peak <- ggplot2::get_layer_data(
-  ggplot(modem_sessions, aes(x = speed_kbps, after_stat(count), fill = modem)) +
+  ggplot(d2s44_alleles, aes(x = fragment_bp, after_stat(count), fill = database)) +
     geom_density(position = "stack")) |>
   slice_max(ymax, n = 1, with_ties = FALSE)
 ```
 
 #### Y-axis {.unnumbered}
 
-The two y-axes answer different questions, so read them differently. 
+The two y-axes answer different questions, so read them differently.
 
-* On the left, the top of the stack is a rate. At 29 kbps it sits near `r round(max(stack_29$ymax))` sessions per kbps, while the peak at `r round(stack_peak$x)` kbps reaches about `r round(stack_peak$ymax)`. Few sessions connected this fast. Of those `r round(max(stack_29$ymax))`, the 28.8k band holds about `r round(stack_29$height[2])` and the 56k band about `r round(stack_29$height[3])`.
+* On the left, the top of the stack is a rate. At 4,100 base pairs it sits near `r round(max(stack_4100$ymax), 2)` alleles per base pair, while the peak at `r format(round(stack_peak$x), big.mark = ",")` base pairs reaches about `r round(stack_peak$ymax, 2)`. Few alleles are this long.
 
-* On the right, the same slice is stretched to a height of 1, and the bands split it `r round(100 * fill_29$height[2])`% for 28.8k and `r round(100 * fill_29$height[3])`% for 56k. The filled y-axis tells us which modem a session at 29 kbps most likely used. Only the stacked y-axis tells us how many sessions stand behind that answer.
+* On the right, the same slice is stretched to a height of 1, and the bands split it `r round(100 * fill_4100$height[1])`% Canadian, `r round(100 * fill_4100$height[2])`% Swiss, `r round(100 * fill_4100$height[3])`% French, and `r round(100 * fill_4100$height[4])`% Spanish. The Spanish band is wider here than anywhere else, even though Spanish is the smallest database. Only the stacked y-axis shows how few alleles stand behind that share.
 
 ### NAME IT {.unnumbered .fm-step}
 
-The speeds come from a [mixture](https://en.wikipedia.org/wiki/Mixture_distribution) of three normal distributions, one per modem $k$, each with its own share of the sessions ($\pi_k$):
+Each database $k$ holds $n_k$ alleles, and its sizes follow their own density, $f_k(x)$. The stacked graph draws the count density of all the alleles together:
 
 $$
-f(x) = \sum_{k} \pi_k \, \text{Normal}(x; \, \mu_k, \sigma_k)
+c(x) = \sum_{k} n_k \, f_k(x)
 $$
 
-with $\pi = (0.09, 0.51, 0.40)$, $\mu = (13, 25.5, 42)$, and $\sigma = (0.7, 1.5, 6)$ (the formula ignores the handful of sessions that `pmin()` caps). The filled density shows each modem's slice of that sum, which is [Bayes' theorem](https://en.wikipedia.org/wiki/Bayes%27_theorem) drawn as a picture:
+The filled density shows each database's slice of that sum, which is [Bayes' theorem](https://en.wikipedia.org/wiki/Bayes%27_theorem) drawn as a picture:
 
 $$
-P(\text{modem } k \mid x) = \frac{\pi_k \, \text{Normal}(x; \, \mu_k, \sigma_k)}{f(x)}
+P(\text{database } k \mid x) = \frac{n_k \, f_k(x)}{c(x)}
 $$
 
-At 29 kbps, the 14.4k curve is essentially zero, so the share splits between the other two: $0.51 \times \text{Normal}(29; 25.5, 1.5)$ for 28.8k and $0.40 \times \text{Normal}(29; 42, 6)$ for 56k. That works out to about 78% for 28.8k and 22% for 56k, close to the split the filled graph shows at the dashed line. Try raising the 56k share in `sample()` and the 56k band at 29 kbps grows, even though no modem got faster.
+Our alleles are spread evenly inside each bin. So inside a bin, $n_k f_k(x)$ is just the database's count in that bin divided by the bin's width. The width cancels, which leaves a simple share: the bin's count for $k$ divided by the bin's total.
+
+Bin 21 holds 11 Canadian, 11 Swiss, 11 French, and 13 Spanish alleles, or 24%, 24%, 24%, and 28%. The graph at the dashed line borrows from bin 20 next door, because the density smooths across bins. Bins 20 and 21 together hold 29, 23, 21, and 31 alleles, about 28%, 22%, 20%, and 30%, close to what the filled graph shows.
 
 
 ### CHANGE IT {.unnumbered .fm-step}
 
-So far the filled graph shows what we expect: each modem's band is widest where its speeds land, and 56k owns the fast end. But the first 56k modems only went on sale in February 1997. Suppose we sample 600 sessions from October 1997, when fewer than 1 in 5 of these users owned one. More people were still on 14.4k and 28.8k, and each modem's speeds stay the same. We should see the 56k band shrink.
+So far the bands run nearly flat, because the four databases are alike. Table 4.4 of the report counts the same D2S44 bins in another database: the FBI's US White database, with 1,584 alleles. US Whites are mostly of European ancestry too, so their alleles should spread out like the other four. Let's pool the four European databases into one group and compare it with the US White database. We should see two flat bands, each at its share of the alleles.
 
 ```{r}
 #| label: change_data_fill_density
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1998) # <1>
-modem_early <- tibble(
-  session_id = 1:600,
-  modem = sample(
-    c("14.4k", "28.8k", "56k"), 600,
-    replace = TRUE,
-    prob = c(0.16, 0.65, 0.19) # <2>
-    ),
-  speed_kbps = round(
-    case_when( # <3>
-      modem == "14.4k" ~ pmin(rnorm(600, mean = 13, sd = 0.7), 14.4),
-      modem == "28.8k" ~ pmin(rnorm(600, mean = 25.5, sd = 1.5), 28.8),
-      TRUE ~ pmin(rnorm(600, mean = 42, sd = 6), 53.3)
-      ),
-    1
-    )
-  ) |>
-  mutate(modem = factor(modem, levels = c("14.4k", "28.8k", "56k")))
-modem_early |> 
-  count(modem) |> 
+set.seed(1996) # <1>
+d2s44_us <- d2s44_bins |>
+  mutate(
+    European = Canadian + Swiss + French + Spanish, # <2>
+    `US White` = c(5, 24, 38, 73, 55, 197, 170, 131, 79, # <3>
+      131, 60, 65, 63, 136, 141, 119, 36, 27)) |>
+  pivot_longer(c(`US White`, European), names_to = "database",
+    values_to = "n") |>
+  uncount(n) |>
+  mutate(
+    fragment_bp = round(runif(n(), min = bp_low, max = bp_high)),
+    database = factor(database, levels = c("US White", "European")))
+d2s44_us |>
+  count(database) |>
   mutate(share = n / sum(n))
 ```
 1. Same seed as above
-2. October 1997 survey shares
-3. Same speeds for each modem as above
+2. The four databases from Table 4.5, pooled
+3. Table 4.4 counts for bins 4 to 21
 
-Below we redraw the same filled density graph with the 1997 sessions.
+Below we redraw the same filled density graph with the two groups.
 
 ```{r}
 #| label: change_graph_fill_density
 #| code-fold: show
 #| eval: true
 #| echo: true
-ggplot(data = modem_early, 
-       aes(x = speed_kbps, 
+ggplot(data = d2s44_us,
+       aes(x = fragment_bp,
            after_stat(count),
-          fill = modem)) +
-      geom_density(position = "fill") + 
+          fill = database)) +
+      geom_density(position = "fill") +
   labs_fill_density
 ```
 
 ```{r}
 #| label: change_numbers_fill_density
 #| include: false
-early_layer <- ggplot2::get_layer_data(
-  ggplot(modem_early, aes(x = speed_kbps, after_stat(count), fill = modem)) +
-    geom_density(position = "fill"))
-early_56k <- early_layer |> 
-  filter(group == 3) |> 
+us_layer <- ggplot2::get_layer_data(
+  ggplot(d2s44_us, aes(x = fragment_bp, after_stat(count), fill = database)) +
+    geom_density(position = "fill")) |>
+  filter(group == 1) |>
   mutate(share = ymax - ymin)
-n_56k <- sum(modem_early$modem == "56k")
-start_56k <- max(early_56k$x[early_56k$share <= 0.5])
-width_56k <- (max(early_layer$x) - start_56k) / diff(range(early_layer$x))
-share_29 <- function(layer) {
-  slice <- layer |> filter(group == 3, abs(x - 29) == min(abs(x - 29)))
-  slice$ymax - slice$ymin
-}
-before_29 <- share_29(ggplot2::get_layer_data(ggp2_fill_density))
-after_29 <- share_29(early_layer)
+us_overall <- mean(d2s44_us$database == "US White")
+us_low <- slice_min(us_layer, share, n = 1, with_ties = FALSE)
+us_high <- slice_max(us_layer, share, n = 1, with_ties = FALSE)
+bin_total <- d2s44_us |> count(bin)
 ```
 
-Only `r n_56k` of the 600 sessions (`r round(100 * n_56k / 600, 1)` percent) used a 56k modem. Yet the 56k band holds most of every slice above `r round(start_56k)` kbps, about `r round(100 * width_56k)` percent of the graph's width. At 29 kbps its share fell from `r round(100 * before_29)` to `r round(100 * after_29)` percent.
+The US White database holds `r round(100 * us_overall)`% of all the alleles, but its band doesn't run flat. It falls to `r round(100 * us_low$share)`% near `r format(round(us_low$x), big.mark = ",")` base pairs and climbs to `r round(100 * us_high$share)`% near `r format(round(us_high$x), big.mark = ",")` base pairs.
 
-The filled graph stretches every slice to 100%, so `r n_56k` fast sessions get the same height as hundreds of slow ones. It shows the share at each speed, but it hides how many sessions stand behind that share. I've found it's worth drawing the stacked counts next to a filled density graph, so readers can see where the data runs thin.
+Some of that swing is real, because no two samples of people match bin for bin. But the highest point sits at the short end, where the data runs thin. Bin 4 holds `r bin_total$n[bin_total$bin == 4]` alleles across both groups, while bin 9 holds `r bin_total$n[bin_total$bin == 9]`. The filled graph stretches every slice to 100%, so a handful of alleles gets the same height as hundreds. I've found it's worth drawing the stacked counts next to a filled density graph, so readers can see where the data runs thin.
 
 
 ## Grammar
@@ -349,9 +388,9 @@ The filled graph stretches every slice to 100%, so `r n_56k` fast sessions get t
 
   -   Initialize the graph with `ggplot()` and provide `data`
 
-  -   Map the `speed_kbps` to the `x` and add  `after_stat(count)` 
+  -   Map the `fragment_bp` to the `x` and add  `after_stat(count)`
 
-  -   Map `modem` to `fill`  
+  -   Map `database` to `fill`
 
   -   *Inside* the `geom_density()` function, set `position` to `"fill"`
 
@@ -360,23 +399,23 @@ The filled graph stretches every slice to 100%, so `r n_56k` fast sessions get t
 #| label: code_graph_fill_density
 #| code-fold: show
 #| eval: false
-#| echo: true 
+#| echo: true
 #| warning: false
 #| message: false
 #| out-height: '100%'
 #| out-width: '100%'
 labs_fill_density <- labs(
-  title = "Dial up connections",
-  caption = "Simulated data",
-  subtitle = "Share of sessions from each modem at every speed",
-  x = "Connection speed (kbps)",
-  fill = "Modem")
-ggp2_fill_density <- ggplot(data = modem_sessions, 
-       aes(x = speed_kbps, 
+  title = "DNA databases",
+  caption = "Simulated from NRC (1996), Table 4.5",
+  subtitle = "Share of D2S44 alleles from each database at every size",
+  x = "Fragment size (base pairs)",
+  fill = "Database")
+ggp2_fill_density <- ggplot(data = d2s44_alleles,
+       aes(x = fragment_bp,
            after_stat(count),
-          fill = modem)) +
-      geom_density(position = "fill") 
-ggp2_fill_density + 
+          fill = database)) +
+      geom_density(position = "fill")
+ggp2_fill_density +
   labs_fill_density
 ```
 
@@ -393,18 +432,20 @@ ggp2_fill_density +
 #| out-height: '100%'
 #| out-width: '100%'
 labs_fill_density <- labs(
-  title = "Dial up connections",
-  caption = "Simulated data",
-  subtitle = "Share of sessions from each modem at every speed",
-  x = "Connection speed (kbps)",
-  fill = "Modem")
-ggp2_fill_density <- ggplot(data = modem_sessions, 
-       aes(x = speed_kbps, 
+  title = "DNA databases",
+  caption = "Simulated from NRC (1996), Table 4.5",
+  subtitle = "Share of D2S44 alleles from each database at every size",
+  x = "Fragment size (base pairs)",
+  fill = "Database")
+ggp2_fill_density <- ggplot(data = d2s44_alleles,
+       aes(x = fragment_bp,
            after_stat(count),
-          fill = modem)) +
-      geom_density(position = "fill") 
-ggp2_fill_density + 
+          fill = database)) +
+      geom_density(position = "fill")
+ggp2_fill_density +
   labs_fill_density
 ```
 
-[^count-density]: The count density, `after_stat(count)`, is the density multiplied by the number of sessions in the group. Its units are sessions per kbps, and the area under each curve equals the number of sessions in that modem's group.
+[^count-density]: The count density, `after_stat(count)`, is the density multiplied by the number of alleles in the group. Its units are alleles per base pair, and the area under each curve equals the number of alleles in that database.
+
+[^dna-101]: The example comes from [Thirty years of DNA forensics](https://cen.acs.org/analytical-chemistry/Thirty-years-DNA-forensics-DNA/95/i37) (C&EN, 2017). Labs today count the repeats at 20 markers directly. In the 1990s they measured the length of a few longer markers, which is the data in this chapter.
