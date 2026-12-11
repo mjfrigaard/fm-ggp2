@@ -16,14 +16,16 @@ source("_common.R")
 # use font
 showtext::showtext_auto()
 # set theme
-ggplot2::theme_set(ggrewindr::theme_toys("bopit",
+ggplot2::theme_set(ggrewindr::theme_cars("travtek",
     base_size = 13))
 ```
 
 ::: {.callout-tip collapse="true" appearance="simple"}
-## Theme: `theme_toys("bopit")`
+## Theme: `theme_cars("travtek")` and `theme_cars("crt")`
 
-Graphs in this chapter use `ggrewindr::theme_toys("bopit")`, built from the Bop It toy: a deep purple background, a yellow frame and title, yellow, blue, green, orange, and pink marks, a purple to yellow continuous scale, and an Arvo title.
+Graphs in this chapter use `ggrewindr::theme_cars("travtek")`, built from TravTek (1992), the in-car navigation test run in 100 Oldsmobile Toronados in Orlando: a black dashboard, a charcoal CRT, cyan touchscreen button strips, cyan, green, yellow, and red map marks, and a yellow Cousine title like the welcome screen.
+
+The graphs in **Even more info** use `ggrewindr::theme_cars("crt")`, built from the late 80s GM CRT touchscreen in the photo below: a dark bezel, a blue screen with a green grid, orange button strips, green, orange, white, and pink marks, and a Barlow Condensed title.
 :::
 
 :::: {.callout-note collapse="false" icon=false}
@@ -41,59 +43,48 @@ Graphs in this chapter use `ggrewindr::theme_toys("bopit")`, built from the Bop 
 #| fig-align: right
 library(ggplot2)
 library(dplyr)
-library(faux)
-make_group <- function(group, n, mu, sd, r) {
-  faux::rnorm_multi(n = n, mu = c(bop_ms = mu[1], twist_ms = mu[2]),
-                    sd = sd, r = r) |>
-    mutate(age_group = group)
-}
-set.seed(1996)
-bopit_players <- bind_rows(
-  make_group("Teens", 150, mu = c(350, 400), sd = c(30, 35), r = 0.6),
-  make_group("Kids", 150, mu = c(480, 560), sd = c(40, 45), r = 0.7),
-  make_group("Parents", 150, mu = c(630, 720), sd = c(50, 60), r = 0.5)) |>
-  mutate(player_id = row_number(),
-         age_group = factor(age_group, levels = c("Teens", "Kids", "Parents")),
-         across(c(bop_ms, twist_ms), round)) |>
-  select(player_id, age_group, bop_ms, twist_ms)
-# x limits
-x_min <- min(bopit_players$bop_ms) - 50
-x_max <- max(bopit_players$bop_ms) + 50
-# y limits
-y_min <- min(bopit_players$twist_ms) - 50
-y_max <- max(bopit_players$twist_ms) + 50
+set.seed(2000)
+gps_fixes <- tibble(
+  fix_id = 1:576,
+  day = factor(rep(c("May 1 (SA on)", "May 3 (SA off)"), each = 288),
+               levels = c("May 1 (SA on)", "May 3 (SA off)")),
+  sd_m = rep(c(45.0, 6.3) / 2.45, each = 288),
+  east_m = round(rnorm(576, mean = 0, sd = sd_m), 1),
+  north_m = round(rnorm(576, mean = 0, sd = sd_m), 1)) |>
+  select(fix_id, day, east_m, north_m)
+lim_m <- max(abs(c(gps_fixes$east_m, gps_fixes$north_m))) + 5
 labs_dnsty_2d <- labs(
-  title = "Bop It reaction times",
-  subtitle = "Milliseconds to respond to each command",
+  title = "GPS fixes at Erlanger, Kentucky",
+  subtitle = "24 hours with and without Selective Availability, May 2000",
   caption = "Simulated data",
-  x = "'Bop it!' (ms)",
-  y = "'Twist it!' (ms)"
+  x = "Meters east of the antenna",
+  y = "Meters north of the antenna"
 )
 ggp2_dnsty_2d_fill <- ggplot(
-  data = bopit_players,
+  data = gps_fixes,
   mapping = aes(
-    x = bop_ms,
+    x = east_m,
+    y = north_m,
     fill = after_stat(level),
-    y = twist_ms
+    group = day
   )
 ) +
-  # expand limits
   expand_limits(
-    x = c(x_min, x_max),
-    y = c(y_min, y_max)
+    x = c(-lim_m, lim_m),
+    y = c(-lim_m, lim_m)
   ) +
-  # stat polygon
   stat_density_2d(
     geom = "polygon",
-    color = "#23123F",
+    contour_var = "ndensity",
+    color = "#1C1D1E",
     linewidth = 0.15
   ) +
-  # gradient
   scale_fill_gradient(
-    low = "#5B2A9A",
-    high = "#FFD400",
+    low = "#383B3D",
+    high = "#ECE57A",
     guide = "none"
-  )
+  ) +
+  coord_equal()
 ggp2_dnsty_2d_fill +
   labs_dnsty_2d
 ```
@@ -135,8 +126,6 @@ Install packages.
 #| warning: false
 #| message: false
 #| results: hide
-install.packages("faux")
-library(faux)
 library(ggplot2)
 library(dplyr) # <1>
 ```
@@ -146,111 +135,125 @@ library(dplyr) # <1>
 
 ### DATA {.unnumbered .fm-label}
 
-*Bop It* (1996) shouted commands at you ("Bop it!", "Twist it!", "Pull it!") and sped up until you missed one. We'll simulate the reaction times (in milliseconds) of 450 players to the "Bop it!" (`bop_ms`) and "Twist it!" (`twist_ms`) commands. A player who's quick on one command tends to be quick on the other, so we'll draw the two times in pairs with [`faux::rnorm_multi()`](https://debruine.github.io/faux/reference/rnorm_multi.html). The `make_group()` function does this for one age group at a time, with its own means (`mu`), standard deviations (`sd`), and correlation (`r`). Teens are the fastest, parents are the slowest, and kids land in between.
+The [Global Positioning System](https://en.wikipedia.org/wiki/Global_Positioning_System) (GPS) was built for the U.S. military, but anyone with a receiver could use it. For most of the 90s, civilians use of GPS came with a catch: [Selective Availability](https://en.wikipedia.org/wiki/Error_analysis_for_the_Global_Positioning_System#Selective_availability) (SA), which was an error added on purpose so that civilian receivers would wander around their true location. 
+
+However, the military turned SA off during the Gulf War, because troops were short on military receivers and had to use civilian ones.[^turn-sa-off] At midnight on May 1, 2000, following an announcement by President Bill Clinton, SA was set to zero for good.
+
+> "*This increase in accuracy will allow new GPS applications to emerge and continue to enhance the lives of people around the world.*" — [President Bill Clinton](https://clintonwhitehouse4.archives.gov/WH/EOP/OSTP/html/0053_2.html), May 1, 2000
+
+[^turn-sa-off]: Read more about this in [GPS navigation: from the Gulf War to civvy street](https://www.sciencemuseum.org.uk/objects-and-stories/gps-navigation-gulf-war-civvy-street)
+
+A GPS reference station in [Erlanger, Kentucky](https://archive.gps.gov/systems/gps/modernization/sa/data/) recorded the change. Its antenna never moved, so every fix that landed somewhere else was error. On May 1 (with SA), 95% of the fixes fell within 45.0 meters of the antenna. On May 3 (without SA), 95% fell within 6.3 meters.
+
+Now, imagine you're in one of the 25 people who rented one of 100 modified 1992 Toronado Troféos with the TravTek navigation system for a test drive. You want to see how far off your GPS receiver is from the reference station in Kentucky, so you record your fixes every five minutes.
+
+::: {.column-margin}
+
+![1990 Oldsmobile Toronado Troféo (source: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:1990_Oldsmobile_Toronado_Trof%C3%A9o,_front_right_(Hershey_2019).jpg), CC BY-SA 3.0)](https://upload.wikimedia.org/wikipedia/commons/thumb/7/76/1990_Oldsmobile_Toronado_Trof%C3%A9o%2C_front_right_%28Hershey_2019%29.jpg/960px-1990_Oldsmobile_Toronado_Trof%C3%A9o%2C_front_right_%28Hershey_2019%29.jpg){fig-alt="A dark blue 1990 Oldsmobile Toronado Troféo two door coupe parked in a lot, seen from the front right. It has a long hood, hidden headlights behind a dark front panel, and silver wheel covers."}
+
+:::
+
+![The Toronado's dashboard touchscreen (source: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Oldsmobile_CRT.jpg), CC BY-SA 4.0)](https://upload.wikimedia.org/wikipedia/commons/5/59/Oldsmobile_CRT.jpg){fig-align="center" width="60%" fig-alt="A small CRT screen in a gray Oldsmobile dashboard, framed by radio and climate buttons on the left and STATUS, INFO, NAVIG, DATE TIME, and TRIP COMP buttons on the right. The screen reads NAVIGATION and 2:18 PM above a compass strip from SE to SW and a green grid road."}
+
+You record meters east (`east_m`) and meters north (`north_m`) of the antenna. Each direction gets its own `rnorm()` draw centered on zero, and the spread (`sd_m`) for each day comes from the published 95% radius (we'll see where the `2.45` comes from in **NAME IT**). Real SA error drifted slowly from minute to minute, so a real day of fixes traces loops; our independent draws keep the same spread without the loops.
 
 ```{r}
 #| label: data_code_geom_density_2d
 #| code-fold: show
 #| eval: true
 #| echo: true
-make_group <- function(group, n, mu, sd, r) { # <1>
-  faux::rnorm_multi(n = n,
-    mu = c(bop_ms = mu[1], twist_ms = mu[2]), # <2>
-    sd = sd, # <3>
-    r = r # <4>
-    ) |>
-    mutate(age_group = group)
-}
-set.seed(1996) # <5>
-bopit_players <- bind_rows(
-  make_group("Teens", 150, mu = c(350, 400), sd = c(30, 35), r = 0.6), # <6>
-  make_group("Kids", 150, mu = c(480, 560), sd = c(40, 45), r = 0.7), # <7>
-  make_group("Parents", 150, mu = c(630, 720), sd = c(50, 60), r = 0.5) # <8>
+set.seed(2000) # <1>
+gps_fixes <- tibble(
+  fix_id = 1:576, # <2>
+  day = factor(rep(c("May 1 (SA on)", "May 3 (SA off)"), each = 288), # <3>
+               levels = c("May 1 (SA on)", "May 3 (SA off)")),
+  sd_m = rep(c(45.0, 6.3) / 2.45, each = 288), # <4>
+  east_m = round(rnorm(576, mean = 0, sd = sd_m), 1), # <5>
+  north_m = round(rnorm(576, mean = 0, sd = sd_m), 1) # <6>
   ) |>
-  mutate(
-    player_id = row_number(), # <9>
-    age_group = factor(age_group, levels = c("Teens", "Kids", "Parents")), # <10>
-    across(c(bop_ms, twist_ms), round) # <11>
-    ) |>
-  select(player_id, age_group, bop_ms, twist_ms)
-glimpse(bopit_players)
+  select(fix_id, day, east_m, north_m)
+glimpse(gps_fixes)
 ```
-1. Simulates one age group
-2. Average reaction times (milliseconds)
-3. Spread of each reaction time
-4. Correlation between bop and twist times
-5. Same 450 players every time the code runs
-6. Fastest group
-7. In the middle
-8. Slowest group
-9. One row per player
-10. Fastest to slowest
-11. Whole milliseconds
+1. Same 576 fixes every time the code runs
+2. One row per fix
+3. 288 fixes a day, one every five minutes
+4. Published 95% radius (meters) divided by 2.45
+5. Error east (negative is west)
+6. Error north (negative is south)
 
 ## Distribution
 
-A density contour is a map of where the points are crowded. Each contour line connects spots with the same density, like the lines on a hiking map connect spots at the same elevation. The Bop It data has three hills (one for each age group), and each hill has the shape of a bivariate normal distribution. Below we'll move from the players, to a picture, to the formula.
+A density contour is a map of where the points are crowded. Each contour line connects spots with the same density, like the lines on a hiking map connect spots at the same elevation. The GPS data has two hills centered on the antenna: a low, wide one for May 1 and a tall, narrow one for May 3. Below we'll move from the fixes, to a picture, to the formula.
 
 ### COUNT IT {.unnumbered .fm-step}
 
-Start with the first two players in each age group.
+Start with the first two fixes on each day.
 
 ```{r}
 #| label: count_values_dnsty_2d
 #| code-fold: show
 #| eval: true
 #| echo: true
-bopit_players |>
-  group_by(age_group) |>
+gps_fixes |>
+  group_by(day) |>
   slice_head(n = 2)
 ```
 
-Below we calculate the center, spread, and correlation for each age group.
+Below we calculate the spread in each direction, the correlation between them, and the distance that holds 95% of each day's fixes.
 
 ```{r}
 #| label: count_summary_dnsty_2d
 #| code-fold: show
 #| eval: true
 #| echo: true
-bopit_stats <- bopit_players |>
-  group_by(age_group) |>
-  summarise(mean_bop = mean(bop_ms), mean_twist = mean(twist_ms),
-            sd_bop = sd(bop_ms), sd_twist = sd(twist_ms),
-            r = cor(bop_ms, twist_ms))
-bopit_stats
+gps_stats <- gps_fixes |>
+  mutate(dist_m = sqrt(east_m^2 + north_m^2)) |>
+  group_by(day) |>
+  summarise(sd_east = sd(east_m), sd_north = sd(north_m),
+            r = cor(east_m, north_m),
+            radius_95 = quantile(dist_m, 0.95))
+gps_stats
 ```
 
-The teens average about `r round(bopit_stats$mean_bop[1])` milliseconds to bop and the parents average about `r round(bopit_stats$mean_bop[3])`. The groups are far enough apart that they form separate crowds, but close enough that their edges overlap.
+On May 1, 95% of our fixes land within `r round(gps_stats$radius_95[1], 1)` meters of the antenna; on May 3, within `r round(gps_stats$radius_95[2], 1)` meters (the station's real numbers were 45.0 and 6.3). The correlations are close to zero, because an error to the east says nothing about an error to the north.
 
 ### DRAW IT {.unnumbered .fm-step}
 
-The graph below shows only the teens, with their points and their density contours. The contour lines are ellipses stacked inside each other, tilted because the two reaction times are correlated. The innermost ellipse surrounds the most crowded spot, right around the teens' means.
+The graph below shows only May 1, with its fixes and density contours. The contour lines are rough circles stacked inside each other, and the innermost one surrounds the most crowded spot, right on top of the antenna (the **X**). `coord_equal()` makes a meter east the same length as a meter north, so the circles look like circles.
 
 ```{r}
 #| label: draw_dnsty_2d
 #| code-fold: show
 #| eval: true
 #| echo: true
-teens <- bopit_players |>
-  filter(age_group == "Teens")
-ggplot(teens, aes(x = bop_ms, y = twist_ms)) +
-  geom_point(alpha = 1 / 2, color = "#1E90FF") +
-  geom_density_2d(color = "#FFD400") +
-  geom_point(data = filter(bopit_stats, age_group == "Teens"),
-             aes(x = mean_bop, y = mean_twist),
-             shape = 4, size = 5, stroke = 2, color = "#FF8C00") +
-  labs(x = "'Bop it!' (ms)", y = "'Twist it!' (ms)")
+sa_on <- gps_fixes |>
+  filter(day == "May 1 (SA on)")
+ggplot(sa_on, aes(x = east_m, y = north_m)) +
+  geom_point(alpha = 1 / 2, color = "#7EC5D7") +
+  geom_density_2d(color = "#ECE57A") +
+  annotate("point", x = 0, y = 0,
+           shape = 4, size = 5, stroke = 2, color = "#E07070") +
+  coord_equal() +
+  labs(x = "Meters east of the antenna", y = "Meters north of the antenna")
 ```
 
 ### NAME IT {.unnumbered .fm-step}
 
-Each age group's reaction times come from a [bivariate normal distribution](https://en.wikipedia.org/wiki/Multivariate_normal_distribution). Its density (the height of the hill) at any point depends on how far that point is from the center, measured in standard deviations and adjusted for the correlation:
+Each day's fixes come from a [bivariate normal distribution](https://en.wikipedia.org/wiki/Multivariate_normal_distribution). Its density (the height of the hill) at any point depends on how far that point is from the center, measured in standard deviations and adjusted for the correlation:
 
 $$
 f(x, y) = \frac{1}{2\pi \sigma_x \sigma_y \sqrt{1 - r^2}} \exp\left(-\frac{1}{2(1 - r^2)}\left[\frac{(x - \mu_x)^2}{\sigma_x^2} - \frac{2r(x - \mu_x)(y - \mu_y)}{\sigma_x \sigma_y} + \frac{(y - \mu_y)^2}{\sigma_y^2}\right]\right)
 $$
 
-Points where the part in square brackets takes the same value share the same density, and those points always form an ellipse. That's why the contours in **DRAW IT** are ellipses. With all three groups together, the density is a [mixture](https://en.wikipedia.org/wiki/Mixture_distribution) (one third of each group's hill), which is why the graph at the top of the page has three peaks. The `level` values that `ggplot2` reports are these heights estimated from the data, in units of "players per square millisecond" (tiny numbers, because a square millisecond is a very small area). Try changing the kids' `mu` to `c(380, 430)` and two of the hills merge into one.
+Points where the part in square brackets takes the same value share the same density, and those points form an ellipse. Our fixes have both means at zero (the antenna), the same $\sigma$ east and north, and $r = 0$, so the ellipses become circles, and the density only depends on the distance $d$ from the antenna:
+
+$$
+f(d) = \frac{1}{2\pi \sigma^2} \exp\left(-\frac{d^2}{2\sigma^2}\right)
+$$
+
+For this circular hill, the share of fixes within $d$ meters is $1 - e^{-d^2 / 2\sigma^2}$. Setting that share to 0.95 and solving gives $d = \sigma\sqrt{-2\ln(0.05)} \approx 2.45\sigma$, which is why **DATA** divides the published 95% radius by 2.45 to get each day's `sd_m`.
+
+The formula also shows why the May 3 hill is so tall: the peak height is $1 / 2\pi\sigma^2$, so a spread about seven times smaller makes a peak about fifty times taller. The `level` values that `ggplot2` reports are these heights estimated from the data, in units of "fixes per square meter." Try changing the May 3 radius from `6.3` to `45.0` and the two hills become the same.
 
 ## Grammar
 
@@ -260,13 +263,15 @@ Points where the part in square brackets takes the same value share the same den
 
   - Initialize the graph with `ggplot()` and provide `data`
 
-  - Create two values for extending the range of the `x` and `y` axis (`x_min`/`x_max` and `y_min`/`y_max`)
+  - Create one value for extending the range of both axes (`lim_m`)
 
-  - Map `bop_ms` to `x` and `twist_ms` to `y`
+  - Map `east_m` to `x` and `north_m` to `y`
 
-  - Add the `expand_limits()` function, assigning our stored values to `x` and `y`
+  - Add the `expand_limits()` function, assigning `-lim_m` and `lim_m` to `x` and `y`
 
-  - Add the `geom_density_2d()`
+  - Add the `geom_density_2d()`, mapping `day` to `color` and setting `contour_var` to `"ndensity"`
+
+  - Add `coord_equal()`, so a meter is the same length on both axes
 
 ```{r}
 #| label: code_graph_geom_density_2d
@@ -278,39 +283,43 @@ Points where the part in square brackets takes the same value share the same den
 #| out-height: '100%'
 #| out-width: '100%'
 labs_dnsty_2d <- labs( # <1>
-  title = "Bop It reaction times",
-  subtitle = "Milliseconds to respond to each command",
+  title = "GPS fixes at Erlanger, Kentucky",
+  subtitle = "24 hours with and without Selective Availability, May 2000",
   caption = "Simulated data",
-  x = "'Bop it!' (ms)",
-  y = "'Twist it!' (ms)"
+  x = "Meters east of the antenna",
+  y = "Meters north of the antenna",
+  color = "Day"
 )
 
-x_min <- min(bopit_players$bop_ms) - 50 # <2>
-x_max <- max(bopit_players$bop_ms) + 50
-y_min <- min(bopit_players$twist_ms) - 50 # <3>
-y_max <- max(bopit_players$twist_ms) + 50
+lim_m <- max(abs(c(gps_fixes$east_m, gps_fixes$north_m))) + 5 # <2>
 
 ggp2_dnsty_2d <- ggplot(
-  data = bopit_players,
+  data = gps_fixes,
   mapping = aes(
-    x = bop_ms,
-    y = twist_ms
+    x = east_m,
+    y = north_m
   )
 ) +
-  expand_limits( # <4>
-    x = c(x_min, x_max),
-    y = c(y_min, y_max)
+  expand_limits( # <3>
+    x = c(-lim_m, lim_m),
+    y = c(-lim_m, lim_m)
   ) +
-  geom_density_2d()
-ggp2_dnsty_2d + # <5>
+  geom_density_2d(
+    aes(color = day),
+    contour_var = "ndensity" # <4>
+  ) +
+  coord_equal() # <5>
+ggp2_dnsty_2d + # <6>
   labs_dnsty_2d
 ```
 1. Labels
-2. X limits
-3. Y limits
-4. Use our stored values
-5. Plot
+2. Farthest fix from the antenna, plus 5 meters
+3. Use our stored value
+4. Scale each day's hill to a peak of 1
+5. Same meters on both axes
+6. Plot
 
+Why `contour_var = "ndensity"`? By default, `geom_density_2d()` picks one set of contour heights for the whole graph. The May 3 hill is about fifty times taller (see **NAME IT**), so every height lands on the May 3 hill and the May 1 hill gets no lines at all. `"ndensity"` rescales each day's hill so its peak is 1, and both days get a full set of contours.
 
 ### GRAPH {.unnumbered .fm-label}
 
@@ -323,35 +332,36 @@ ggp2_dnsty_2d + # <5>
 #| out-height: '100%'
 #| out-width: '100%'
 #| layout-nrow: 1
-# x limits
-x_min <- min(bopit_players$bop_ms) - 50
-x_max <- max(bopit_players$bop_ms) + 50
-# y limits
-y_min <- min(bopit_players$twist_ms) - 50
-y_max <- max(bopit_players$twist_ms) + 50
+# limits
+lim_m <- max(abs(c(gps_fixes$east_m, gps_fixes$north_m))) + 5
 
 # labels
 labs_dnsty_2d <- labs(
-  title = "Bop It reaction times",
-  subtitle = "Milliseconds to respond to each command",
+  title = "GPS fixes at Erlanger, Kentucky",
+  subtitle = "24 hours with and without Selective Availability, May 2000",
   caption = "Simulated data",
-  x = "'Bop it!' (ms)",
-  y = "'Twist it!' (ms)"
+  x = "Meters east of the antenna",
+  y = "Meters north of the antenna",
+  color = "Day"
 )
 
 ggp2_dnsty_2d <- ggplot(
-  data = bopit_players,
+  data = gps_fixes,
   mapping = aes(
-    x = bop_ms,
-    y = twist_ms
+    x = east_m,
+    y = north_m
   )
 ) +
-  # use our stored values
+  # use our stored value
   expand_limits(
-    x = c(x_min, x_max),
-    y = c(y_min, y_max)
+    x = c(-lim_m, lim_m),
+    y = c(-lim_m, lim_m)
   ) +
-  geom_density_2d()
+  geom_density_2d(
+    aes(color = day),
+    contour_var = "ndensity"
+  ) +
+  coord_equal()
 # plot
 ggp2_dnsty_2d +
   labs_dnsty_2d
@@ -369,9 +379,11 @@ We're going to break down how to create the density contour layer-by-layer using
 
   - Build a base layer:
 
-    - Map `bop_ms` to `x` and `twist_ms` to `y`
+    - Map `east_m` to `x` and `north_m` to `y`
 
-    - Expand the `x` and `y` values with `expand_limits()` (using the values we created above)
+    - Expand the `x` and `y` values with `expand_limits()` (using the value we created above)
+
+    - Add `coord_equal()`
 
 
 ```{r}
@@ -380,23 +392,24 @@ We're going to break down how to create the density contour layer-by-layer using
 #| eval: true
 #| echo: true
 labs_sdens_2d <- labs(
-  title = "Bop It reaction times",
+  title = "GPS fixes at Erlanger, Kentucky",
   caption = "Simulated data",
-  x = "'Bop it!' (ms)",
-  y = "'Twist it!' (ms)",
-  color = "Age group"
+  x = "Meters east of the antenna",
+  y = "Meters north of the antenna",
+  color = "Day"
 )
 base_sdens_2d <- ggplot( # <1>
-  data = bopit_players,
+  data = gps_fixes,
   mapping = aes(
-    x = bop_ms,
-    y = twist_ms
+    x = east_m,
+    y = north_m
   )
 ) +
   expand_limits(
-    x = c(x_min, x_max),
-    y = c(y_min, y_max)
-  )
+    x = c(-lim_m, lim_m),
+    y = c(-lim_m, lim_m)
+  ) +
+  coord_equal()
 base_sdens_2d +
   labs_sdens_2d
 ```
@@ -406,11 +419,11 @@ base_sdens_2d +
 
 Add the `stat_density_2d()` layer:
 
-- *Inside* `aes()`, use [`after_stat()`](https://ggplot2.tidyverse.org/reference/aes_eval.html) to map `level` to `fill` (from Help, "*Evaluation after stat transformation will have access to the variables calculated by the stat, not the original mapped values.*")
+- *Inside* `aes()`, use [`after_stat()`](https://ggplot2.tidyverse.org/reference/aes_eval.html) to map `level` to `fill` (from Help, "*Evaluation after stat transformation will have access to the variables calculated by the stat, not the original mapped values.*"), and map `day` to `group` so each day gets its own hill
 
-- Set the `geom` to `"polygon"`
+- Set the `geom` to `"polygon"` and `contour_var` to `"ndensity"`
 
-- Change the `color` to the dark purple background (`#23123F`)
+- Change the `color` to the black dashboard background (`#1C1D1E`)
 
 - adjust the `linewidth` to `0.35`
 
@@ -422,9 +435,10 @@ Add the `stat_density_2d()` layer:
 #| echo: true
 stat_sdens_2d <- base_sdens_2d +
   stat_density_2d(
-    aes(fill = after_stat(level)),
+    aes(fill = after_stat(level), group = day),
     geom = "polygon",
-    color = "#23123F",
+    contour_var = "ndensity",
+    color = "#1C1D1E",
     linewidth = 0.35
   )
 stat_sdens_2d +
@@ -435,7 +449,7 @@ stat_sdens_2d +
 
 ***Where did levels come from?***
 
-*You probably noticed the `stat_density_2d()` produced a legend with `level`, and a series of values for the color gradient. These are the heights of the density 'hills' we described in the* **NAME IT** *section above (in players per square millisecond).*
+*You probably noticed the `stat_density_2d()` produced a legend with `level`, and a series of values for the color gradient. These are the heights of the density 'hills' we described in the* **NAME IT** *section above, rescaled by `"ndensity"` so each day's peak is 1.*
 
 Now that we have a color gradient for our contour lines, we can adjust the range of colors using `scale_fill_gradient()`
 
@@ -445,7 +459,7 @@ Now that we have a color gradient for our contour lines, we can adjust the range
 
 - `guide` let's us control the `legend`
 
-We'll set these to purple (`"#5B2A9A"`) and Bop It yellow (`"#FFD400"`)
+We'll set these to CRT charcoal (`"#383B3D"`) and welcome screen yellow (`"#ECE57A"`)
 
 ```{r}
 #| label: code_graph_fill_layer
@@ -454,8 +468,8 @@ We'll set these to purple (`"#5B2A9A"`) and Bop It yellow (`"#FFD400"`)
 #| echo: true
 fill_sdens_2d <- stat_sdens_2d +
   scale_fill_gradient(
-    low = "#5B2A9A",
-    high = "#FFD400",
+    low = "#383B3D",
+    high = "#ECE57A",
     guide = "legend"
   )
 fill_sdens_2d +
@@ -468,7 +482,7 @@ The bright areas in the contour lines are the areas with higher value density, b
 
   - Add a `geom_point()` layer
 
-    - *Inside* `aes()`, map `age_group` to `color` (this will tell us if the three bright areas represent the three age groups in the dataset)
+    - *Inside* `aes()`, map `day` to `color` (this will tell us which hill belongs to which day)
 
     - Set `size` to `2`
 
@@ -481,22 +495,24 @@ The bright areas in the contour lines are the areas with higher value density, b
 #| eval: true
 #| echo: true
 pnts_sdens_2d <- fill_sdens_2d + # <1>
-  geom_point(aes(color = age_group),
+  geom_point(aes(color = day),
     size = 2,
     alpha = 2 / 3
   ) +
-  scale_color_manual(values = c("#1E90FF", "#3CB043", "#FF5FA2"))
+  scale_color_manual(values = c("#7EC5D7", "#E07070"))
 pnts_sdens_2d + # <2>
   labs_sdens_2d
 ```
 1. `geom_point()`
 2. Final
 
-We set the point colors with `scale_color_manual()` so they stand out from the yellow and purple fill.
+We set the point colors with `scale_color_manual()` so they stand out from the yellow and charcoal fill. The May 3 fixes cover the small bright spot in the middle; the May 1 fixes spread across the whole wide hill.
 
 ## Even more info
 
-In the previous plot, we used the `age_group` variable in the `geom_point()` layer to identify the points using color. In the section below, we'll show more methods of displaying groups with density contour lines.
+In the previous plot, we used the `day` variable in the `geom_point()` layer to identify the points using color. In the section below, we'll show more methods of displaying groups with density contour lines.
+
+The graphs in this section switch from TravTek to the Toronado's CRT touchscreen by adding `ggrewindr::theme_cars("crt")` after the labels (a theme added to a graph overrides the one set with `theme_set()`).
 
 ### Groups
 
@@ -506,15 +522,15 @@ Initialize the graph with `ggplot()` and provide `data`
 
 Build a `geom_density_2d()` layer:
 
-  - Map `bop_ms` to `x` and `twist_ms` to `y`
+  - Map `east_m` to `x` and `north_m` to `y`
 
-  - Expand the limits using our adjusted min/max `x` and `y` values
+  - Expand the limits using our `lim_m` value
 
-  - Add the `geom_density_2d()`, mapping `age_group` to `color`
+  - Add the `geom_density_2d()`, mapping `day` to `color` and setting `contour_var` to `"ndensity"`
 
 Build the `geom_point()` layer:
 
-  - Map `age_group` to `color`
+  - Map `day` to `color`
 
   - set the `alpha` and remove the `legend`
 
@@ -524,35 +540,37 @@ Build the `geom_point()` layer:
 #| eval: true
 #| echo: true
 labs_dnsty_2d_grp <- labs(
-  title = "Bop It reaction times",
+  title = "GPS fixes at Erlanger, Kentucky",
   caption = "Simulated data",
-  x = "'Bop it!' (ms)",
-  y = "'Twist it!' (ms)",
-  color = "Age group"
+  x = "Meters east of the antenna",
+  y = "Meters north of the antenna",
+  color = "Day"
 )
 
 ggp2_dnsty_2d_grp <- ggplot(
-  data = bopit_players,
+  data = gps_fixes,
   mapping = aes(
-    x = bop_ms,
-    y = twist_ms
+    x = east_m,
+    y = north_m
   )
 ) +
   expand_limits(
-    x = c(x_min, x_max),
-    y = c(y_min, y_max)
+    x = c(-lim_m, lim_m),
+    y = c(-lim_m, lim_m)
   ) +
-  geom_density_2d(aes(color = age_group))
+  geom_density_2d(aes(color = day), contour_var = "ndensity") +
+  coord_equal()
 
 
 ggp2_dnsty_2d_pnts <- ggp2_dnsty_2d_grp +
-  geom_point(aes(color = age_group),
+  geom_point(aes(color = day),
     alpha = 2 / 3,
     show.legend = FALSE
   )
 
 ggp2_dnsty_2d_pnts +
-  labs_dnsty_2d_grp
+  labs_dnsty_2d_grp +
+  ggrewindr::theme_cars("crt", base_size = 13)
 ```
 
 ### Facets
@@ -563,9 +581,9 @@ ggp2_dnsty_2d_pnts +
 
   - Build the base/limits:
 
-    - Map `bop_ms` to `x` and `twist_ms` to `y`
+    - Map `east_m` to `x` and `north_m` to `y`
 
-    - Expand the limits using our adjusted min/max `x` and `y` values
+    - Expand the limits using our `lim_m` value
 
   - Build the `geom_density_2d_filled()` layer:
 
@@ -575,11 +593,11 @@ ggp2_dnsty_2d_pnts +
 
     - Set `aesthetics` to `"fill"`
 
-    - Provide a set of color `values` (this plot needs 10 values, so we create them with `colorRampPalette()`, which blends the dark purple panel color into Bop It yellow)
+    - Provide a set of color `values` (this plot needs 10 values, so we create them with `colorRampPalette()`, which blends the CRT's blue screen into its green grid)
 
   - Facet:
 
-    - Add `facet_wrap()`, and place `age_group` in the [`vars()`](https://ggplot2.tidyverse.org/reference/vars.html)
+    - Add `facet_wrap()`, and place `day` in the [`vars()`](https://ggplot2.tidyverse.org/reference/vars.html)
 
 ```{r}
 #| label: code_graph_facets
@@ -588,22 +606,22 @@ ggp2_dnsty_2d_pnts +
 #| echo: true
 #| fig-asp: 0.8
 labs_dnsty_2d_facet <- labs(
-  title = "Bop It reaction times",
-  subtitle = "By age group",
+  title = "GPS fixes at Erlanger, Kentucky",
+  subtitle = "By day",
   caption = "Simulated data",
-  x = "'Bop it!' (ms)",
-  y = "'Twist it!' (ms)"
+  x = "Meters east of the antenna",
+  y = "Meters north of the antenna"
 )
 ggp2_dnsty_2d_facet <- ggplot(
-  data = bopit_players,
+  data = gps_fixes,
   mapping = aes(
-    x = bop_ms,
-    y = twist_ms
+    x = east_m,
+    y = north_m
   )
 ) +
   expand_limits(
-    x = c(x_min, x_max),
-    y = c(y_min, y_max)
+    x = c(-lim_m, lim_m),
+    y = c(-lim_m, lim_m)
   ) +
   geom_density_2d_filled(
     linewidth = 0.30,
@@ -611,12 +629,14 @@ ggp2_dnsty_2d_facet <- ggplot(
   ) +
   scale_discrete_manual(
     aesthetics = "fill",
-    values = colorRampPalette(c("#2E1A52", "#FFD400"))(10)
+    values = colorRampPalette(c("#1418B8", "#3FD46E"))(10)
   ) +
-  facet_wrap(vars(age_group))
+  coord_equal() +
+  facet_wrap(vars(day))
 
 ggp2_dnsty_2d_facet +
   labs_dnsty_2d_facet +
+  ggrewindr::theme_cars("crt", base_size = 13) +
   theme(
     axis.text = element_text(size = 7),
     legend.position = "bottom",
@@ -625,25 +645,23 @@ ggp2_dnsty_2d_facet +
   )
 ```
 
-Setting `contour_var` to `"ndensity"` scales each panel's density so its highest point is `1`, which is why every age group gets the full range of colors.
+Both panels share the same axes, so the May 3 hill shrinks to a small bright spot over the antenna. Setting `contour_var` to `"ndensity"` scales each panel's density so its highest point is `1`, which is why both days get the full range of colors.
 
 ### Fill
 
-In the previous section, we defined the color values used in `geom_density_2d_filled()` with `scale_discrete_manual()`. Below we give an example using the default colors:
+In the previous section, we defined the color values used in `geom_density_2d_filled()` with `scale_discrete_manual()`. Below we give an example using the default colors with only the May 1 fixes (`sa_on` from **DRAW IT**), so the wide hill fills the panel:
 
   - Re-create the labels
 
   - Initialize the graph with `ggplot()` and provide `data`
 
-  - Build the base/limits:
-
-    - Map `bop_ms` to `x` and `twist_ms` to `y`
-
-    - Expand the limits using our adjusted min/max `x` and `y` values
+  - Map `east_m` to `x` and `north_m` to `y`
 
   - Add the `geom_density_2d()` layer
 
   - Add the `geom_density_2d_filled()`, setting `alpha` to `0.8`
+
+  - Add `coord_equal()`
 
 ```{r}
 #| label: code_graph_fill
@@ -651,36 +669,34 @@ In the previous section, we defined the color values used in `geom_density_2d_fi
 #| eval: true
 #| echo: true
 labs_dnsty_2d <- labs(
-  title = "Bop It reaction times",
+  title = "GPS fixes at Erlanger, Kentucky",
+  subtitle = "May 1, 2000 (SA on)",
   caption = "Simulated data",
-  x = "'Bop it!' (ms)",
-  y = "'Twist it!' (ms)"
+  x = "Meters east of the antenna",
+  y = "Meters north of the antenna"
 )
 
 ggp2_dnsty_2d <- ggplot(
-  data = bopit_players,
+  data = sa_on,
   mapping = aes(
-    x = bop_ms,
-    y = twist_ms
+    x = east_m,
+    y = north_m
   )
 ) +
-  expand_limits( # <1>
-    x = c(x_min, x_max),
-    y = c(y_min, y_max)
-  ) +
   geom_density_2d()
 
 ggp2_dnsty_2d_fill <- ggp2_dnsty_2d +
-  geom_density_2d_filled(alpha = 0.8)
+  geom_density_2d_filled(alpha = 0.8) +
+  coord_equal()
 
 ggp2_dnsty_2d_fill +
   labs_dnsty_2d +
+  ggrewindr::theme_cars("crt", base_size = 13) +
   theme(
     legend.text = element_text(size = 6),
     legend.title = element_text(size = 9, face = "bold")
   )
 ```
-1. Use our stored values
 
 ### Lines
 
@@ -688,7 +704,7 @@ We can also outline the contours by adding color to the lines using another `geo
 
   - Set `linewidth` to `0.30`
 
-  - Set `color` to `"#FFF6D6"`
+  - Set `color` to `"#D0E9FF"` (the CRT's screen text)
 
 ```{r}
 #| label: code_graph_lines
@@ -698,10 +714,11 @@ We can also outline the contours by adding color to the lines using another `geo
 ggp2_dnsty_2d_fill_lns <- ggp2_dnsty_2d_fill +
   geom_density_2d(
     linewidth = 0.30,
-    color = "#FFF6D6"
+    color = "#D0E9FF"
   )
 ggp2_dnsty_2d_fill_lns +
   labs_dnsty_2d +
+  ggrewindr::theme_cars("crt", base_size = 13) +
   theme(
     legend.text = element_text(size = 6),
     legend.title = element_text(size = 9, face = "bold")
