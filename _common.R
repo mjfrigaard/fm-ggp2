@@ -37,3 +37,19 @@ library(ggrewindr) # the 90s themes
 options(width = 50L,
   pillar.width = 50L)
 
+
+# trim white borders ----
+# fixed aspect plots (coord_equal(), coord_polar()) leave white bands
+# around the theme's background; use as a fig.process option to crop them
+trim_white <- function(path) {
+  if (!grepl("\\.png$", path)) return(path)
+  img <- png::readPNG(path)
+  if (length(dim(img)) < 3) return(path)
+  white <- apply(img[, , 1:3, drop = FALSE] > 0.99, c(1, 2), all)
+  rows <- which(!apply(white, 1, all))
+  cols <- which(!apply(white, 2, all))
+  if (length(rows) == 0) return(path)
+  img <- img[min(rows):max(rows), min(cols):max(cols), , drop = FALSE]
+  png::writePNG(img, path)
+  path
+}
