@@ -16,14 +16,14 @@ source("_common.R")
 # use font
 showtext::showtext_auto()
 # set theme
-ggplot2::theme_set(ggrewindr::theme_soda("bawls",
+ggplot2::theme_set(ggrewindr::theme_consoles("nes",
     base_size = 14))
 ```
 
 ::: {.callout-tip collapse="true" appearance="simple"}
-## Theme: `theme_soda("bawls")`
+## Theme: `theme_consoles("nes")`
 
-Graphs in this chapter use `ggrewindr::theme_soda("bawls")`, built from Bawls Guarana (1996): a cobalt blue bottle with raised bumps, a white logo, a silver cap, blue, silver, and violet marks, and a Libre Caslon Display title.
+Graphs in this chapter use `ggrewindr::theme_consoles("nes")`, built from the Nintendo Entertainment System (1985): a console gray background, a controller charcoal frame, red button, charcoal, and gray marks, and a Nintendo logo red title in the pixel font Press Start 2P.
 :::
 
 :::: {.callout-note collapse="false" icon=false}
@@ -43,36 +43,42 @@ library(ggstream)
 library(ggplot2)
 library(dplyr)
 library(tidyr)
-fads <- tibble(
-  fad = c("Slap bracelets", "Hypercolor", "Koosh balls", "Scrunchies"),
-  peak = c(1990.8, 1991.5, 1992.5, 1994),
-  spread = c(0.4, 0.6, 1.5, 2.2),
-  total = c(3000, 4000, 5000, 9000))
-set.seed(1991)
-fad_sales <- expand_grid(
-  month = seq(as.Date("1990-01-01"), as.Date("1999-12-01"), by = "month"),
-  fads) |>
+market <- tibble(
+  year = 1978:1990,
+  total = c(200, 330, 750, 2000, 3200, 1500, 400,
+            100, 400, 1100, 2300, 5000, 5000),
+  Atari = c(.75, .75, .75, .75, .58, .45, .40,
+            .50, .15, .12, .10, .08, .07),
+  Nintendo = c(0, 0, 0, 0, 0, 0, 0,
+               .05, .70, .70, .70, .75, .80)) |>
+  mutate(`Other makers` = 1 - Atari - Nintendo) |>
+  pivot_longer(c(Nintendo, Atari, `Other makers`),
+               names_to = "maker", values_to = "share")
+set.seed(1983)
+console_sales <- market |>
+  expand_grid(month_num = 1:12) |>
   mutate(
-    fad = factor(fad, levels = fads$fad),
-    t = lubridate::year(month) + (lubridate::month(month) - 1) / 12,
-    avg_sales = total / 12 * dnorm(t, mean = peak, sd = spread),
-    sales = rpois(n(), lambda = avg_sales)) |>
-  select(month, fad, avg_sales, sales)
+    month = as.Date(paste(year, month_num, 1, sep = "-")),
+    maker = factor(maker, levels = c("Nintendo", "Atari", "Other makers")),
+    avg_revenue = total * share / 12,
+    revenue = rpois(n(), lambda = avg_revenue)) |>
+  filter(!(maker == "Nintendo" & month < as.Date("1985-10-01"))) |>
+  select(month, maker, avg_revenue, revenue)
 labs_stream <- labs(
-    title = "90s fads",
-    caption = "Simulated data",
+    title = "The 1983 crash",
+    caption = "Simulated data based on Wikipedia, Video game crash of 1983",
     subtitle =
-        paste0("Monthly sales between ",
-            format(min(fad_sales$month), "%Y"),
+        paste0("U.S. console revenue between ",
+            format(min(console_sales$month), "%Y"),
             " and ",
-            format(max(fad_sales$month), "%Y")),
+            format(max(console_sales$month), "%Y")),
     x = "Month",
-    y = "Sales (thousands)",
-    fill = "Fad")
-ggp2_stream <- ggplot(data = fad_sales,
+    y = "Revenue (millions of dollars)",
+    fill = "Maker")
+ggp2_stream <- ggplot(data = console_sales,
     mapping = aes(x = month,
-                  y = sales,
-                  fill = fad)) +
+                  y = revenue,
+                  fill = maker)) +
     ggstream::geom_stream()
 ggp2_stream +
     labs_stream +
@@ -126,118 +132,122 @@ library(dplyr) # <1>
 library(tidyr) # <2>
 ```
 1. For data manipulation
-2. For `expand_grid()`
+2. For `expand_grid()` and `pivot_longer()`
 
 
 
 ### DATA {.unnumbered .fm-label}
 
-The 90s were a decade of fads that showed up overnight and vanished just as fast. Slap bracelets were banned from schools, Hypercolor shirts changed color when you touched them, and Koosh balls and scrunchies were everywhere.
+In the early 80s, Atari's 2600 owned the U.S. home console market, and Mattel (Intellivision), Coleco (ColecoVision), and Magnavox (Odyssey²) rushed in after it. Then came the [video game crash of 1983](https://en.wikipedia.org/wiki/Video_game_crash_of_1983): home video game revenue fell from about $3.2 billion to about $100 million in 1985, a drop of almost 97%. Nintendo test launched the [NES](https://en.wikipedia.org/wiki/Nintendo_Entertainment_System) in New York on October 18, 1985, and by 1989 U.S. sales had reached $5 billion, past the old peak.
 
-We'll simulate the monthly sales (in thousands) for four fads from 1990 through 1999. Each fad in `fads` gets a `peak` (the year it was most popular), a `spread` (how long it lasted, in years), and a `total` (how many it sold overall). The monthly average (`avg_sales`) follows a bell shaped curve around the peak, and `rpois()` draws the actual monthly sales.
+We'll simulate the monthly U.S. console revenue (in millions of dollars) for three makers from 1978 through 1990. Each year in `market` gets a `total` (the market's revenue that year) and a `share` for each maker. In 1982, the 2600 held 58% of the hardware market and the ColecoVision 17%, and Nintendo held about 70% of the market by 1988. The monthly average (`avg_revenue`) is the maker's slice of the year split evenly across twelve months, and `rpois()` draws the actual monthly revenue.
 
 ```{r}
 #| label: data_code_stream
 #| code-fold: show
 #| eval: true
 #| echo: true
-fads <- tibble(
-  fad = c("Slap bracelets", "Hypercolor", "Koosh balls", "Scrunchies"), # <1>
-  peak = c(1990.8, 1991.5, 1992.5, 1994), # <2>
-  spread = c(0.4, 0.6, 1.5, 2.2), # <3>
-  total = c(3000, 4000, 5000, 9000) # <4>
-  )
-set.seed(1991) # <5>
-fad_sales <- expand_grid(
-  month = seq(as.Date("1990-01-01"), as.Date("1999-12-01"), by = "month"), # <6>
-  fads # <7>
-  ) |>
+market <- tibble(
+  year = 1978:1990,
+  total = c(200, 330, 750, 2000, 3200, 1500, 400, # <1>
+            100, 400, 1100, 2300, 5000, 5000),
+  Atari = c(.75, .75, .75, .75, .58, .45, .40, # <2>
+            .50, .15, .12, .10, .08, .07),
+  Nintendo = c(0, 0, 0, 0, 0, 0, 0, # <3>
+               .05, .70, .70, .70, .75, .80)) |>
+  mutate(`Other makers` = 1 - Atari - Nintendo) |> # <4>
+  pivot_longer(c(Nintendo, Atari, `Other makers`),
+               names_to = "maker", values_to = "share") # <5>
+set.seed(1983) # <6>
+console_sales <- market |>
+  expand_grid(month_num = 1:12) |> # <7>
   mutate(
-    fad = factor(fad, levels = fads$fad), # <8>
-    t = lubridate::year(month) + (lubridate::month(month) - 1) / 12, # <9>
-    avg_sales = total / 12 * dnorm(t, mean = peak, sd = spread), # <10>
-    sales = rpois(n(), lambda = avg_sales) # <11>
-    ) |>
-  select(month, fad, avg_sales, sales)
-glimpse(fad_sales)
+    month = as.Date(paste(year, month_num, 1, sep = "-")),
+    maker = factor(maker, levels = c("Nintendo", "Atari", "Other makers")), # <8>
+    avg_revenue = total * share / 12, # <9>
+    revenue = rpois(n(), lambda = avg_revenue)) |> # <10>
+  filter(!(maker == "Nintendo" & month < as.Date("1985-10-01"))) |> # <11>
+  select(month, maker, avg_revenue, revenue)
+glimpse(console_sales)
 ```
-1. Four early 90s fads
-2. When each fad peaked
-3. How long each fad lasted (in years)
-4. Total sales over the decade
-5. Same monthly sales every time the code runs
-6. 120 months
-7. Every fad in every month
-8. Keep the order above
-9. Month as a decimal year
-10. Bell shaped rise and fall
-11. Monthly sales around the curve
+1. U.S. revenue each year (millions of dollars)
+2. Atari's share of each year
+3. Nintendo's share of each year
+4. Everyone else gets the rest
+5. One row per maker per year
+6. Same monthly revenue every time the code runs
+7. Every month of every year
+8. Keep this order
+9. The maker's slice of the year, split across 12 months
+10. Monthly revenue around that average
+11. No NES before the October 1985 launch
 
 ## Distribution
 
-A stream plot stacks each group's values on top of one another and lets the stack flow over time. Each fad's layer has its own shape: a quick spike for fads that burned out fast, and a long, low hump for fads that hung around. Below we'll move from the monthly sales, to a picture, to the formula, and see where those shapes come from.
+A stream plot stacks each group's values on top of one another and lets the stack flow over time. Here the whole stream swells into the early 80s, pinches almost shut in 1985, and swells again with a new color in it. Below we'll move from the monthly revenue, to a picture, to the formula, and see where that shape comes from.
 
 ### COUNT IT {.unnumbered .fm-step}
 
-Start with the first six months of Hypercolor sales in 1991.
+Start with Atari's first six months of 1983.
 
 ```{r}
 #| label: count_values_stream
 #| code-fold: show
 #| eval: true
 #| echo: true
-fad_sales |>
-  filter(fad == "Hypercolor", month >= as.Date("1991-01-01")) |>
+console_sales |>
+  filter(maker == "Atari", month >= as.Date("1983-01-01")) |>
   head(6)
 ```
 
-Sales wobble a little from month to month, but they climb toward the summer of 1991 right along with `avg_sales`. Below we total each fad's sales and find its best month.
+Every month of 1983 has the same `avg_revenue` (Atari's slice of the year divided by 12), and `revenue` wobbles a little around it. Below we total each maker's revenue and find its best month.
 
 ```{r}
 #| label: count_summary_stream
 #| code-fold: show
 #| eval: true
 #| echo: true
-fad_peaks <- fad_sales |>
-  group_by(fad) |>
-  summarise(total_sales = sum(sales),
-            best_month = month[which.max(sales)],
-            best_sales = max(sales))
-fad_peaks
+maker_peaks <- console_sales |>
+  group_by(maker) |>
+  summarise(total_revenue = sum(revenue),
+            best_month = month[which.max(revenue)],
+            best_revenue = max(revenue))
+maker_peaks
 ```
 
-Scrunchies sold the most overall (`r scales::comma(fad_peaks$total_sales[fad_peaks$fad == "Scrunchies"])` thousand), but slap bracelets had the biggest single month (`r fad_peaks$best_sales[fad_peaks$fad == "Slap bracelets"]` thousand). Selling the most and peaking the highest are two different things.
+Atari's best month came in `r format(maker_peaks$best_month[maker_peaks$maker == "Atari"], "%Y")` (`r maker_peaks$best_revenue[maker_peaks$maker == "Atari"]` million), right before the crash. Nintendo, which sold nothing until late 1985, still finished with the most revenue (`r scales::comma(maker_peaks$total_revenue[maker_peaks$maker == "Nintendo"])` million to Atari's `r scales::comma(maker_peaks$total_revenue[maker_peaks$maker == "Atari"])` million).
 
 ### DRAW IT {.unnumbered .fm-step}
 
-The graph below draws each fad's monthly sales as points and its `avg_sales` as a line. Every fad follows the same bell shaped curve. Slap bracelets and Hypercolor have narrow, tall bells, and scrunchies have a wide, short one.
+The graph below draws each maker's monthly revenue as points and its `avg_revenue` as a line (in the NES theme's dark mode, `mode = "dark"`, where the controller charcoal becomes the background). The line is a staircase: flat within a year, then a step up or down when the next year starts. Atari's stairs climb to 1982 and fall to almost nothing, and Nintendo's start in late 1985 and climb to the top of the graph.
 
 ```{r}
 #| label: draw_stream
 #| code-fold: show
 #| eval: true
 #| echo: true
-ggplot(fad_sales, aes(x = month, color = fad)) +
-  geom_point(aes(y = sales), alpha = 1 / 2, size = 1) +
-  geom_line(aes(y = avg_sales), linewidth = 1) +
-  facet_wrap(~ fad, ncol = 2) +
-  labs(x = "Month", y = "Sales (thousands)") +
+ggplot(console_sales, aes(x = month, color = maker)) +
+  geom_point(aes(y = revenue), alpha = 1 / 2, size = 1) +
+  geom_step(aes(y = avg_revenue), linewidth = 1) +
+  facet_wrap(~ maker, ncol = 1) +
+  labs(x = "Month", y = "Revenue (millions of dollars)") +
+  ggrewindr::theme_consoles("nes", mode = "dark", base_size = 14) +
   theme(legend.position = "none")
 ```
 
-A stream plot stacks these four bells on top of each other (and centers the stack), which is why the stream bulges in the early 90s and thins out by the end of the decade.
+A stream plot stacks these three staircases on top of each other, centers the stack, and smooths the steps, which is why the stream bulges in the early 80s, nearly vanishes in 1985, and comes back wider than before.
 
 ### NAME IT {.unnumbered .fm-step}
 
-The monthly sales are [Poisson](https://en.wikipedia.org/wiki/Poisson_distribution) counts, and the average for each month follows the shape of a [normal distribution](https://en.wikipedia.org/wiki/Normal_distribution) over time:
+The monthly revenue is a [Poisson](https://en.wikipedia.org/wiki/Poisson_distribution) count, and the average for each month comes from that year's market and the maker's share of it:
 
 $$
-\text{sales}_t \sim \text{Poisson}(\lambda_t), \quad \lambda_t = \frac{\text{total}}{12} \times \frac{1}{\text{spread}\sqrt{2\pi}} \, e^{-\frac{(t - \text{peak})^2}{2 \, \text{spread}^2}}
+\text{revenue}_t \sim \text{Poisson}(\lambda_t), \quad \lambda_t = \frac{\text{total}_{\text{year}} \times \text{share}_{\text{maker, year}}}{12}
 $$
 
-Here we only borrow the normal curve for its shape (it describes *when* the sales happen, not a random variable). The area under the whole curve is the `total`, so the height of the peak is $\frac{\text{total}}{12 \times \text{spread} \sqrt{2\pi}}$. Our ten years trim the tails, so the `avg_sales` we keep add up to a little less (`r scales::comma(round(sum(fad_sales$avg_sales[fad_sales$fad == "Slap bracelets"])))` of the `r scales::comma(fads$total[1])` for slap bracelets).
+Each step of the staircase in DRAW IT is one $\lambda$. In 1982 the market was `r scales::comma(3200)` million and Atari's share was `0.58`, so Atari's average is about `r round(3200 * 0.58 / 12)` million a month. A Poisson count has a variance equal to its mean, so the points scatter about $\sqrt{\lambda}$ (`r round(sqrt(3200 * 0.58 / 12))` million) around that step. In 1985 the whole market was `100` million, so Atari's average is only about `r round(100 * 0.50 / 12)` million a month.
 
-Slap bracelets sold `r fads$total[1]` thousand over a spread of `r fads$spread[1]` years, so their peak is about `r round(fads$total[1] / (12 * fads$spread[1] * sqrt(2 * pi)))` thousand a month. Scrunchies sold three times as much, but spread those sales over `r fads$spread[4]` years, so their peak is only about `r round(fads$total[4] / (12 * fads$spread[4] * sqrt(2 * pi)))` thousand a month. Try changing the `spread` for scrunchies to `0.5` and watch their layer turn into a spike.
+Try changing the 1983, 1984, and 1985 `total` values to `3200` (a market that never crashed) and watch the pinch in the middle of the stream disappear.
 
 ## Grammar
 
@@ -245,15 +255,15 @@ Slap bracelets sold `r fads$total[1]` thousand over a spread of `r fads$spread[1
 
   - Create labels with `labs()`
 
-    - Use `paste0()` in the `subtitle` to automatically update the years when `fad_sales` changes
+    - Use `paste0()` in the `subtitle` to automatically update the years when `console_sales` changes
 
   - Initialize the graph with `ggplot()` and provide `data`
 
-  - Map `month` to the `x`, `sales` to `y`, and `fad` to `fill`
+  - Map `month` to the `x`, `revenue` to `y`, and `maker` to `fill`
 
   - Add the `geom_stream()` layer
 
-  - Finally, move the legend with `theme(legend.position = "bottom")` and drop the `y` axis text with `axis.text.y = element_blank()`. The mirrored stream sits on both sides of 0, so half of those labels would show negative sales.
+  - Finally, move the legend with `theme(legend.position = "bottom")` and drop the `y` axis text with `axis.text.y = element_blank()`. The mirrored stream sits on both sides of 0, so half of those labels would show negative revenue.
 
 ```{r}
 #| label: code_graph_stream
@@ -265,21 +275,21 @@ Slap bracelets sold `r fads$total[1]` thousand over a spread of `r fads$spread[1
 #| out-height: '100%'
 #| out-width: '100%'
 labs_stream <- labs(
-    title = "90s fads",
-    caption = "Simulated data",
+    title = "The 1983 crash",
+    caption = "Simulated data based on Wikipedia, Video game crash of 1983",
     subtitle =
-        paste0("Monthly sales between ",
-            format(min(fad_sales$month), "%Y"),
+        paste0("U.S. console revenue between ",
+            format(min(console_sales$month), "%Y"),
             " and ",
-            format(max(fad_sales$month), "%Y")),
+            format(max(console_sales$month), "%Y")),
     x = "Month",
-    y = "Sales (thousands)",
-    fill = "Fad")
+    y = "Revenue (millions of dollars)",
+    fill = "Maker")
 
-ggp2_stream <- ggplot(data = fad_sales,
+ggp2_stream <- ggplot(data = console_sales,
     mapping = aes(x = month,
-                  y = sales,
-                  fill = fad)) +
+                  y = revenue,
+                  fill = maker)) +
     ggstream::geom_stream()
 ggp2_stream +
     labs_stream +
@@ -301,20 +311,20 @@ ggp2_stream +
 #| out-width: '100%'
 #| layout-nrow: 1
 labs_stream <- labs(
-    title = "90s fads",
-    caption = "Simulated data",
+    title = "The 1983 crash",
+    caption = "Simulated data based on Wikipedia, Video game crash of 1983",
     subtitle =
-        paste0("Monthly sales between ",
-            format(min(fad_sales$month), "%Y"),
+        paste0("U.S. console revenue between ",
+            format(min(console_sales$month), "%Y"),
             " and ",
-            format(max(fad_sales$month), "%Y")),
+            format(max(console_sales$month), "%Y")),
     x = "Month",
-    y = "Sales (thousands)",
-    fill = "Fad")
-ggp2_stream <- ggplot(data = fad_sales,
+    y = "Revenue (millions of dollars)",
+    fill = "Maker")
+ggp2_stream <- ggplot(data = console_sales,
     mapping = aes(x = month,
-                  y = sales,
-                  fill = fad)) +
+                  y = revenue,
+                  fill = maker)) +
     ggstream::geom_stream()
 ggp2_stream +
     labs_stream +
@@ -328,7 +338,7 @@ The [`ggstream` package](https://github.com/davidsjoberg/ggstream) has multiple 
 
 ### Type
 
-  - Map `fad` to `fill` (wrapped in `forcats::fct_rev()`)
+  - Map `maker` to `fill` (wrapped in `forcats::fct_rev()`)
 
   - We can adjust the look of the graph by setting the `type` argument in `geom_stream()`
 
@@ -336,9 +346,11 @@ The [`ggstream` package](https://github.com/davidsjoberg/ggstream) has multiple 
 
   - Adjust colors:
 
-    - `scale_fill_manual()`: Add colors as a named vector to `values`
+    - `scale_fill_manual()`: Add colors as a named vector to `values` (Nintendo red, Sega blue for the other makers, and gray for Atari)
 
-  - Finally, add the `fill` to the labels and move the legend with  `theme(legend.position = "bottom")`
+  - Switch to `theme_consoles("consolewars")`, the Sega vs. Nintendo look that followed the NES
+
+  - Finally, add the `fill` to the labels and move the legend with  `theme(legend.position = "bottom")` (after the complete theme, so it isn't overwritten)
 
 ```{r}
 #| label: code_graph_stream_prp
@@ -347,24 +359,24 @@ The [`ggstream` package](https://github.com/davidsjoberg/ggstream) has multiple 
 #| echo: true
 #| warning: false
 #| message: false
-fad_colors <- c("Slap bracelets" = "#FFE135",
-                "Hypercolor" = "#E0218A",
-                "Koosh balls" = "#2DBE60",
-                "Scrunchies" = "#1F9BFF")
-ggp2_stream_prp <- ggplot(data = fad_sales,
+wars_colors <- c("Nintendo" = "#E60012",
+                 "Atari" = "#B0B0B0",
+                 "Other makers" = "#427EFF")
+ggp2_stream_prp <- ggplot(data = console_sales,
     mapping = aes(x = month,
-                  y = sales,
-                  fill = forcats::fct_rev(fad))) +
+                  y = revenue,
+                  fill = forcats::fct_rev(maker))) +
     ggstream::geom_stream(type = "proportional") +
     scale_y_continuous(labels = scales::percent) +
-    scale_fill_manual(values = fad_colors)
+    scale_fill_manual(values = wars_colors)
 ggp2_stream_prp +
     labs_stream +
-    labs(y = "Share of sales", fill = "Fad") +
+    labs(y = "Share of revenue", fill = "Maker") +
+    ggrewindr::theme_consoles("consolewars", base_size = 14) +
     theme(legend.position = "bottom")
 ```
 
-The proportional stream shows each fad's *share* of the month's sales. Scrunchies take over the whole stream by the end of the decade, because their wide bell is the last one still selling.
+The proportional stream shows each maker's *share* of the month's revenue. It hides the crash completely (every month adds up to 100%), but it shows the handoff: Atari's share shrinks through 1982 and 1983, and Nintendo takes most of the market within a year of its launch.
 
 ### Sorting
 
@@ -376,21 +388,23 @@ To change how the categorical areas are sorted, adjust the sorting argument to e
 
 We can also add text labels using `ggstream::geom_stream_label()`:
 
-  - Map `fad` (wrapped in `forcats::fct_rev()`) to `label` globally
+  - Map `maker` (wrapped in `forcats::fct_rev()`) to `label` globally
 
   - Inside `ggstream::geom_stream_label()`:
 
-    - map `fad` to `color` and set the `size` to `3`
+    - map `maker` to `color` and set the `size` to `3`
 
-    - set `n_grid` to `1000` (the default grid of `100` points is smaller than our 120 months, which causes an error)
+    - set `n_grid` to `1000` (the default grid of `100` points is smaller than our 156 months, which causes an error)
 
     - Keep the labels out of the legend with `show.legend = FALSE` (the `fill` legend stays)
 
 Colors:
 
-  - Use `scale_fill_manual()` to manually set the values using the named `fad_colors` vector
+  - Use `scale_fill_manual()` to manually set the values using the named `genesis_colors` vector (taken from the *Sonic the Hedgehog* box art)
 
-  - Use `scale_color_manual()` to make the labels white, except dark plum on the light yellow slap bracelets layer
+  - Use `scale_color_manual()` to make every label white
+
+  - Switch to the light mode of the Sega Genesis theme with `theme_consoles("genesis", mode = "light")`
 
   - Finally, add the `fill` to the labels and move the legend with  `theme(legend.position = "bottom")`
 
@@ -401,29 +415,32 @@ Colors:
 #| echo: true
 #| warning: false
 #| message: false
-ggp2_stream_srt <- ggplot(data = fad_sales,
+genesis_colors <- c("Nintendo" = "#C81E42",
+                    "Atari" = "#151A1C",
+                    "Other makers" = "#29539A")
+ggp2_stream_srt <- ggplot(data = console_sales,
     mapping = aes(x = month,
-                  y = sales,
-                  fill = forcats::fct_rev(fad),
-                  label = forcats::fct_rev(fad))) +
+                  y = revenue,
+                  fill = forcats::fct_rev(maker),
+                  label = forcats::fct_rev(maker))) +
     ggstream::geom_stream(
         type = "ridge",
         sorting = "inside_out") +
     ggstream::geom_stream_label(
         type = "ridge",
-        mapping = aes(color = forcats::fct_rev(fad)),
+        mapping = aes(color = forcats::fct_rev(maker)),
         sorting = "inside_out",
         size = 3,
         n_grid = 1000,
         show.legend = FALSE) +
-    scale_fill_manual(values = fad_colors) +
-    scale_color_manual(values = c("Slap bracelets" = "#2A0A3D",
-                                  "Hypercolor" = "#FDF6FF",
-                                  "Koosh balls" = "#FDF6FF",
-                                  "Scrunchies" = "#FDF6FF"))
+    scale_fill_manual(values = genesis_colors) +
+    scale_color_manual(values = c("Nintendo" = "#FFFFFF",
+                                  "Atari" = "#FFFFFF",
+                                  "Other makers" = "#FFFFFF"))
 
 ggp2_stream_srt +
     labs_stream +
-    labs(fill = "Fad") +
+    labs(fill = "Maker") +
+    ggrewindr::theme_consoles("genesis", mode = "light", base_size = 14) +
     theme(legend.position = "bottom")
 ```
