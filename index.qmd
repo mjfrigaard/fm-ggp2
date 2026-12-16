@@ -34,22 +34,8 @@ I created this book as a quick reference to help me answer questions like:[^tidy
 
 Previous iterations of this manual used datasets from data packages, and a single, consistent plot theme. I've rebuilt the examples in this manual around simulated data, and each section has its own theme. 
 
-### Why simulated data? 
-
-Earlier versions borrowed datasets from packages like `palmerpenguins`, `fivethirtyeight`, and `ggplot2movies`. Those are great examples, but each one meant another package to install, and the shape of the data was whatever the package authors included. 
-
-After building hundreds of data visualizations since the first edition of this book, I've found myself asking questions like, "*What should this graph be showing?*" or "*What if the data were collected under slightly different conditions?*" Data visualization should be able to show us the unexpected and complicated. To do that, it's best to start by graphing what we expect. Each chapter graphs data that shows what to expect first, then changes the data to show the unexpected. 
-
-Simulating the data gives us control over the distribution and structure, something we can't get from real datasets. Building the distributions also forces us to think about each graph before we start drawing it. I recommend reading the code that creates the data in each chapter. It's usually only a few lines, and most of it uses base R (like `rnorm()`, `rpois()`, and `sample()`) or a handful of user-written packages (like [`faux`](https://debruine.github.io/faux/)).
-
-The data are simulated, but they're grounded in facts. The people, products, and events in each chapter are real. The data also follow the record: who ranked higher, when a trend rose or fell, and how the groups compare.
-
-For example, @sec-beeswa simulates games by three real Classic Tetris World Championship players. Jonas Neubauer won seven titles, so his games have the highest average score. Only the individual values are made up.
-
-The simulated data connects the numbers to the picture in a new **Distribution** section. Each one moves in four steps: COUNT IT looks at a handful of values, DRAW IT draws them as a bar model or annotated graph, NAME IT writes down the distribution behind them, and CHANGE IT changes the data and redraws the same graph. You’ll see why a histogram is shaped like a bell and why a box plot shows so many outliers, not just how to build them.
-
 ```{r}
-#| label: co_box_dev
+#| label: co_box_who_wrote_this
 #| echo: false
 #| results: asis
 #| eval: true
@@ -63,6 +49,20 @@ I used LLMs (only Claude from Anthropic) to research specific distribution topic
 I wrote all of the narrative, description, and code explanations, so the thoughts in the book are my own. Hopefully, the typos and/or grammatical errors serve as a signature of authenticity."
 )
 ```
+
+### Why use simulated data? 
+
+Earlier versions borrowed datasets from packages like `palmerpenguins`, `fivethirtyeight`, and `ggplot2movies`. Those are great examples, but each one meant another package to install, and the shape of the data was whatever the package authors included. 
+
+After building hundreds of data visualizations since the first edition of this book, I've found myself asking questions like, "*What should this graph be showing?*" or "*What if the data were collected under slightly different conditions?*" Data visualization should be able to show us the unexpected and complicated. To do that, it's best to start by graphing what we expect. Each chapter graphs data that shows what to expect first, then changes the data to show the unexpected. 
+
+Simulating the data gives us control over the distribution and structure, something we can't get from real datasets. Building the distributions also forces us to think about each graph before we start drawing it. I recommend reading the code that creates the data in each chapter. It's usually only a few lines, and most of it uses base R (like `rnorm()`, `rpois()`, and `sample()`) or a handful of user-written packages (like [`faux`](https://debruine.github.io/faux/)).
+
+The data are simulated, but they're grounded in facts. The people, products, and events in each chapter are real. The data also follow the record: who ranked higher, when a trend rose or fell, and how the groups compare.
+
+For example, @sec-beeswa simulates games by three real Classic Tetris World Championship players. Jonas Neubauer won seven titles, so his games have the highest average score. Only the individual values are made up.
+
+The simulated data connects the numbers to the picture in a new **Distribution** section. Each one moves in four steps: COUNT IT looks at a handful of values, DRAW IT draws them as a bar model or annotated graph, NAME IT writes down the distribution behind them, and CHANGE IT changes the data and redraws the same graph. You’ll see why a histogram is shaped like a bell and why a box plot shows so many outliers, not just how to build them.
 
 
 I also wanted the examples to be fun to read, so every dataset is a late 90s throwback. You'll find Talkboy messages, Blockbuster rentals, Pokémon starters, and Mario Kart 64 lap times, and each one is drawn with a matching theme (Windows 98, the original Game Boy, the Nintendo 64, and more). The themes live in the [`ggrewindr`](https://mjfrigaard.github.io/ggrewindr/) package, and the helpers used throughout the book live in [`fmutils`](https://mjfrigaard.github.io/fmutils/).
@@ -147,12 +147,12 @@ I created this resource with the following [learner personas](https://teachtoget
 
 Because this is intended to be a field manual (and not a textbook), I've omitted most of the underlying principles and structure of the `ggplot2` syntax. 
 
-If you're looking for comprehensive resources on `ggplot2`, I recommend the [excellent free text](https://ggplot2-book.org/), the [`ggplot2` website](https://ggplot2.tidyverse.org/), and [Data Visualization: a practical guide](https://socviz.co/) by Kieran Healy. 
+If you're looking for comprehensive resources on `ggplot2`, I recommend the [`ggplot2` website](https://ggplot2.tidyverse.org/). If you'd like to read a book, I recommend the excellent free text [*ggplot2: Elegant Graphics for Data Analysis (3e)*](https://ggplot2-book.org/) by  Hadley Wickham, Danielle Navarro, and Thomas Lin Pedersen, the [*R Graphics Cookbook, 2nd edition*](https://r-graphics.org/), [*Data Visualization: a practical guide*](https://socviz.co/) by Kieran Healy, and [*The Art of Data Visualization with ggplot2*](https://nrennie.rbind.io/art-of-viz/) by Nicola Rennie. 
 
 If you know the graph you'd like to build, and you're just looking for the code or package(s) to build it, I'd check out the [R graph gallery](https://r-graph-gallery.com/ggplot2-package.html) or [R graphics cookbook](https://r-graphics.org/). 
 
 Another question to consider (one this manual doesn't cover) is, "*who will the audience be for this graph?*" 
 
-Great resources for this include the [Insightful Data Visualizations for "Uncreative" R Users](https://arapp.thinkific.com/courses/insightful-data-visualizations-for-uncreative-r-users) course by Albert Rapp, [Communicating with Data: The Art of Writing for Data Science](https://www.amazon.com/Communicating-Data-Art-Writing-Science/dp/0198862741) by Deborah Nolan and Sara Stoudt, and [*The Truthful Art: Data, Charts, and Maps for Communication*](https://www.amazon.com/Truthful-Art-Data-Charts-Communication/dp/0321934075/) by Alberto Cairo.
+Great resources for this include the [*Insightful Data Visualizations for "Uncreative" R Users*](https://arapp.thinkific.com/courses/insightful-data-visualizations-for-uncreative-r-users) course by Albert Rapp, [*Communicating with Data: The Art of Writing for Data Science*](https://www.amazon.com/Communicating-Data-Art-Writing-Science/dp/0198862741) by Deborah Nolan and Sara Stoudt, and [*The Truthful Art: Data, Charts, and Maps for Communication*](https://www.amazon.com/Truthful-Art-Data-Charts-Communication/dp/0321934075/) by Alberto Cairo.
 
 
