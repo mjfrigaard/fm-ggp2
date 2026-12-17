@@ -60,9 +60,9 @@ console_sales <- market |>
   mutate(
     month = as.Date(paste(year, month_num, 1, sep = "-")),
     maker = factor(maker, levels = c("Nintendo", "Atari", "Other makers")),
-    avg_revenue = total * share / 12,
+    avg_revenue = if_else(maker == "Nintendo" & month < as.Date("1985-10-01"),
+                          0, total * share / 12),
     revenue = rpois(n(), lambda = avg_revenue)) |>
-  filter(!(maker == "Nintendo" & month < as.Date("1985-10-01"))) |>
   select(month, maker, avg_revenue, revenue)
 labs_stream <- labs(
     title = "The 1983 crash",
@@ -138,7 +138,11 @@ library(tidyr) # <2>
 
 ### DATA {.unnumbered .fm-label}
 
-In the early 80s, Atari's 2600 owned the U.S. home console market, and Mattel (Intellivision), Coleco (ColecoVision), and Magnavox (Odyssey²) rushed in after it. Then came the [video game crash of 1983](https://en.wikipedia.org/wiki/Video_game_crash_of_1983): home video game revenue fell from about $3.2 billion to about $100 million in 1985, a drop of almost 97%. Nintendo test launched the [NES](https://en.wikipedia.org/wiki/Nintendo_Entertainment_System) in New York on October 18, 1985, and by 1989 U.S. sales had reached $5 billion, past the old peak.
+As I write this, we're in the midst of an [AI bubble](https://en.wikipedia.org/wiki/AI_bubble), so it's somewhat calming to read that economic events like this have happened before. The internet is still [arguing](https://www.reddit.com/r/stocks/comments/1rei30v/is_the_current_ai_hype_basically_the_dot_com/) about whether the AI bubble is similar to the [dot-com bubble](https://en.wikipedia.org/wiki/Dot-com_bubble), so we'll focus on the [video game crash of 1983](https://en.wikipedia.org/wiki/Video_game_crash_of_1983). 
+
+In the early 80s, [Atari's 2600](https://en.wikipedia.org/wiki/Atari_2600#Launch_and_success) owned the U.S. home console market, and [Mattel (Intellivision)](https://en.wikipedia.org/wiki/Intellivision#Competition_and_market_crash), [Coleco (ColecoVision)](https://en.wikipedia.org/wiki/ColecoVision), and [Magnavox (Odyssey)](https://en.wikipedia.org/wiki/Magnavox_Odyssey_2#United_States) rushed in after it. The cause of the crash was a combination of factors: too many consoles and games on the market, poor quality control, and a loss of consumer confidence. Regardless, it led to a significant decline in the video game industry, with many companies going bankrupt and the market shrinking dramatically.
+
+During the crash, home video game revenue fell from about $3.2 billion to about $100 million in 1985, a drop of almost 97%. Nintendo test launched the [NES](https://en.wikipedia.org/wiki/Nintendo_Entertainment_System) in New York on October 18, 1985, and by 1989 U.S. sales had reached $5 billion, past the old peak.
 
 We'll simulate the monthly U.S. console revenue (in millions of dollars) for three makers from 1978 through 1990. Each year in `market` gets a `total` (the market's revenue that year) and a `share` for each maker. In 1982, the 2600 held 58% of the hardware market and the ColecoVision 17%, and Nintendo held about 70% of the market by 1988. The monthly average (`avg_revenue`) is the maker's slice of the year split evenly across twelve months, and `rpois()` draws the actual monthly revenue.
 
@@ -164,9 +168,9 @@ console_sales <- market |>
   mutate(
     month = as.Date(paste(year, month_num, 1, sep = "-")),
     maker = factor(maker, levels = c("Nintendo", "Atari", "Other makers")), # <8>
-    avg_revenue = total * share / 12, # <9>
+    avg_revenue = if_else(maker == "Nintendo" & month < as.Date("1985-10-01"), # <9>
+                          0, total * share / 12),
     revenue = rpois(n(), lambda = avg_revenue)) |> # <10>
-  filter(!(maker == "Nintendo" & month < as.Date("1985-10-01"))) |> # <11>
   select(month, maker, avg_revenue, revenue)
 glimpse(console_sales)
 ```
@@ -178,9 +182,8 @@ glimpse(console_sales)
 6. Same monthly revenue every time the code runs
 7. Every month of every year
 8. Keep this order
-9. The maker's slice of the year, split across 12 months
+9. The maker's slice of the year, split across 12 months (zero for Nintendo before the October 1985 NES launch)
 10. Monthly revenue around that average
-11. No NES before the October 1985 launch
 
 ## Distribution
 
@@ -348,6 +351,8 @@ The [`ggstream` package](https://github.com/davidsjoberg/ggstream) has multiple 
 
     - `scale_fill_manual()`: Add colors as a named vector to `values` (Nintendo red, Sega blue for the other makers, and gray for Atari)
 
+  - Set `extra_span = 0.2` to smooth past both ends of the data, so the smoothing doesn't spill Nintendo's late 80s revenue into 1978
+
   - Switch to `theme_consoles("consolewars")`, the Sega vs. Nintendo look that followed the NES
 
   - Finally, add the `fill` to the labels and move the legend with  `theme(legend.position = "bottom")` (after the complete theme, so it isn't overwritten)
@@ -366,7 +371,7 @@ ggp2_stream_prp <- ggplot(data = console_sales,
     mapping = aes(x = month,
                   y = revenue,
                   fill = forcats::fct_rev(maker))) +
-    ggstream::geom_stream(type = "proportional") +
+    ggstream::geom_stream(type = "proportional", extra_span = 0.2) +
     scale_y_continuous(labels = scales::percent) +
     scale_fill_manual(values = wars_colors)
 ggp2_stream_prp +
