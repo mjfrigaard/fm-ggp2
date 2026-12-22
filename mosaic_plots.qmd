@@ -18,14 +18,15 @@ source("_common.R")
 # use font
 showtext::showtext_auto()
 # set theme
-ggplot2::theme_set(ggrewindr::theme_movies("titanic",
+ggplot2::theme_set(ggrewindr::theme_movies("titanic", mode = "light",
     base_size = 12))
 ```
 
 ::: {.callout-tip collapse="true" appearance="simple"}
 ## Theme: `theme_movies("titanic")`
 
-Graphs in this chapter use `ggrewindr::theme_movies("titanic")`, modeled on Titanic (1997), using the Vallejo Titanic Colors paint set: a hull black background, a yellow hull stripe frame and title, a canvas plot area with deck planking grid lines, antifouling red, faded yellow, stone, and wood deck marks, and a Libre Caslon Display title.
+Graphs in this chapter use `ggrewindr::theme_movies("titanic", mode = "light")`, modeled on Titanic (1997), using the Vallejo Titanic Colors paint set (black, yellow, canvas, anti-fouling red, faded yellow, stone, and wood deck) with a Libre Caslon Display title.
+
 :::
 
 :::: {.callout-note collapse="false" icon=false}
@@ -160,7 +161,7 @@ glimpse(titanic_fans)
 2. 500 different fans, one row each
 3. Each fan is a teen or an adult
 4. Groups repeat across fans
-5. A few more adults than teens
+5. More adults than teens
 6. Teens go back to the theater more often
 7. Most adults see it once
 8. More viewings, more likely to buy
@@ -168,7 +169,7 @@ glimpse(titanic_fans)
 
 ## Distribution
 
-A mosaic plot draws a two way table as a set of rectangles, and each rectangle's width and height are probabilities. Because we built the dependence between age and viewings into the simulation, we know what those widths and heights should be. Below we'll move from the fans, to a picture, to the formula.
+A mosaic plot draws a two way table as a set of rectangles, and each rectangle's width and height are shares of the sample. Because we built the dependence between age and viewings into the simulation, we know the probabilities those shares should land near. Below we'll move from the fans, to a picture, to the formula.
 
 ### COUNT IT {.unnumbered .fm-step}
 
@@ -202,7 +203,7 @@ Teens split almost evenly across one, two, and three or more viewings, while abo
 
 The mosaic plot below draws the table above. The width of each column is the share of fans in that age group (adults take up more width because there are more of them). The height of each tile is the share of that age group with each number of viewings.
 
-The second mosaic shuffles `viewings` with `sample()`, which keeps the same counts but breaks the link between age and viewings. Without the link, the tiles line up into nearly straight rows: every age group has the same mix of viewings.
+The second mosaic shuffles `viewings` with `sample()`, which keeps the same counts but breaks the link between age and viewings. Without the link, the tiles line up into nearly straight rows: both age groups have almost the same mix of viewings, and the small gaps left over are chance.
 
 ```{r}
 #| label: draw_mosaic
@@ -237,7 +238,7 @@ $$
 P(\text{age}, \text{viewings}) = \underbrace{P(\text{age})}_{\text{width}} \times \underbrace{P(\text{viewings} \mid \text{age})}_{\text{height}}
 $$
 
-The simulation sets the widths with $P(\text{Teen}) = 0.4$ and $P(\text{Adult}) = 0.6$, and the heights with a different [conditional distribution](https://en.wikipedia.org/wiki/Conditional_probability_distribution) for each age group: $(0.35, 0.35, 0.30)$ for teens and $(0.70, 0.22, 0.08)$ for adults.
+The simulation sets the widths with $P(\text{Teen}) = 0.4$ and $P(\text{Adult}) = 0.6$, and the heights with a different [conditional distribution](https://en.wikipedia.org/wiki/Conditional_probability_distribution) for each age group: $(0.35, 0.35, 0.30)$ for teens and $(0.70, 0.22, 0.08)$ for adults. A sample lands near these numbers, not on them: 37 percent of our 500 fans are teens.
 
 When two variables are [independent](https://en.wikipedia.org/wiki/Independence_(probability_theory)), $P(\text{viewings} \mid \text{age}) = P(\text{viewings})$, so every column has the same heights. That's what the shuffled mosaic shows. The more the tiles in one column are out of line with the tiles in the next, the stronger the relationship. Try giving adults the same viewing probabilities as teens and the first mosaic will look like the second.
 
@@ -308,9 +309,10 @@ adult_repeat <- with(matinee_fans,
 n_repeat <- sum(matinee_fans$viewings == "3+ times")
 n_teen_repeat <- with(matinee_fans,
   sum(viewings == "3+ times" & age_group == "Teen"))
+teen_ci <- round(100 * prop.test(n_teen_repeat, n_teens, correct = FALSE)$conf.int)
 ```
 
-The teen column is now a thin strip on the left, and the mosaic looks a lot like the shuffled one above. The relationship is still there: `r teen_repeat` percent of the `r n_teens` teens saw the movie three or more times, compared to `r adult_repeat` percent of adults. Teens are also `r n_teen_repeat` of the `r n_repeat` fans who saw it three or more times.
+The teen column is now a thin strip on the left. Its tiles are as far out of line with the adult tiles as before, but they're easy to miss. The relationship is still there: `r teen_repeat` percent of the `r n_teens` teens saw the movie three or more times, compared to `r adult_repeat` percent of adults. With so few teens, the teen percentage is rough (its 95% confidence interval runs from `r teen_ci[1]` to `r teen_ci[2]` percent), but the gap is too large for chance alone to explain. Teens are also `r n_teen_repeat` of the `r n_repeat` fans who saw it three or more times.
 
 But a tile's area follows the size of its group, so a strong pattern in a small group shrinks to a sliver. I've found it's worth reading the column widths before reading the heights. A narrow column can hide the biggest difference in the graph, so report its counts next to the mosaic.
 
@@ -431,7 +433,7 @@ titanic_counts <- titanic_fans |>
 ```
 
 
-The table below displays the counts for each combined response. As we can see, the counts are represented by height and width in the graph.
+The table below displays the counts for each combined response. As we can see, each count is represented by the area of its tile (width times height) in the graph.
 
 ```{r}
 #| eval: true
@@ -500,6 +502,8 @@ ggp2_mosaic_2var +
     labs_mosaic_2var
 ```
 1. Build 2-variable mosaic plot
+
+Read the heights within each column: 35 percent of the fans who bought the soundtrack saw the movie three or more times. That isn't the share of repeat viewers who bought the soundtrack, which is 83 percent. To see that number, swap the two variables in `product()`.
 
 
 For conditional variables, we map the `product()` variable as `viewings` and the `fill` variable as `viewings`, but include a `conds` variable (as `product(soundtrack)`).
