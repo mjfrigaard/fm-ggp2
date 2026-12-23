@@ -428,44 +428,45 @@ library(ggdist)
 library(ggplot2)
 library(dplyr)
 set.seed(1994)
-rzone_games <- tibble(
-  player_id = 1:240,
-  game = rep(c("Racing", "Fighting", "Shooter"), each = 80)) |>
-  mutate(game = factor(game,
-           levels = c("Racing", "Fighting", "Shooter")),
-         seconds = round(rlnorm(n(), sdlog = 0.5,
-           meanlog = log(c(Racing = 15, Fighting = 30,
-                           Shooter = 60)[as.character(game)])), 1))
+shoe_prices <- tibble(
+  shopper_id = 1:240,
+  shoe = rep(c("BK Dymacel", "Air Jordan VII", "Reebok Pump"), each = 80)) |>
+  mutate(shoe = factor(shoe,
+           levels = c("BK Dymacel", "Air Jordan VII", "Reebok Pump")),
+         price = round(rlnorm(n(), sdlog = 0.1,
+           meanlog = log(c(`BK Dymacel` = 80, `Air Jordan VII` = 125,
+                           `Reebok Pump` = 170)[as.character(shoe)])), 2))
 labs_raincloud_2 <- ggplot2::labs(
-    title = "Tiger R-Zone",
+    title = "Basketball shoes, 1989-1992",
     caption = "Simulated data",
-    x = "Seconds to clear the first level",
-    y = "Game")
+    x = "Price paid (U.S. dollars)",
+    y = NULL)
 (
-  ggplot(rzone_games,
-      aes(x = seconds, y = game)) +
-    geom_boxplot(aes(fill = game),
+  ggplot(shoe_prices,
+      aes(x = price, y = shoe)) +
+    geom_boxplot(aes(fill = shoe), color = "#EEEBE4",
       notch = TRUE,
       notchwidth = 0.9,
       width = .15,
       outlier.shape = NA) +
-    ggdist::stat_halfeye(aes(fill = game),
-      adjust = 0.6, # shape = adjust * density estimator
+    ggdist::stat_halfeye(aes(fill = shoe),
+      adjust = 0.6, # multiplies the bandwidth
       .width = 0, # can use probabilities or 0
       point_colour = NA, # removes the point in center
       orientation = "horizontal", # like the box plot
       height = 0.5, # height of curve
       justification = -0.3) + # shift vertically above box
-      geom_point(aes(fill = game),
+      geom_point(aes(fill = shoe),
           shape = 21,
           color = "#ffffff",
           alpha = 1/3, size = 1.8,
       position = position_jitter(
         seed = 321,
+        width = 0,
         height = .07)) +
       theme(legend.position = "none") +
       labs_raincloud_2
 ) +
-  ggrewindr::theme_consoles("rzone", base_size = 12) +
+  ggrewindr::theme_shoes("lagear", base_size = 12) +
   bare_theme
 ```
