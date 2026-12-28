@@ -16,14 +16,14 @@ source("_common.R")
 # use font
 showtext::showtext_auto()
 # set theme
-ggplot2::theme_set(ggrewindr::theme_internet("netscape",
+ggplot2::theme_set(ggrewindr::theme_dna("str",
     base_size = 15))
 ```
 
 ::: {.callout-tip collapse="true" appearance="simple"}
-## Theme: `theme_internet("netscape")`
+## Theme: `theme_dna("str")`
 
-Graphs in this chapter use `ggrewindr::theme_internet("netscape")`, modeled on the Netscape Navigator logo: a night sky background, a teal frame, a glowing teal title, and teal, aurora green, sea glass, and deep teal marks, and a Tinos title.
+Graphs in this chapter use `ggrewindr::theme_dna("str")`, modeled on the colored peaks a DNA typing machine prints (an electropherogram): a white background, a gray frame, blue, green, black, and red marks, and a bold Arimo title.
 :::
 
 :::: {.callout-note collapse="false" icon=false}
@@ -256,7 +256,7 @@ ggplot(d2s44_alleles, aes(x = fragment_bp, after_stat(count), fill = database)) 
 
 ggplot(d2s44_alleles, aes(x = fragment_bp, after_stat(count), fill = database)) +
   geom_density(position = "fill") +
-  geom_vline(xintercept = 4100, linetype = "dashed") +
+  geom_vline(xintercept = 4100, linetype = "dashed", color = "white") +
   labs(title = "Filled shares", x = "Size (base pairs)", y = "Share",
     fill = "Database")
 ```
