@@ -46,39 +46,39 @@ Grouped bar graphs compare several groups across the same categories. Each categ
 #| fig-align: center
 library(ggplot2)
 library(dplyr)
-set.seed(1993)
-jp_dinos <- tibble(
-  island = rep(c("Isla Nublar", "Isla Sorna"), each = 5),
-  species = rep(c("Brachiosaurus", "Triceratops", "Tyrannosaurus",
-              "Gallimimus", "Velociraptor"), times = 2),
-  n = c(3, 5, 2, 20, 8,
-        2, 7, 3, 14, 12),
-  mean_tons = rep(c(40, 9, 8, 0.45, 0.15), times = 2),
-  sd_tons = rep(c(5, 1.2, 1, 0.08, 0.03), times = 2)) |>
-  tidyr::uncount(n) |>
-  mutate(weight_tons = round(rnorm(n(), mean = mean_tons, sd = sd_tons), 2)) |>
-  select(island, species, weight_tons)
-jp_paddocks <- jp_dinos |>
-  group_by(island, species) |>
-  summarise(total_tons = sum(weight_tons), .groups = "drop")
+set.seed(1994)
+viper_regions <- tibble(
+  region = 1:20,
+  audience = rep(c("High", "Low"), each = 10),
+  rating = round(rnorm(20, mean = rep(c(9, 4), each = 10), sd = 1), 1))
+viper_years <- tibble(
+  year = factor(c(1994, 1997, 1998, 1999)),
+  us_cars = c(2391, 1547, 1070, 1041))
+viper_sales <- tidyr::expand_grid(viper_years, viper_regions) |>
+  group_by(year) |>
+  mutate(sold = rmultinom(1, size = first(us_cars), prob = 5 + rating)[, 1]) |>
+  ungroup() |>
+  select(year, region, audience, rating, sold)
+viper_totals <- viper_sales |>
+  group_by(year, audience) |>
+  summarise(total_sold = sum(sold), .groups = "drop")
 labs_grp_col <- labs(
-    title = "Jurassic Park",
+    title = "Dodge Viper sales",
     caption = "Simulated data",
-    subtitle = "Total weight of the dinosaurs in each paddock, by island",
-    x = "Paddock",
-    y = "Total weight (tons)",
-    fill = "Island")
-ggp2_grp_col <- ggplot(data = jp_paddocks,
-              aes(x = species, 
-                  y = total_tons)) + 
-        geom_col(aes(fill = island),
-            position = "dodge") +
-        scale_x_discrete(guide = guide_axis(n.dodge = 2))
+    subtitle = "Vipers sold where many or few homes watched the TV series",
+    x = "Model year",
+    y = "Vipers sold",
+    fill = "Viewership")
+ggp2_grp_col <- ggplot(data = viper_totals,
+              aes(x = year,
+                  y = total_sold)) +
+        geom_col(aes(fill = audience),
+            position = "dodge")
 (
   ggp2_grp_col +
       labs_grp_col
 ) +
-  ggrewindr::theme_movies("jurassic", base_size = 12) +
+  ggrewindr::theme_cars("viper", base_size = 12) +
   bare_theme
 ```
 
@@ -97,35 +97,35 @@ Bar graphs that summarize data show a statistic for each category. Each bar show
 #| fig-align: center
 library(ggplot2)
 library(dplyr)
-set.seed(1997)
-happy_meals <- tibble(
-  promotion = c("Teenie Beanie Babies", "Furby", 
-                "Hot Wheels", "Inspector Gadget"),
-  lambda = c(420, 310, 220, 180)) |>
-  tidyr::uncount(28, .id = "day") |>
-  mutate(promotion = factor(promotion, levels = unique(promotion)),
-         sold = rpois(n(), lambda = lambda)) |>
-  select(promotion, day, sold)
-hm_sum_col <- happy_meals |> 
-  group_by(promotion) |> 
-  summarise(avg_sold = mean(sold)) |> 
+set.seed(1995)
+lemans_rain <- tibble(
+  hour = 1:24,
+  part = rep(c("Evening", "Night", "Morning", "Finish"), each = 6),
+  mean_mm = c(0, rep(3, 5), rep(4.5, 6), rep(2, 6), 0.5, rep(0, 5))) |>
+  tidyr::uncount(4, .id = "reading") |>
+  mutate(part = factor(part, levels = unique(part)),
+         mm_per_hour = round(rgamma(n(), shape = 4, scale = mean_mm / 4), 1)) |>
+  select(part, hour, reading, mm_per_hour)
+rain_sum_col <- lemans_rain |> 
+  group_by(part) |> 
+  summarise(avg_mm = mean(mm_per_hour)) |> 
   ungroup()
 labs_sum_col <- labs(
-    title = "Happy Meals",
+    title = "Rain at Le Mans",
     caption = "Simulated data",
-    subtitle = "Average Happy Meals sold per day\nduring each toy promotion",
-    x = "Toy promotion",
-    y = "Average sold per day")
-ggp2_sum_col <- ggplot(data = hm_sum_col,
-    aes(x = promotion,
-        y = avg_sold)) +
-    geom_col(aes(fill = promotion), 
+    subtitle = "Average rain in each six hour part of the\n1995 24 Hours of Le Mans",
+    x = "Part of the race",
+    y = "Rain (mm per hour)")
+ggp2_sum_col <- ggplot(data = rain_sum_col,
+    aes(x = part,
+        y = avg_mm)) +
+    geom_col(aes(fill = part), 
         show.legend = FALSE)  
 (
   ggp2_sum_col +
       labs_sum_col
 ) +
-  ggrewindr::theme_snacks("happymeal", base_size = 12) +
+  ggrewindr::theme_cars("f1lm", base_size = 12) +
   bare_theme
 ```
 

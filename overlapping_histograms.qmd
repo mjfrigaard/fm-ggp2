@@ -20,6 +20,12 @@ ggplot2::theme_set(ggrewindr::theme_toys("tamagotchi",
     base_size = 15))
 ```
 
+::: {.callout-important appearance="simple"}
+## Under review
+
+This chapter is under review, so its text, data, and graphs may change.
+:::
+
 ::: {.callout-tip collapse="true" appearance="simple"}
 ## Theme: `theme_toys("tamagotchi")`
 
@@ -49,19 +55,19 @@ tamagotchi_pets <- tibble(
          lifespan_days = round(rweibull(n(), shape = 2.2,
            scale = c(Neglected = 6, Average = 13,
                      Pampered = 21)[as.character(care)]), 1))
-labs_ovrlp_hist <- labs(
-  title = "Tamagotchi lifespans",
-  caption = "Simulated data",
-  subtitle = "450 virtual pets and how they were cared for",
+labs_ovrlp_hist_check <- labs(
+  title = "Pampered pets lived 13 days longer",
+  subtitle = "Average lifespan, pampered vs. neglected Tamagotchis",
+  caption = "Simulated data. 95% interval for the gap: 12 to 15 days",
   x = "Lifespan (days)",
   y = "Pets",
   fill = "Care")
-ggp2_ovrlp_hist <- ggplot(data = tamagotchi_pets,
+ggp2_ovrlp_hist_check <- ggplot(data = tamagotchi_pets,
      aes(x = lifespan_days,
          fill = care)) +
-     geom_histogram(alpha = 2/3, position = "identity", bins = 40)
-ggp2_ovrlp_hist +
-  labs_ovrlp_hist
+     geom_histogram(alpha = 2/3, position = "identity", bins = 40) +
+     labs_ovrlp_hist_check
+ggp2_ovrlp_hist_check
 ```
 
 ::: {.fm-req-title}
@@ -105,9 +111,19 @@ library(dplyr) # <1>
 
 
 
+### EVENT {.unnumbered .fm-label}
+
+In 1997, kids everywhere were feeding, cleaning, and playing with Tamagotchis, and how long a virtual pet lived depended on how well it was cared for.
+
+![A Tamagotchi (source: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Tamagotchi_0124_ubt.jpeg), Tomasz Sienicki, CC BY-SA 3.0)](https://upload.wikimedia.org/wikipedia/commons/f/f2/Tamagotchi_0124_ubt.jpeg){fig-align="center" width="50%" fig-alt="A pink, egg shaped Tamagotchi on a bead chain. It has a small gray screen with a yellow border and three purple buttons."}
+
+They were needy. The first ones [could die in less than half a day](https://en.wikipedia.org/wiki/Tamagotchi) without care, and there was no pause button, so kids brought them to class. Many schools banned them.
+
+If you pampered your Tamagotchi, would it outlive the one your friend forgot about?
+
 ### DATA {.unnumbered .fm-label}
 
-In 1997, kids everywhere were feeding, cleaning, and playing with Tamagotchis, and how long a virtual pet lived depended on how well it was cared for. We'll simulate the lifespans of 450 pets, 150 for each level of care. `rweibull()` draws each lifespan from a Weibull distribution, and the `scale` for each level of care (6, 13, or 21 days) stretches the lifespans of better cared for pets.
+We'll simulate the lifespans of 450 pets, 150 for each level of care. `rweibull()` draws each lifespan from a Weibull distribution, and the `scale` for each level of care (6, 13, or 21 days) stretches the lifespans of better cared for pets.
 
 ```{r}
 #| label: data_code_ovrlp_hist
@@ -170,7 +186,43 @@ tamagotchi_pets |>
     max = max(lifespan_days))
 ```
 
+The pampered pets lived about 13 days longer on average (19 days instead of 5.6). That's a comparison of averages, but our question is about two pets: yours and your friend's. The code below compares every pampered pet to every neglected pet.
+
+```{r}
+#| label: count_pairs_ovrlp_hist
+#| code-fold: show
+#| eval: true
+#| echo: true
+pampered <- tamagotchi_pets$lifespan_days[tamagotchi_pets$care == "Pampered"]
+neglected <- tamagotchi_pets$lifespan_days[tamagotchi_pets$care == "Neglected"]
+mean(outer(pampered, neglected, ">"))
+```
+
+The pampered pet lived longer in `r round(mean(outer(pampered, neglected, ">")) * 100)`% of the pairs. So the answer is probably, but not always.
+
 ### DRAW IT {.unnumbered .fm-step}
+
+Before we group the pets into bars, we'll draw them one at a time. Each bar below is one pet, and its length is how long the pet lived.
+
+```{r}
+#| label: pictorial_ovrlp_hist
+#| code-fold: show
+#| eval: true
+#| echo: true
+tamagotchi_pets |>
+  filter(care != "Average") |>
+  group_by(care) |>
+  slice_head(n = 8) |>
+  mutate(pet = row_number()) |>
+  ggplot(aes(x = lifespan_days, y = factor(pet), fill = care)) +
+  geom_col(show.legend = FALSE) +
+  scale_fill_discrete(drop = FALSE) + # <1>
+  facet_wrap(~ care, ncol = 1) +
+  labs(x = "Lifespan (days)", y = "Pet")
+```
+1. Keep the same color for each group in every graph
+
+Most of the pampered bars are longer, but a short pampered bar can lose to a long neglected one. A histogram sorts these bars by length and counts how many fall in each range of days.
 
 The histograms below are drawn on top of each other (`position = "identity"`), and the lines are the Weibull curves we drew the lifespans from, scaled to match the counts. Every group has the same lopsided hump with a tail to the right. Better care doesn't change the shape; it stretches the hump to the right and flattens it out.
 
@@ -196,6 +248,8 @@ ggplot(data = tamagotchi_pets, aes(x = lifespan_days, fill = care)) +
   labs(x = "Lifespan (days)", y = "Pets", fill = "Care")
 ```
 
+Look for the place where the neglected and pampered bars overlap. Those are the days when a pampered pet and a neglected pet could both die, so either one might go first.
+
 ### NAME IT {.unnumbered .fm-step}
 
 The [Weibull distribution](https://en.wikipedia.org/wiki/Weibull_distribution) is a common model for lifetimes. It has a shape ($k$) and a scale ($\lambda$):
@@ -206,7 +260,113 @@ $$
 
 The chance that a pet is still alive after $t$ days is $e^{-(t/\lambda)^k}$. When the shape is greater than 1 (like our 2.2), the risk of a pet dying grows the longer it lives, which gives the histogram its hump and right tail. The scale stretches everything: the median lifespan is $\lambda (\ln 2)^{1/k}$, which is about 5, 11, and 18 days for our three groups. Our simulated medians are `r paste(round(tapply(tamagotchi_pets$lifespan_days, tamagotchi_pets$care, median), 1), collapse = ", ")` days. 
 
+When two groups share a shape, the formula also answers our question. The chance that a pampered pet outlives a neglected one is $21^k / (21^k + 6^k)$, or about `r round(100 * 21^2.2 / (21^2.2 + 6^2.2))`%. Our pets came in a little lower.
+
 Try changing `shape` in `rweibull()`. A shape of 1 turns the hump into a steady decline (pets die at the same rate no matter their age). A large shape makes every pet in a group die at about the same time.
+
+### CHANGE IT {.unnumbered .fm-step}
+
+So far better care stretches the lifespans, and the shape stays the same. Now suppose the schools step in. A third of the pampered pets (50 of 150) are confiscated and spend their days in a teacher's desk drawer. No food, no games, and nobody to clean up. We'll give those 50 pets a typical lifespan of 4 days.
+
+```{r}
+#| label: change_data_ovrlp_hist
+#| code-fold: show
+#| eval: true
+#| echo: true
+set.seed(1997)
+tamagotchi_school <- tamagotchi_pets
+tamagotchi_school$lifespan_days[401:450] <- round(
+  rweibull(50, shape = 2.2, scale = 4), 1) # <1>
+tamagotchi_school |>
+  group_by(care) |>
+  summarise(
+    mean = mean(lifespan_days),
+    median = median(lifespan_days))
+```
+1. The last 50 pampered pets, stuck at school
+
+We expect a second hump on the left side of the pampered group. Below are the same overlapping histograms, and then the pampered pets on their own.
+
+```{r}
+#| label: change_graph_ovrlp_hist
+#| code-fold: show
+#| eval: true
+#| echo: true
+#| layout-ncol: 2
+ggplot(tamagotchi_school, aes(x = lifespan_days, fill = care)) +
+  geom_histogram(alpha = 2/3, position = "identity", bins = 40) +
+  labs(title = "All three groups", x = "Lifespan (days)", y = "Pets",
+    fill = "Care") +
+  theme(legend.position = "bottom")
+
+ggplot(tamagotchi_school, aes(x = lifespan_days)) +
+  geom_histogram(aes(fill = care), bins = 40, show.legend = FALSE) +
+  facet_wrap(~ care, ncol = 1) +
+  labs(title = "One at a time", x = "Lifespan (days)", y = "Pets")
+```
+
+```{r}
+#| label: change_numbers_ovrlp_hist
+#| include: false
+pampered_school <- tamagotchi_school$lifespan_days[401:450]
+pampered_all <- tamagotchi_school$lifespan_days[301:450]
+pairs_school <- mean(outer(pampered_all, neglected, ">"))
+```
+
+The second hump is there, but the graph on the left makes it hard to see. It landed right on top of the neglected pets, and the colors mix. The graph on the right gives each group its own row, and the pampered pets clearly have two humps. I've found that three groups is about the limit for overlapping histograms. When a hump could be hiding, use `facet_wrap()`.
+
+The answer to our question changes, too. A pampered pet now outlives a neglected one in `r round(pairs_school * 100)`% of the pairs. Taking good care of your Tamagotchi only helps if you get to keep it.
+
+### CHECK IT {.unnumbered .fm-step}
+
+Back to our question and the 450 pets we started with. The pampered bars sit far to the right, so it's tempting to write "Pampered pets outlive neglected pets." That sounds like a promise about every pet.
+
+We can check the average with `t.test()`, which gives a 95% confidence interval for the difference between two averages: the range of true differences that fit the data reasonably well. Then we'll count the pampered pets that didn't outlast the longest lived neglected pet.
+
+```{r}
+#| label: check_interval_ovrlp_hist
+#| code-fold: show
+#| eval: true
+#| echo: true
+t.test(pampered, neglected)$conf.int # <1>
+mean(pampered < max(neglected)) # <2>
+```
+1. Pampered minus neglected, in days
+2. Share of pampered pets inside the neglected range
+
+```{r}
+#| label: check_numbers_ovrlp_hist
+#| include: false
+ci_pets <- t.test(pampered, neglected)$conf.int
+```
+
+Pampered pets lived `r round(mean(pampered) - mean(neglected))` days longer on average, with an interval from `r round(ci_pets[1])` to `r round(ci_pets[2])` days. The interval is nowhere near 0, so the average gap is real.
+
+The interval only covers the averages, though. About `r round(mean(pampered < max(neglected)) * 100)`% of the pampered pets died before the oldest neglected pet did. So we'll put the average in the title, and let the overlapping bars show that it isn't a guarantee.
+
+```{r}
+#| label: check_graph_ovrlp_hist
+#| code-fold: show
+#| eval: true
+#| echo: true
+#| warning: false
+#| message: false
+labs_ovrlp_hist_check <- labs(
+  title = "Pampered pets lived 13 days longer",
+  subtitle = "Average lifespan, pampered vs. neglected Tamagotchis",
+  caption = "Simulated data. 95% interval for the gap: 12 to 15 days",
+  x = "Lifespan (days)",
+  y = "Pets",
+  fill = "Care")
+ggp2_ovrlp_hist_check <- ggplot(data = tamagotchi_pets,
+     aes(x = lifespan_days,
+         fill = care)) +
+     geom_histogram(alpha = 2/3, position = "identity", bins = 40) +
+     labs_ovrlp_hist_check
+ggp2_ovrlp_hist_check
+```
+
+"Tamagotchi lifespans" would only name the topic. This title answers the question with a number, and the subtitle says the number is an average.
 
 
 ## Grammar
@@ -231,19 +391,19 @@ Try changing `shape` in `rweibull()`. A shape of 1 turns the hump into a steady 
 #| message: false
 #| out-height: '100%'
 #| out-width: '100%'
-labs_ovrlp_hist <- labs(
-  title = "Tamagotchi lifespans",
-  caption = "Simulated data",
-  subtitle = "450 virtual pets and how they were cared for",
+labs_ovrlp_hist_check <- labs(
+  title = "Pampered pets lived 13 days longer",
+  subtitle = "Average lifespan, pampered vs. neglected Tamagotchis",
+  caption = "Simulated data. 95% interval for the gap: 12 to 15 days",
   x = "Lifespan (days)",
   y = "Pets",
   fill = "Care")
-ggp2_ovrlp_hist <- ggplot(data = tamagotchi_pets,
+ggp2_ovrlp_hist_check <- ggplot(data = tamagotchi_pets,
      aes(x = lifespan_days,
          fill = care)) +
-     geom_histogram(alpha = 2/3, position = "identity", bins = 40)
-ggp2_ovrlp_hist +
-  labs_ovrlp_hist
+     geom_histogram(alpha = 2/3, position = "identity", bins = 40) +
+     labs_ovrlp_hist_check
+ggp2_ovrlp_hist_check
 ```
 
 
@@ -265,17 +425,17 @@ Histograms work by dividing the variable provided to `x` [*into bins and countin
 #| out-height: '100%'
 #| out-width: '100%'
 #| layout-nrow: 1
-labs_ovrlp_hist <- labs(
-  title = "Tamagotchi lifespans",
-  caption = "Simulated data",
-  subtitle = "450 virtual pets and how they were cared for",
+labs_ovrlp_hist_check <- labs(
+  title = "Pampered pets lived 13 days longer",
+  subtitle = "Average lifespan, pampered vs. neglected Tamagotchis",
+  caption = "Simulated data. 95% interval for the gap: 12 to 15 days",
   x = "Lifespan (days)",
   y = "Pets",
   fill = "Care")
-ggp2_ovrlp_hist <- ggplot(data = tamagotchi_pets,
+ggp2_ovrlp_hist_check <- ggplot(data = tamagotchi_pets,
      aes(x = lifespan_days,
          fill = care)) +
-     geom_histogram(alpha = 2/3, position = "identity", bins = 40)
-ggp2_ovrlp_hist +
-  labs_ovrlp_hist
+     geom_histogram(alpha = 2/3, position = "identity", bins = 40) +
+     labs_ovrlp_hist_check
+ggp2_ovrlp_hist_check
 ```

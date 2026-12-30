@@ -21,6 +21,12 @@ ggplot2::theme_set(ggrewindr::theme_media("wired",
     base_size = 15))
 ```
 
+::: {.callout-important appearance="simple"}
+## Under review
+
+This chapter is under review, so its text, data, and graphs may change.
+:::
+
 ::: {.callout-tip collapse="true" appearance="simple"}
 ## Theme: `theme_media("wired")`
 
@@ -59,17 +65,17 @@ wired_stories <- tibble(
     rnorm(400, mean = 6, sd = 1.5), 
     rnorm(400, mean = 30, sd = 7)))
 )
-labs_density <- labs(
-  title = "WIRED",
-  caption = "Simulated data",
+labs_density_check <- labs(
+  title = "63% were quick news posts",
   subtitle = "Reading times of 400 WIRED stories",
+  caption = "Simulated data. 95% interval: 58% to 68%",
   x = "Reading time (minutes)")
-ggp2_density <- ggplot(data = wired_stories,
+ggp2_density_check <- ggplot(data = wired_stories,
         aes(x = minutes)) +
-      geom_density()
+      geom_density() +
+      labs_density_check
 
-ggp2_density +
-  labs_density
+ggp2_density_check
 ```
 
 ::::
@@ -131,9 +137,13 @@ library(dplyr) # <1>
 
 
 
-### DATA {.unnumbered .fm-step}
+### EVENT {.unnumbered .fm-step}
 
-[WIRED](https://en.wikipedia.org/wiki/Wired_(magazine)) has covered technology and culture since its first issue in 1993. Picture a month of WIRED stories: lots of short news posts, plus long features like the ones in the magazine's Big Interview issue.
+[WIRED](https://en.wikipedia.org/wiki/Wired_(magazine)) has covered technology and culture since its first issue in 1993. On October 27, 1994, it launched [HotWired](https://en.wikipedia.org/wiki/HotWired), the first commercial online magazine. Picture a month of WIRED stories: lots of short news posts, plus long features like the ones in the magazine's Big Interview issue.
+
+Now picture reading them over a dial-up modem while someone else in the house waits for the phone. If you have 10 minutes, what share of the stories can you finish?
+
+### DATA {.unnumbered .fm-step}
 
 We'll simulate the reading times of 400 stories in two steps. First, `sample()` decides whether each story is a news post or a feature. Then `rnorm()` draws a reading time from that format's own normal distribution.
 
@@ -201,6 +211,8 @@ wired_stories |>
 
 The mean reading time is about 15 minutes, but only `r sum(wired_stories$minutes >= 12 & wired_stories$minutes <= 18)` of the 400 stories take between 12 and 18 minutes to read. The mean describes almost none of the stories.
 
+The mean would also give us the wrong answer to our question. If a story takes 15 minutes on average, 10 minutes doesn't sound like enough time for most of them. But `r sum(wired_stories$minutes <= 10)` of the 400 stories (`r round(100 * mean(wired_stories$minutes <= 10))`%) take 10 minutes or less.
+
 ### DRAW IT {.unnumbered .fm-step}
 
 A bar model shows the stories as two parts of one whole. News posts make up about two thirds of the bar.
@@ -235,12 +247,15 @@ ggplot(data = wired_stories,
     alpha = 0.6, color = NA, show.legend = FALSE) + 
   geom_density(aes(y = after_stat(count)), fill = NA) + 
   geom_vline(xintercept = mean(wired_stories$minutes), linetype = "dashed") + 
+  geom_vline(xintercept = 10, linetype = "dotted") + 
   annotate("text", x = c(6, 30), y = c(62, 12), 
     label = c("News", "Feature")) + 
   labs(x = "Reading time (minutes)", y = "Stories per minute")
 ```
 
 The solid line is what `geom_density()` draws for all 400 stories together. It finds the same two peaks, but it uses one amount of smoothing (the bandwidth) for every story. That's why its news peak comes out lower and wider than the news curve. You can adjust the smoothing with the `adjust` argument (e.g., `geom_density(adjust = 0.5)`).
+
+The dotted line marks our 10 minutes. The area to its left shows what you can finish: nearly every news post and no features.
 
 ### NAME IT {.unnumbered .fm-step}
 
@@ -251,6 +266,8 @@ f(x) = 0.65 \cdot \text{Normal}(x;\, 6, 1.5) + 0.35 \cdot \text{Normal}(x;\, 30,
 $$
 
 The weights (0.65 and 0.35) set how much area each peak gets, the means (6 and 30) set where the peaks sit, and the standard deviations (1.5 and 7) set how wide they are. The mean of the mixture is the weighted average of the two means: $0.65 \times 6 + 0.35 \times 30 = 14.4$ minutes. That's why the mean lands in the valley.
+
+The first weight is close to our answer, too. Almost every news post takes 10 minutes or less, and almost no feature does. That puts the share you can finish close to the share of news posts: 0.65.
 
 ### CHANGE IT {.unnumbered .fm-step}
 
@@ -295,6 +312,7 @@ ggplot(data = wired_short,
     alpha = 0.6, color = NA, show.legend = FALSE) + 
   geom_density(aes(y = after_stat(count)), fill = NA) + 
   geom_vline(xintercept = mean(wired_short$minutes), linetype = "dashed") + 
+  geom_vline(xintercept = 10, linetype = "dotted") + 
   annotate("text", x = c(5, 13), y = c(62, 20), 
     label = c("News", "Feature")) + 
   labs(x = "Reading time (minutes)", y = "Stories per minute")
@@ -303,6 +321,60 @@ ggplot(data = wired_short,
 The valley is gone. The solid curve now has one peak near 6 minutes and a long tail to the right. The mean (7.4 minutes) sits next to the median (7 minutes).
 
 All 148 features are still in the data, but only the fill colors show them. I've found this is the case to watch for: one peak doesn't prove the data comes from one group. When we know the data has groups, it's worth drawing a curve for each one.
+
+Our answer changed along with the curve. In 10 minutes, you can now finish `r sum(wired_short$minutes <= 10)` of the 400 stories, and `r sum(wired_short$minutes <= 10 & wired_short$format == "feature")` of those are features. "Quick read" and "news post" no longer mean the same thing.
+
+### CHECK IT {.unnumbered .fm-step}
+
+Look at the graph at the top of this chapter. The news peak is more than three times as tall as the feature peak, so it's tempting to write "News posts outnumber features three to one." If that were true, news posts would be 75% of the stories.
+
+A density plot shows shares as area, not height. The news peak is tall because its reading times are packed close together, and the feature peak is short because they're spread out. To check the claim, we count the stories and get a 95% confidence interval for the share with `prop.test()` (we used it in @sec-bar-graphs).
+
+```{r}
+#| label: check_interval_density
+#| code-fold: show
+#| eval: true
+#| echo: true
+news_posts <- sum(wired_stories$format == "news") # <1>
+prop.test(x = news_posts, n = 400, correct = FALSE)$conf.int # <2>
+```
+1. Number of news posts
+2. News posts out of 400 stories
+
+```{r}
+#| label: check_numbers_density
+#| include: false
+pct <- function(x) paste0(round(100 * x), "%")
+ci_news <- prop.test(news_posts, 400, correct = FALSE)$conf.int
+```
+
+We have `r news_posts` news posts and `r 400 - news_posts` features. That's `r pct(news_posts / 400)` news, or about `r round(news_posts / (400 - news_posts), 1)` to one. The interval runs from `r pct(ci_news[1])` to `r pct(ci_news[2])`, so 75% is out. The 0.65 we set in `sample()` is inside.
+
+The changed data makes this harder. It has the same `r news_posts` news posts, but the features blend into the news peak, so nobody could guess the share from the curve. The share has to come from the `format` column, not from the picture.
+
+We'll put the share in the title of the original graph.
+
+```{r}
+#| label: check_graph_density
+#| code-fold: show
+#| eval: true
+#| echo: true
+#| warning: false
+#| message: false
+labs_density_check <- labs(
+  title = "63% were quick news posts",
+  subtitle = "Reading times of 400 WIRED stories",
+  caption = "Simulated data. 95% interval: 58% to 68%",
+  x = "Reading time (minutes)")
+ggp2_density_check <- ggplot(data = wired_stories,
+        aes(x = minutes)) +
+      geom_density() +
+      labs_density_check
+
+ggp2_density_check
+```
+
+A title like "WIRED" leaves readers to judge the peaks by eye, and most of us compare heights. I've found it's safer to put the share in the title whenever a density plot has peaks of different widths.
 
 
 ## Grammar
@@ -326,17 +398,17 @@ Add the `geom_density()` layer
 #| echo: true 
 #| warning: false
 #| message: false
-labs_density <- labs(
-  title = "WIRED",
-  caption = "Simulated data",
+labs_density_check <- labs(
+  title = "63% were quick news posts",
   subtitle = "Reading times of 400 WIRED stories",
+  caption = "Simulated data. 95% interval: 58% to 68%",
   x = "Reading time (minutes)")
-ggp2_density <- ggplot(data = wired_stories,
+ggp2_density_check <- ggplot(data = wired_stories,
         aes(x = minutes)) +
-      geom_density()
+      geom_density() +
+      labs_density_check
 
-ggp2_density +
-  labs_density
+ggp2_density_check
 ```
 
 
@@ -350,17 +422,7 @@ ggp2_density +
 #| warning: false
 #| message: false
 #| layout-nrow: 1
-labs_density <- labs(
-  title = "WIRED",
-  caption = "Simulated data",
-  subtitle = "Reading times of 400 WIRED stories",
-  x = "Reading time (minutes)")
-ggp2_density <- ggplot(data = wired_stories,
-        aes(x = minutes)) +
-      geom_density()
-
-ggp2_density +
-  labs_density
+ggp2_density_check
 ```
 
 A downside of density plots is that the `y` axis is hard to interpret.
@@ -374,11 +436,6 @@ The `y` axis shows probability density, not a count of stories. Its units are 1 
 #| echo: true
 #| warning: false
 #| message: false
-ggp2_density <- ggplot(data = wired_stories,
-        aes(x = minutes)) +
-      geom_density() +
-      scale_y_continuous(NULL, breaks = NULL)
-
-ggp2_density +
-  labs_density
+ggp2_density_check +
+  scale_y_continuous(NULL, breaks = NULL)
 ```

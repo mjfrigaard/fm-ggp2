@@ -47,25 +47,26 @@ A [bar graph](bar_graphs.qmd) displays and compares data in different categories
 #| fig-align: center
 library(ggplot2)
 library(dplyr)
-set.seed(1998)
-alleyway_games <- tibble(
-  player_id = 1:300,
-  stage = sample(c("Stage 1", "Stage 2", "Stage 3"),
-    size = 300, replace = TRUE, prob = c(0.30, 0.42, 0.28))
-)
+set.seed(1985)
+origins <- c("Japan", "Germany", "Other")
+imports_1985 <- tibble(
+  origin = sample(origins, size = 278, replace = TRUE,
+    prob = c(0.78, 0.15, 0.07))) |>
+  mutate(origin = factor(origin, levels = origins))
 labs_bar <- labs(
-  title = "Alleyway",
+  title = "Car imports",
   caption = "Simulated data",
-  subtitle = "Last stage reached by 300 players",
-  x = "Stage", y = "Count")
-ggp2_bar <- ggplot(data = alleyway_games,
-       aes(x = stage)) +
+  subtitle = "Imported cars dealers sold in 1985",
+  x = "Country of origin", y = "Cars sold (10,000s)")
+ggp2_bar <- ggplot(data = imports_1985,
+       aes(x = origin)) +
     geom_bar()
 (
   ggp2_bar +
     labs_bar
 ) +
-  ggrewindr::theme_handhelds("gameboy", base_size = 12) +
+  ggrewindr::theme_cars("countach", base_size = 12,
+    mode = "light") +
   bare_theme
 ```
 
@@ -237,26 +238,26 @@ Box plots are helpful if you want to see if there are any unusual points or if y
 #| fig-align: center
 library(ggplot2)
 library(dplyr)
-set.seed(64)
-mario_kart_laps <- tibble(
-  lap_id = 1:200,
-  seconds = round(45 + 2 * rt(n = 200, df = 3), 2)
+set.seed(1848)
+trail_alerts <- tibble(
+  alert_id = 1:200,
+  days = round(rlnorm(n = 200, meanlog = log(8), sdlog = 0.6))
 )
 labs_boxplot <- labs(
-  title = "Mario Kart 64",
+  title = "The Oregon Trail",
   caption = "Simulated data",
-  subtitle = "200 lap times on Luigi Raceway",
-  x = NULL,
-  y = "Lap time (seconds)")
-ggp2_boxplot <- ggplot(data = mario_kart_laps,
-           aes(x = NULL, 
-               y = seconds)) +
+  subtitle = "From \"has dysentery\" to \"has died\"",
+  x = "",
+  y = "Days between messages")
+ggp2_boxplot <- ggplot(data = trail_alerts,
+           aes(x = "", 
+               y = days)) +
         geom_boxplot() 
 (
   ggp2_boxplot +
     labs_boxplot
 ) +
-  ggrewindr::theme_consoles("n64", base_size = 12) +
+  ggrewindr::theme_pc_games("oregontrail", base_size = 12) +
   bare_theme
 ```
 

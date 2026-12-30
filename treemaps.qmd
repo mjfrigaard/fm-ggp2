@@ -22,14 +22,11 @@ ggplot2::theme_set(ggrewindr::theme_handhelds("gamegear",
 library(treemapify)
 ```
 
-```{r}
-#| label: status
-#| results: "asis"
-#| echo: false
-# status ----
-# polish, dev, draft, complete
-status("polish")
-```
+::: {.callout-important appearance="simple"}
+## Under review
+
+This chapter is under review, so its text, data, and graphs may change.
+:::
 
 ::: {.callout-tip collapse="true" appearance="simple"}
 ## Theme: `theme_handhelds("gamegear")`
@@ -68,11 +65,12 @@ gg_games <- tribble(
   "Third party", "Other", "West only", 68) |>
   mutate(release = factor(release,
                           levels = c("Japan only", "Japan and West", "West only")))
-labs_treemap <- labs(
-  title = "Game Gear games by publisher",
-    caption = "Source: Wikipedia, List of Game Gear games",
+labs_treemap_check <- labs(
+  title = "Sega published half the games",
+    subtitle = "Game Gear games by publisher and release region",
+    caption = "185 of 365 games. Source: Wikipedia, List of Game Gear games",
     fill = "Release")
-ggp2_treemap <- ggplot(gg_games,
+ggp2_treemap_check <- ggplot(gg_games,
        aes(area = games,
            fill = release,
            label = release,
@@ -85,9 +83,8 @@ ggp2_treemap <- ggplot(gg_games,
            min.size = 0,
            alpha = 0.90,
            fontface = "italic",
-           family = "sans")
-ggp2_tm_subgroup <- ggp2_treemap +
-    treemapify::geom_treemap_subgroup2_border(
+           family = "sans") +
+       treemapify::geom_treemap_subgroup2_border(
            color = "#15110E",
            size = 4.0) +
        treemapify::geom_treemap_subgroup2_text(
@@ -96,14 +93,12 @@ ggp2_tm_subgroup <- ggp2_treemap +
            alpha = 0.75,
            color = "#FFFFFF",
            min.size = 0,
-           family = "sans")
-ggp2_tm_subgroup2 <- ggp2_tm_subgroup +
+           family = "sans") +
        treemapify::geom_treemap_subgroup_border(
            color = "#9A9791",
-           size = 4)
-
-ggp2_tm_subgroup2 +
-  labs_treemap
+           size = 4) +
+       labs_treemap_check
+ggp2_treemap_check
 ```
 
 ::: {.fm-req-title}
@@ -147,7 +142,7 @@ library(dplyr) # <2>
 1. Install from GitHub with `pak::pak("wilkox/treemapify")`
 2. For `tribble()` and data manipulation
 
-### DATA {.unnumbered .fm-label}
+### EVENT {.unnumbered .fm-label}
 
 [Sega](https://en.wikipedia.org/wiki/Sega) tried to convince all of us that the [Genesis](https://en.wikipedia.org/wiki/Sega_Genesis)/[Game Gear](https://en.wikipedia.org/wiki/Game_Gear) were cool, and  [Nintendo](https://en.wikipedia.org/wiki/Nintendo)'s [NES](https://en.wikipedia.org/wiki/Nintendo_Entertainment_System)/[GameBoy](https://en.wikipedia.org/wiki/Game_Boy) was lame. The epitome of this might've been the Ethan Suplee commercial:
 
@@ -155,7 +150,13 @@ library(dplyr) # <2>
 
 [Watch the commercial on YouTube](https://www.youtube.com/watch?v=Uw5QM85mJJQ)
 
-Sega released the [Game Gear](https://en.wikipedia.org/wiki/Game_Gear) in Japan in 1990 and in North America and Europe in 1991. Wikipedia's [List of Game Gear games](https://en.wikipedia.org/wiki/List_of_Game_Gear_games) names every game made for the handheld. Each row gives the game's publisher and the year it came out in Japan, North America, and the PAL regions (Europe and Australasia). The list leaves out Master System games, which players could run on the Game Gear with an adapter.
+Sega released the [Game Gear](https://en.wikipedia.org/wiki/Game_Gear) in Japan in 1990 and in North America and Europe in 1991.
+
+A new handheld needs games, and other companies won't make them until enough people own one. How many of the Game Gear's games did Sega have to publish itself?
+
+### DATA {.unnumbered .fm-label}
+
+Wikipedia's [List of Game Gear games](https://en.wikipedia.org/wiki/List_of_Game_Gear_games) names every game made for the handheld. Each row gives the game's publisher and the year it came out in Japan, North America, and the PAL regions (Europe and Australasia). The list leaves out Master System games, which players could run on the Game Gear with an adapter.
 
 We counted the 365 games on the list (as of December 2026) by publisher and by where each game came out. A game counts as Sega's when Sega published it in any region. Flying Edge games count as Acclaim's, since Flying Edge was Acclaim's label for Sega systems. Publishers with fewer than nine games go in `"Other"`. These are real counts, so no part of these data is simulated.
 
@@ -217,6 +218,8 @@ gg_games |>
   mutate(share = round(games / sum(games), 3))
 ```
 
+That's our first answer: `r sum(gg_games$games[gg_games$publisher == "Sega"])` games, or a little over half.
+
 ### DRAW IT {.unnumbered .fm-step}
 
 A bar model shows the hierarchy one level at a time. Each publisher type is a panel, each publisher is a bar, and each bar is split by release region.
@@ -251,6 +254,8 @@ ggplot(gg_games, aes(area = games, fill = release,
   theme(legend.position = "bottom")
 ```
 
+That block is the answer to our question, and we can read it before we look at a single label.
+
 ### NAME IT {.unnumbered .fm-step}
 
 Each tile's area is its count divided by the total:
@@ -262,6 +267,8 @@ $$
 Here $N = 365$. Shares add up the same way counts do. A publisher's tile is the sum of its release tiles, and each group's block is the sum of its publishers. Sega's block is $185 / 365 \approx 0.51$ of the rectangle, and the third parties fill the other $180 / 365 \approx 0.49$.
 
 The treemap only shows shares, so the same picture would come from any counts in the same proportions. Doubling every count leaves every tile exactly where it was. The area tells us how the whole is split, not how big the whole is.
+
+Our question asks "how many," and the treemap can only answer "how much of the whole." That's why the count (185 of 365) belongs in the caption.
 
 ### CHANGE IT {.unnumbered .fm-step}
 
@@ -307,6 +314,83 @@ The games didn't change, but the picture did. Games released in Japan and the We
 
 A treemap's area is whatever we choose to count, and the tiles don't say what that is. I've found it's worth naming the unit in the title or caption ("games" or "releases"), so readers know which question the areas answer.
 
+Our question asks about games, so games are the right unit here. If we'd asked about releases, the answer would be 54 percent.
+
+### CHECK IT {.unnumbered .fm-step}
+
+Go back to the treemap of games. Sega's block is slightly larger than the third parties' block, so it's tempting to write "Sega published most of the Game Gear's games."
+
+Sega published 185 of 365 games, or 50.7%, so "most" is true, but barely. In other chapters we'd reach for a confidence interval here, but an interval describes what a sample can tell us about a larger group. This is the whole list. There's no larger group of Game Gear games to guess about, so an interval wouldn't mean anything.
+
+That doesn't make the number certain. It depends on the list and on our rules for counting, so we'll change each one a little and see if "most" survives.
+
+```{r}
+#| label: check_counts_treemap
+#| code-fold: show
+#| eval: true
+#| echo: true
+sega <- sum(gg_games$games[gg_games$publisher_type == "Sega"])
+total <- sum(gg_games$games)
+sega_releases <- sum(gg_releases$releases[gg_releases$publisher_type == "Sega"])
+round(100 * c(
+  as_counted = sega / total, # <1>
+  three_moved = (sega - 3) / total, # <2>
+  five_missing = sega / (total + 5), # <3>
+  releases = sega_releases / sum(gg_releases$releases) # <4>
+  ), 1)
+```
+1. Sega's share of the list as we counted it
+2. If three of Sega's games counted for another publisher
+3. If the list is missing five third party games
+4. If we count releases instead of games
+
+Our rules lean toward Sega: a game counts as Sega's when Sega published it in any region, even if another company sold it somewhere else. If just three games moved to another publisher, Sega would drop below half. If the list is missing five third party games, Sega has exactly half. If we count releases, Sega's share climbs to 54%.
+
+"Most" depends on a handful of games, but "about half" holds up under every version we tried. That's our answer, and it's the claim we'll put in the title. We'll also draw the publisher borders, so readers can find Sega's block.
+
+```{r}
+#| label: check_graph_treemap
+#| code-fold: show
+#| eval: true
+#| echo: true
+labs_treemap_check <- labs(
+  title = "Sega published half the games",
+    subtitle = "Game Gear games by publisher and release region",
+    caption = "185 of 365 games. Source: Wikipedia, List of Game Gear games",
+    fill = "Release")
+ggp2_treemap_check <- ggplot(gg_games,
+       aes(area = games,
+           fill = release,
+           label = release,
+           subgroup = publisher_type,
+           subgroup2 = publisher)) +
+       treemapify::geom_treemap() +
+       treemapify::geom_treemap_text(
+           place = "bottomright",
+           color = "#FFFFFF",
+           min.size = 0,
+           alpha = 0.90,
+           fontface = "italic",
+           family = "sans") +
+       treemapify::geom_treemap_subgroup2_border(
+           color = "#15110E",
+           size = 4.0) +
+       treemapify::geom_treemap_subgroup2_text(
+           place = "topleft",
+           size = 20,
+           alpha = 0.75,
+           color = "#FFFFFF",
+           min.size = 0,
+           family = "sans") +
+       treemapify::geom_treemap_subgroup_border(
+           color = "#9A9791",
+           size = 4) +
+       labs_treemap_check
+ggp2_treemap_check
+```
+
+A title like "Game Gear games by publisher" only names the topic. This one gives the share, and the caption gives the count and the source, so anyone can check it. When you have every row, skip the interval and ask how the rows were counted.
+
 
 ## Grammar
 
@@ -336,6 +420,8 @@ A treemap's area is whatever we choose to count, and the tiles don't say what th
 
       - `family`: `"sans"`/`"sansserif"`/`"mono"`
 
+  -   Add the borders and publisher names with the `geom_treemap_subgroup` functions (we add these one at a time in More info)
+
 ```{r}
 #| label: code_graph_treemap
 #| code-fold: show
@@ -345,11 +431,12 @@ A treemap's area is whatever we choose to count, and the tiles don't say what th
 #| message: false
 #| out-height: '100%'
 #| out-width: '100%'
-labs_treemap <- labs(
-  title = "Game Gear games by publisher",
-    caption = "Source: Wikipedia, List of Game Gear games",
+labs_treemap_check <- labs(
+  title = "Sega published half the games",
+    subtitle = "Game Gear games by publisher and release region",
+    caption = "185 of 365 games. Source: Wikipedia, List of Game Gear games",
     fill = "Release")
-ggp2_treemap <- ggplot(gg_games,
+ggp2_treemap_check <- ggplot(gg_games,
        aes(area = games,
            fill = release,
            label = release,
@@ -362,9 +449,22 @@ ggp2_treemap <- ggplot(gg_games,
            min.size = 0,
            alpha = 0.90,
            fontface = "italic",
-           family = "sans")
-ggp2_treemap +
-  labs_treemap
+           family = "sans") +
+       treemapify::geom_treemap_subgroup2_border(
+           color = "#15110E",
+           size = 4.0) +
+       treemapify::geom_treemap_subgroup2_text(
+           place = "topleft",
+           size = 20,
+           alpha = 0.75,
+           color = "#FFFFFF",
+           min.size = 0,
+           family = "sans") +
+       treemapify::geom_treemap_subgroup_border(
+           color = "#9A9791",
+           size = 4) +
+       labs_treemap_check
+ggp2_treemap_check
 ```
 
 
@@ -374,32 +474,13 @@ ggp2_treemap +
 ```{r}
 #| label: create_graph_treemap
 #| eval: true
-#| echo: true
+#| echo: false
 #| warning: false
 #| message: false
 #| out-height: '100%'
 #| out-width: '100%'
 #| layout-nrow: 1
-labs_treemap <- labs(
-  title = "Game Gear games by publisher",
-    caption = "Source: Wikipedia, List of Game Gear games",
-    fill = "Release")
-ggp2_treemap <- ggplot(gg_games,
-       aes(area = games,
-           fill = release,
-           label = release,
-           subgroup = publisher_type,
-           subgroup2 = publisher)) +
-       treemapify::geom_treemap() +
-       treemapify::geom_treemap_text(
-           place = "bottomright",
-           color = "#FFFFFF",
-           min.size = 0,
-           alpha = 0.90,
-           fontface = "italic",
-           family = "sans")
-ggp2_treemap +
-  labs_treemap
+ggp2_treemap_check
 ```
 
 ## More info
@@ -433,6 +514,8 @@ ggp2_treemap +
 
 See full list of arguments [here](http://wilkox.org/treemapify/).
 
+Below we start over with only the tiles (`ggp2_treemap`), then add the publisher borders and names.
+
 ```{r}
 #| label: code_graph_treemap_sgb
 #| eval: true
@@ -442,6 +525,20 @@ See full list of arguments [here](http://wilkox.org/treemapify/).
 #| out-height: '100%'
 #| out-width: '100%'
 #| layout-nrow: 1
+ggp2_treemap <- ggplot(gg_games,
+       aes(area = games,
+           fill = release,
+           label = release,
+           subgroup = publisher_type,
+           subgroup2 = publisher)) +
+       treemapify::geom_treemap() +
+       treemapify::geom_treemap_text(
+           place = "bottomright",
+           color = "#FFFFFF",
+           min.size = 0,
+           alpha = 0.90,
+           fontface = "italic",
+           family = "sans")
 ggp2_tm_subgroup <- ggp2_treemap +
     treemapify::geom_treemap_subgroup2_border(
            color = "#15110E",
@@ -454,7 +551,7 @@ ggp2_tm_subgroup <- ggp2_treemap +
            min.size = 0,
            family = "sans")
 ggp2_tm_subgroup +
-  labs_treemap
+  labs_treemap_check
 ```
 
 ### Subgroup
@@ -480,5 +577,5 @@ ggp2_tm_subgroup2 <- ggp2_tm_subgroup +
            size = 4)
 
 ggp2_tm_subgroup2 +
-  labs_treemap
+  labs_treemap_check
 ```

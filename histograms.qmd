@@ -21,10 +21,16 @@ ggplot2::theme_set(ggrewindr::theme_soda("oksoda",
     base_size = 15))
 ```
 
+::: {.callout-important appearance="simple"}
+## Under review
+
+This chapter is under review, so its text, data, and graphs may change.
+:::
+
 ::: {.callout-tip collapse="true" appearance="simple"}
 ## Theme: `theme_soda("oksoda")`
 
-Graphs in this chapter use `ggrewindr::theme_soda("oksoda")`, built from OK Soda cans (1993 to 1995): a brushed silver background, a black frame, a gray comic panel, OK red marks and title, slate and brick accents, and a Cousine title.
+Graphs in this chapter use `ggrewindr::theme_soda("oksoda")`, built from OK Soda cans (1994 to 1995): a brushed silver background, a black frame, a gray comic panel, OK red marks and title, slate and brick accents, and a Cousine title.
 :::
 
 :::: {.callout-note collapse="false" icon=false}
@@ -55,17 +61,19 @@ ok_soda_sales <- tibble(
   store_id = 1:300,
   cans = round(rnorm(n = 300, mean = 45, sd = 12))
 )
-labs_histogram <- labs(
-  title = "OK Soda",
-  caption = "Simulated data",
-  subtitle = "Cans sold per store in one day",
+labs_histogram_check <- labs(
+  title = "Stores averaged 46 cans",
+  subtitle = "OK Soda sold per store in one day",
+  caption = "Simulated data. 95% interval for the average: 44 to 47",
   x = "Cans sold",
   y = "Number of stores")
-ggp2_hist <- ggplot(data = ok_soda_sales,
+
+ggp2_hist_check <- ggplot(data = ok_soda_sales,
       aes(x = cans)) + 
-      geom_histogram(binwidth = 3, center = 45) 
-ggp2_hist + 
-  labs_histogram
+      geom_histogram(binwidth = 3, center = 45) + 
+      labs_histogram_check
+
+ggp2_hist_check
 ```
 
 ::::
@@ -100,9 +108,15 @@ library(dplyr) # <1>
 
 
 
-### DATA {.unnumbered .fm-step}
+### EVENT {.unnumbered .fm-step}
 
-OK Soda was Coca-Cola's 1993 soda for Gen X, sold in gray comic book cans with slogans like "Things are going to be OK." If you don't remember this, it's worth reading this article in [Mental Floss](https://www.mentalfloss.com/food/beverages/ok-soda-coca-cola-history) or watching these hilarious [commercials on YouTube](https://www.youtube.com/watch?v=U5_MuBQDy44&t=52s). 
+OK Soda was Coca-Cola's 1994 soda for Gen X, sold in gray comic book cans with slogans like "Things are going to be OK." If you don't remember this, it's worth reading this article in [Mental Floss](https://www.mentalfloss.com/food/beverages/ok-soda-coca-cola-history) or watching these hilarious [commercials on YouTube](https://www.youtube.com/watch?v=U5_MuBQDy44&t=52s). 
+
+Coca-Cola's marketing chief [promised](https://en.wikipedia.org/wiki/OK_Soda) that OK Soda would take at least 4% of the U.S. beverage market. The company tried it in a few test markets first, during the summer of 1994. It never got past 3% in any of them, and Coca-Cola cancelled it in September 1995.
+
+How many cans of OK Soda did a typical test store sell in a day?
+
+### DATA {.unnumbered .fm-step}
 
 We'll simulate one day of sales at 300 test market stores with `rnorm()`, rounding each store's sales to a whole number of cans.
 
@@ -163,6 +177,8 @@ ok_soda_ranges <- ok_soda_sales |>
 ok_soda_ranges
 ```
 
+That middle range is our first answer. `r ok_soda_ranges$n[2]` of the 300 stores sold 33 to 57 cans, so a typical store isn't one number. It's a range.
+
 ### DRAW IT {.unnumbered .fm-step}
 
 A bar model shows these counts as parts of one whole. The full bar is all 300 stores, and the middle part takes up roughly two thirds of it.
@@ -199,6 +215,8 @@ ggplot(data = ok_soda_sales,
   labs(x = "Cans sold", y = "Number of stores")
 ```
 
+The bars between the lines are the typical stores. The stores outside them had an unusually slow day or an unusually busy one.
+
 ### NAME IT {.unnumbered .fm-step}
 
 The `rnorm()` call that created the data is a single statement:
@@ -210,6 +228,8 @@ $$
 The mean ($\mu$) sets where the tallest bars sit on the `x` axis. The standard deviation ($\sigma$) sets how far the bars spread out from it. For a normal distribution, roughly 68% of values fall within one $\sigma$ of $\mu$ and 95% fall within two. Our simulated stores come close: `r round(mean(ok_soda_sales$cans >= 33 & ok_soda_sales$cans <= 57) * 100)`% are within one $\sigma$ and `r round(mean(ok_soda_sales$cans >= 21 & ok_soda_sales$cans <= 69) * 100)`% are within two.
 
 The small gap between the rule and our sample is just sampling variation. Change the number in `set.seed()` and the bars shift, but the bell shape stays centered near 45 cans.
+
+These two numbers answer our question. A typical store sold about 45 cans ($\mu$), and it could land 12 cans to either side ($\sigma$) without being unusual.
 
 ### CHANGE IT {.unnumbered .fm-step}
 
@@ -248,6 +268,63 @@ ggplot(data = ok_soda_campus,
 
 The campus stores pull the mean up to about 53 cans and stretch the standard deviation to almost 20. The numbers alone still look ordinary: `r round(mean(abs(ok_soda_campus$cans - mean(ok_soda_campus$cans)) <= sd(ok_soda_campus$cans)) * 100)`% of stores fall within one standard deviation of the mean, right where the 68% rule says they should. The histogram tells a different story. It has two peaks, and the mean sits between them, describing neither the typical store nor the typical campus store. I've found this is the main reason to graph a distribution before summarizing it. A mean and standard deviation can't show a second group, but the bars can.
 
+So how many cans did a typical store sell? That question now has two answers: about 45 for most stores and about 85 near a campus.
+
+### CHECK IT {.unnumbered .fm-step}
+
+Go back to our question and the 300 stores we started with. The tallest bars sit near 45 cans, so a title like "The average store sold about 45 cans" looks safe. To check it, `t.test()` gives a 95% confidence interval for an average: the range of true averages that fit the data reasonably well. We'll run it on the original stores and on the version with campus stores.
+
+```{r}
+#| label: check_interval_histogram
+#| code-fold: show
+#| eval: true
+#| echo: true
+t.test(ok_soda_sales$cans)$conf.int # <1>
+t.test(ok_soda_campus$cans)$conf.int # <2>
+```
+1. The 300 stores we started with
+2. The same stores, with 60 near a campus
+
+```{r}
+#| label: check_numbers_histogram
+#| include: false
+ci_stores <- t.test(ok_soda_sales$cans)$conf.int
+ci_campus <- t.test(ok_soda_campus$cans)$conf.int
+in_stores <- sum(ok_soda_sales$cans >= ci_stores[1] & ok_soda_sales$cans <= ci_stores[2])
+```
+
+The original stores averaged `r round(mean(ok_soda_sales$cans), 1)` cans, with an interval from `r round(ci_stores[1])` to `r round(ci_stores[2])`. The interval includes 45, the mean we set in `rnorm()`, so the claim holds.
+
+It's easy to read that interval as "95% of stores sold `r round(ci_stores[1])` to `r round(ci_stores[2])` cans," but it only describes the average. Just `r in_stores` of the 300 stores landed inside it. For the stores themselves, we use the spread of the bars.
+
+The campus version shows what the interval leaves out. Its average is `r round(mean(ok_soda_campus$cans))` cans, with an interval from `r round(ci_campus[1])` to `r round(ci_campus[2])`. That looks just as trustworthy, but it lands between two groups of stores. An interval tells us how precise an average is, not whether the average is worth reporting. For that, we need the histogram.
+
+The original data has one hump with the average in the middle, so we can put the average in the title.
+
+```{r}
+#| label: check_graph_histogram
+#| code-fold: show
+#| eval: true
+#| echo: true
+#| warning: false
+#| message: false
+labs_histogram_check <- labs(
+  title = "Stores averaged 46 cans",
+  subtitle = "OK Soda sold per store in one day",
+  caption = "Simulated data. 95% interval for the average: 44 to 47",
+  x = "Cans sold",
+  y = "Number of stores")
+
+ggp2_hist_check <- ggplot(data = ok_soda_sales,
+      aes(x = cans)) + 
+      geom_histogram(binwidth = 3, center = 45) + 
+      labs_histogram_check
+
+ggp2_hist_check
+```
+
+A title like "OK Soda" names the topic. This one gives the result, and the caption says the interval is for the average, so nobody mistakes it for the range of stores.
+
 
 ## Grammar 
 
@@ -272,19 +349,19 @@ The campus stores pull the mean up to about 53 cans and stretch the standard dev
 #| echo: true 
 #| warning: false
 #| message: false
-labs_histogram <- labs(
-  title = "OK Soda",
-  caption = "Simulated data",
-  subtitle = "Cans sold per store in one day",
+labs_histogram_check <- labs(
+  title = "Stores averaged 46 cans",
+  subtitle = "OK Soda sold per store in one day",
+  caption = "Simulated data. 95% interval for the average: 44 to 47",
   x = "Cans sold",
   y = "Number of stores")
 
-ggp2_hist <- ggplot(data = ok_soda_sales,
+ggp2_hist_check <- ggplot(data = ok_soda_sales,
       aes(x = cans)) + 
-      geom_histogram(binwidth = 3, center = 45) 
+      geom_histogram(binwidth = 3, center = 45) + 
+      labs_histogram_check
 
-ggp2_hist + 
-  labs_histogram
+ggp2_hist_check
 ```
 
 
@@ -297,19 +374,7 @@ ggp2_hist +
 #| warning: false
 #| message: false
 #| layout-nrow: 1
-labs_histogram <- labs(
-  title = "OK Soda",
-  caption = "Simulated data",
-  subtitle = "Cans sold per store in one day",
-  x = "Cans sold",
-  y = "Number of stores")
-
-ggp2_hist <- ggplot(data = ok_soda_sales,
-      aes(x = cans)) + 
-      geom_histogram(binwidth = 3, center = 45) 
-
-ggp2_hist + 
-  labs_histogram
+ggp2_hist_check
 ```
 
 
@@ -329,7 +394,7 @@ ggp2_hist_bins45 <- ggplot(data = ok_soda_sales,
      geom_histogram(bins = 45) 
 
 ggp2_hist_bins45 + 
-  labs_histogram + 
+  labs_histogram_check + 
   labs(subtitle = "45 bins")
 
 ggp2_hist_bins15 <- ggplot(data = ok_soda_sales,
@@ -337,6 +402,6 @@ ggp2_hist_bins15 <- ggplot(data = ok_soda_sales,
      geom_histogram(bins = 15) 
 
 ggp2_hist_bins15 + 
-  labs_histogram + 
+  labs_histogram_check + 
   labs(subtitle = "15 bins")
 ```

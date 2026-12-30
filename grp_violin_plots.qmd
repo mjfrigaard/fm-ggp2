@@ -20,6 +20,12 @@ ggplot2::theme_set(ggrewindr::theme_internet("aim",
     base_size = 15))
 ```
 
+::: {.callout-important appearance="simple"}
+## Under review
+
+This chapter is under review, so its text, data, and graphs may change.
+:::
+
 ::: {.callout-tip collapse="true" appearance="simple"}
 ## Theme: `theme_internet("aim")`
 
@@ -55,20 +61,20 @@ aim_buddies <- tibble(
            TRUE ~ round(if_else(runif(n()) < 0.7,
                                 rnorm(n(), mean = 60, sd = 10),
                                 rnorm(n(), mean = 150, sd = 20)))))
-labs_grp_violin <- labs(
-  title = "AOL Instant Messenger",
-  caption = "Simulated data",
-  subtitle = "Buddy list sizes for 150 users at each level of school",
+labs_grp_violin_check <- labs(
+  title = "College had two kinds of buddy lists",
+  subtitle = "Most college students had about 60 buddies,\nbut 1 in 4 had more than 100",
+  caption = "Simulated data. 95% interval for the share over 100: 19% to 34%",
   x = "School", fill = "School",
   y = "Buddies")
-ggp2_grp_violin <- ggplot(data = aim_buddies,
+ggp2_grp_violin_check <- ggplot(data = aim_buddies,
        aes(x = school,
            y = buddies,
         fill = school)) +
   geom_violin(alpha = 2/3,
-      show.legend = FALSE)
-ggp2_grp_violin +
-  labs_grp_violin
+      show.legend = FALSE) +
+  labs_grp_violin_check
+ggp2_grp_violin_check
 ```
 
 ::: {.fm-req-title}
@@ -111,11 +117,17 @@ library(dplyr) # <1>
 
 
 
-### DATA {.unnumbered .fm-label}
+### EVENT {.unnumbered .fm-label}
 
 In the late 90s, mailboxes all over the country [received CDs with AOL](https://www.mentalfloss.com/culture/internet/youve-got-mail-history-aols-free-trial-cds). Before long, our [AOL Instant Messenger (AIM)](https://en.wikipedia.org/wiki/AIM_(software)) buddy lists were a status symbol.
 
 ![AIM 4.7 (source: [Wikipedia](https://en.wikipedia.org/wiki/File:AIM_4.7_screenshot.png))](https://upload.wikimedia.org/wikipedia/en/4/48/AIM_4.7_screenshot.png){fig-align="center" fig-alt="A narrow AOL Instant Messenger 4.7 window. Under an ad banner, the Online tab shows a buddy list with collapsed groups: Buddies (0/7), Family (0/0), Co-Workers (0/0), and Offline (7/7), followed by a few offline screen names. A stock ticker at the bottom shows AOL up 0.28."}
+
+AIM came out in May 1997, and it spread through schools. A middle schooler might have added a few friends from class. By college, it could be the whole dorm.
+
+How many buddies did a typical student have at each level of school?
+
+### DATA {.unnumbered .fm-label}
 
 We'll simulate buddy list sizes for 150 users at each level of school, and each level gets a different *kind* of distribution. Middle schoolers' lists are counts from `rpois()`. High schoolers' lists come from `rlnorm()`, so a few popular kids have much longer lists. College students are a mix of two groups (`runif()` decides which): most have about 60 buddies, and about 30% are heavy users with about 150.
 
@@ -183,7 +195,23 @@ aim_buddies |>
             sd = sd(buddies))
 ```
 
+Two of the three answers look easy: about 20 buddies in middle school and 46 in high school. For college, we have to choose between 84 (the mean) and 65.5 (the median).
+
 ### DRAW IT {.unnumbered .fm-step}
+
+Each point below is one student. The violin is just an outline around the points: wide where there are many students, and narrow where there are few.
+
+```{r}
+#| label: pictorial_grp_violin
+#| code-fold: show
+#| eval: true
+#| echo: true
+ggplot(aim_buddies, aes(x = school, y = buddies)) +
+  geom_violin(fill = NA, scale = "width") +
+  geom_jitter(aes(color = school), width = 0.12, height = 0,
+    alpha = 0.6, show.legend = FALSE) +
+  labs(x = NULL, y = "Buddies")
+```
 
 The graph below draws a narrow box plot inside each violin. The middle school violin is a short, symmetric diamond. The high school violin has a wide base and a tail that stretches up. The college violin has *two* bulges, one near 60 buddies and one near 150, with almost nobody in between. The college box plot hides that gap completely: it looks like one long, lopsided box.
 
@@ -197,6 +225,8 @@ ggplot(aim_buddies, aes(x = school, y = buddies, fill = school)) +
   geom_boxplot(width = 0.05, fill = "#FFFFFF", outlier.shape = NA) + 
   labs(x = NULL, y = "Buddies")
 ```
+
+A typical student should be where the violin is widest. That works for middle school and high school. In college there are two wide spots, so there are two kinds of typical student.
 
 ### NAME IT {.unnumbered .fm-step}
 
@@ -216,7 +246,102 @@ $$
 
 * The [mixture](https://en.wikipedia.org/wiki/Mixture_distribution) gives two peaks, and its mean ($0.7 \times 60 + 0.3 \times 150 = 87$) lands in the empty space between them. 
 
-A box plot only knows about quartiles, so it can't show a gap like that. Try moving the two college means closer together in `rnorm()` and the two bulges merge into one.
+A box plot only knows about quartiles, so it can't show a gap like that. Try moving the two college means closer together in `rnorm()` and the two bulges merge into one. Then a single number would describe a typical college student.
+
+### CHANGE IT {.unnumbered .fm-step}
+
+So far the college group has two kinds of users. Now we'll replace them with one kind, and keep the summary numbers the same. The code below draws 150 new college students from a single skewed distribution, then shifts and stretches them to match the original mean and standard deviation.
+
+```{r}
+#| label: change_data_grp_violin
+#| code-fold: show
+#| eval: true
+#| echo: true
+set.seed(1997)
+college <- aim_buddies$buddies[aim_buddies$school == "College"]
+one_kind <- rgamma(150, shape = 4, scale = 20) # <1>
+one_kind <- round(
+  mean(college) + sd(college) * as.numeric(scale(one_kind))) # <2>
+aim_college <- tibble(
+  version = rep(c("Two kinds of users", "One kind of user"), each = 150),
+  buddies = c(college, one_kind))
+aim_college |>
+  group_by(version) |>
+  summarise(mean = mean(buddies), sd = sd(buddies))
+```
+1. One hump with a long right tail
+2. Same mean and standard deviation as the original students
+
+The two versions have the same mean and the same standard deviation. Would you expect the graphs to match?
+
+```{r}
+#| label: change_graph_grp_violin
+#| code-fold: show
+#| eval: true
+#| echo: true
+ggplot(aim_college, aes(x = version, y = buddies, fill = version)) +
+  geom_violin(alpha = 2/3, show.legend = FALSE) +
+  geom_hline(yintercept = mean(college), linetype = "dashed") + # <1>
+  labs(x = NULL, y = "Buddies")
+```
+1. The mean of both versions
+
+They don't. The dashed line marks the mean. On the left, plenty of students have about that many buddies. On the right, the line misses both bulges, and only `r sum(abs(college - mean(college)) <= 5)` of the 150 students are within 5 buddies of it.
+
+So a mean of 84 buddies can describe a typical student, or it can describe almost no one. In a table of means and standard deviations, these two groups would look identical.
+
+### CHECK IT {.unnumbered .fm-step}
+
+Back to our question and the original 450 students. A table would let us write "College students had 84 buddies." To check it, `t.test()` gives a 95% confidence interval for the average: the range of true averages that fit the data reasonably well. Then we'll count the students who fall inside it.
+
+```{r}
+#| label: check_interval_grp_violin
+#| code-fold: show
+#| eval: true
+#| echo: true
+ci_college <- t.test(college)$conf.int
+ci_college
+sum(college >= ci_college[1] & college <= ci_college[2]) # <1>
+prop.test(sum(college > 100), 150)$conf.int # <2>
+```
+1. College students with a list that size
+2. Share of college students with more than 100 buddies
+
+```{r}
+#| label: check_numbers_grp_violin
+#| include: false
+in_college <- sum(college >= ci_college[1] & college <= ci_college[2])
+ci_heavy <- prop.test(sum(college > 100), 150)$conf.int
+```
+
+The average is `r round(mean(college))` buddies, with an interval from `r round(ci_college[1])` to `r round(ci_college[2])`. As an average, it's fine. As a typical student, it isn't: only `r in_college` of the 150 college students had a list that size.
+
+A better answer describes both groups. About `r round(100 * mean(college > 100))`% of the college students had more than 100 buddies (the interval runs from `r round(100 * ci_heavy[1])`% to `r round(100 * ci_heavy[2])`%). Their lists had about `r round(median(college[college > 100]))` names, and everyone else had about `r round(median(college[college <= 100]))`.
+
+```{r}
+#| label: check_graph_grp_violin
+#| code-fold: show
+#| eval: true
+#| echo: true
+#| warning: false
+#| message: false
+labs_grp_violin_check <- labs(
+  title = "College had two kinds of buddy lists",
+  subtitle = "Most college students had about 60 buddies,\nbut 1 in 4 had more than 100",
+  caption = "Simulated data. 95% interval for the share over 100: 19% to 34%",
+  x = "School", fill = "School",
+  y = "Buddies")
+ggp2_grp_violin_check <- ggplot(data = aim_buddies,
+       aes(x = school,
+           y = buddies,
+        fill = school)) +
+  geom_violin(alpha = 2/3,
+      show.legend = FALSE) +
+  labs_grp_violin_check
+ggp2_grp_violin_check
+```
+
+A title like "Buddy lists grew with each level of school" would also be true. But it hides the most interesting thing in the graph, and the violins are here to show it.
 
 
 ## Grammar
@@ -242,20 +367,20 @@ A box plot only knows about quartiles, so it can't show a gap like that. Try mov
 #| message: false
 #| out-height: '100%'
 #| out-width: '100%'
-labs_grp_violin <- labs(
-  title = "AOL Instant Messenger",
-  caption = "Simulated data",
-  subtitle = "Buddy list sizes for 150 users at each level of school",
+labs_grp_violin_check <- labs(
+  title = "College had two kinds of buddy lists",
+  subtitle = "Most college students had about 60 buddies,\nbut 1 in 4 had more than 100",
+  caption = "Simulated data. 95% interval for the share over 100: 19% to 34%",
   x = "School", fill = "School",
   y = "Buddies")
-ggp2_grp_violin <- ggplot(data = aim_buddies,
+ggp2_grp_violin_check <- ggplot(data = aim_buddies,
        aes(x = school,
            y = buddies,
         fill = school)) +
   geom_violin(alpha = 2/3,
-      show.legend = FALSE)
-ggp2_grp_violin +
-  labs_grp_violin
+      show.legend = FALSE) +
+  labs_grp_violin_check
+ggp2_grp_violin_check
 ```
 
 
@@ -274,20 +399,20 @@ Violin plots can allow us to compare the 'center' and 'spread' of continuous var
 #| out-height: '100%'
 #| out-width: '100%'
 #| layout-nrow: 1
-labs_grp_violin <- labs(
-  title = "AOL Instant Messenger",
-  caption = "Simulated data",
-  subtitle = "Buddy list sizes for 150 users at each level of school",
+labs_grp_violin_check <- labs(
+  title = "College had two kinds of buddy lists",
+  subtitle = "Most college students had about 60 buddies,\nbut 1 in 4 had more than 100",
+  caption = "Simulated data. 95% interval for the share over 100: 19% to 34%",
   x = "School", fill = "School",
   y = "Buddies")
-ggp2_grp_violin <- ggplot(data = aim_buddies,
+ggp2_grp_violin_check <- ggplot(data = aim_buddies,
        aes(x = school,
            y = buddies,
         fill = school)) +
   geom_violin(alpha = 2/3,
-      show.legend = FALSE)
-ggp2_grp_violin +
-  labs_grp_violin
+      show.legend = FALSE) +
+  labs_grp_violin_check
+ggp2_grp_violin_check
 ```
 
 ## More info
@@ -320,7 +445,7 @@ ggplot(data = aim_buddies,
       alpha = 1/2,
       linewidth = 0.5,
       show.legend = FALSE) +
-  labs_grp_violin +
+  labs_grp_violin_check +
   labs(caption = "quantiles = 0.25, 0.5, 0.75")
 ```
 
@@ -346,7 +471,7 @@ ggplot(data = aim_buddies,
       linewidth = 0.5,
       kernel = "rectangular",
       show.legend = FALSE) +
-  labs_grp_violin +
+  labs_grp_violin_check +
   labs(caption = "kernel = rectangular")
 ```
 
@@ -373,7 +498,7 @@ grp_violin_bw2 <- ggplot(data = aim_buddies, # <1>
       trim = TRUE,
       show.legend = FALSE)
 grp_violin_bw2 +
-    labs_grp_violin +
+    labs_grp_violin_check +
     labs(caption = "bw = 2")
 grp_violin_bw20 <- ggplot(data = aim_buddies, # <2>
        aes(x = school,
@@ -384,7 +509,7 @@ grp_violin_bw20 <- ggplot(data = aim_buddies, # <2>
       trim = TRUE,
       show.legend = FALSE)
 grp_violin_bw20 +
-    labs_grp_violin +
+    labs_grp_violin_check +
     labs(caption = "bw = 20")
 ```
 1. `bw` of 2

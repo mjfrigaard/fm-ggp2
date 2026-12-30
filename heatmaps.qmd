@@ -22,6 +22,12 @@ ggplot2::theme_set(ggrewindr::theme_shows("freshprince",
 
 
 
+::: {.callout-important appearance="simple"}
+## Under review
+
+This chapter is under review, so its text, data, and graphs may change.
+:::
+
 ::: {.callout-tip collapse="true" appearance="simple"}
 ## Theme: `theme_shows("freshprince")`
 
@@ -66,21 +72,21 @@ fp_episodes <- fp_gags |>
 fp_heatmap <- fp_episodes |>
   group_by(season, gag) |>
   summarise(occurrences = sum(present), .groups = "drop")
-labs_heatmap_tile <- labs(
-  title = "The Fresh Prince of Bel-Air",
-  caption = "Simulated data",
+labs_heatmap_tile_check <- labs(
+  title = "Will flirted in 126 of 144 episodes",
   subtitle = "Running gags per season (24 episodes each)",
+  caption = "Simulated data. 126 of 144 is 88%, 95% interval: 81% to 92%",
   x = "Season", 
   y = "Running gag", 
   fill = "Episodes")
-ggp2_heatmap_tile <- ggplot(data = fp_heatmap, 
+ggp2_heatmap_tile_check <- ggplot(data = fp_heatmap, 
        aes(x = season, 
            y = gag, 
            fill = occurrences)) + 
        geom_tile() + 
-    theme(legend.position = "bottom")
-ggp2_heatmap_tile +
-  labs_heatmap_tile
+    theme(legend.position = "bottom") +
+    labs_heatmap_tile_check
+ggp2_heatmap_tile_check
 ```
 
 ::::
@@ -113,11 +119,15 @@ library(tidyr) # <2>
 1. For `tibble()` and data manipulation
 2. For `expand_grid()`
 
+### EVENT {.unnumbered .fm-step}
 
+*The Fresh Prince of Bel-Air* ran for six seasons (1990 to 1996) and leaned on a handful of running gags. Geoffrey always had a dry remark ready, Jazz kept getting thrown out the front door, and Carlton had his own dance.
+
+If you sat down to watch any episode, from any season, which gag could you count on seeing?
 
 ### DATA {.unnumbered .fm-step}
 
-*The Fresh Prince of Bel-Air* ran for six seasons (1990 to 1996) and leaned on a handful of running gags. We'll simulate whether each gag shows up in each of the 24 episodes per season. Every gag gets a starting chance of appearing (`base`) and a `trend` that makes it more or less common as the show goes on.
+We'll simulate whether each gag shows up in each of the 24 episodes per season. Every gag gets a starting chance of appearing (`base`) and a `trend` that makes it more or less common as the show goes on.
 
 `plogis()` turns those numbers into a probability between 0 and 1, and `rbinom()` flips a weighted coin for every gag in every episode (`present` is 1 when the gag appears). Then we count the episodes with each gag in each season (`occurrences`).
 
@@ -190,7 +200,30 @@ fp_episodes |>
 
 The Carlton dance climbs from almost never to a few times a season, while Will flirts in nearly every episode no matter the season.
 
+That makes Will's flirting our first candidate. The dance can't be the answer, because it barely happens in the early seasons.
+
 ### DRAW IT {.unnumbered .fm-step}
+
+Before we draw the heatmap, it helps to see what goes into one tile. Each row below is one season, cut into its 24 episodes. A teal square means the gag showed up in that episode.
+
+```{r}
+#| label: pictorial_heatmap
+#| code-fold: show
+#| eval: true
+#| echo: true
+#| fig-asp: 0.75
+fp_episodes |>
+  filter(gag %in% c("Will flirts", "Carlton dance")) |>
+  mutate(present = if_else(present == 1, "Yes", "No")) |>
+  ggplot(aes(x = episode, y = fct_rev(factor(season)), fill = present)) +
+  geom_tile(color = "white", linewidth = 0.8) +
+  scale_fill_manual(values = c(No = "grey88", Yes = "#2A9D98")) +
+  facet_wrap(~ gag, ncol = 1) +
+  labs(x = "Episode", y = "Season", fill = "Gag happened") +
+  theme(legend.position = "bottom")
+```
+
+Count the teal squares in a row and you have the number for one tile. A heatmap swaps each row of 24 squares for a single color.
 
 Below are two heatmaps. The first shows the expected counts (24 times `p`), and the second shows what our simulation actually produced. The patterns match: Will's flirting stays bright in every season, and the Carlton dance slowly lights up from left to right. The simulated heatmap is a little patchier because each tile is only 24 coin flips.
 
@@ -215,6 +248,8 @@ ggplot(fp_heatmap, aes(x = season, y = gag, fill = occurrences)) +
   theme(legend.position = "bottom")
 ```
 
+To answer our question, look for a whole row that stays bright. One bright tile isn't enough.
+
 ### NAME IT {.unnumbered .fm-step}
 
 Each gag in each episode is a [Bernoulli trial](https://en.wikipedia.org/wiki/Bernoulli_trial) (a single yes or no outcome) with probability $p$. Adding up 24 independent trials gives a [binomial distribution](https://en.wikipedia.org/wiki/Binomial_distribution):
@@ -226,6 +261,8 @@ $$
 The expected count is $24p$, and the standard deviation is $\sqrt{24p(1 - p)}$. That spread is largest when $p = 0.5$ (about 2.4 episodes) and shrinks toward zero when a gag almost always or almost never appears. That's why the Will flirts row looks so steady while the middle rows flicker from season to season.
 
 The probability itself comes from `plogis()`, which turns `base + trend * (season - 3.5)` into a number between 0 and 1. A positive `trend` (like the Carlton dance's 0.5) makes a gag more likely every season. Try giving "Jazz thrown out" a negative trend and watch his row fade to teal from left to right.
+
+In these terms, a gag you can count on has a high $p$ in all six seasons.
 
 ### CHANGE IT {.unnumbered .fm-step}
 
@@ -267,6 +304,69 @@ ggplot(fp_heatmap_jazz, aes(x = season, y = gag, fill = occurrences)) +
 
 The season 3 tile in the Jazz row is now the brightest tile on the graph, sitting between two dim neighbors. Yet his average per season only moves from `r round(mean(fp_heatmap$occurrences[fp_heatmap$gag == "Jazz thrown out"]), 1)` to `r round(mean(fp_heatmap_jazz$occurrences[fp_heatmap_jazz$gag == "Jazz thrown out"]), 1)` episodes, still well below Geoffrey's zingers. I've found this is what heatmaps do best. A row or column summary smooths one odd cell away. The grid puts every cell next to its neighbors, so a break in the pattern jumps out.
 
+Jazz's big season doesn't change the answer to our question, though. A gag that owns one season isn't one you can count on in the other five.
+
+### CHECK IT {.unnumbered .fm-step}
+
+Go back to the simulated heatmap we started with, before Jazz's bad year. The season 5 tile in the Hilary row stands out: she goes shopping in 17 of 24 episodes, up from 7 in season 1. It's tempting to write "Hilary shopped more in season 5."
+
+`prop.test()` compares two shares and returns a 95% confidence interval for the difference: the range of true differences that fit the data reasonably well. But we didn't pick these two tiles ahead of time. We scanned the whole grid for a tile that stood out. Six gags with 15 pairs of seasons each makes 90 comparisons, and with that many, a few will look different by luck. Dividing the usual 5% error by 90 (a [Bonferroni correction](https://en.wikipedia.org/wiki/Bonferroni_correction)) makes the interval wide enough to allow for the search.
+
+```{r}
+#| label: check_interval_heatmap
+#| code-fold: show
+#| eval: true
+#| echo: true
+hilary <- fp_heatmap$occurrences[fp_heatmap$gag == "Hilary goes shopping"] # <1>
+prop.test(hilary[c(5, 1)], n = c(24, 24))$conf.int # <2>
+prop.test(hilary[c(5, 1)], n = c(24, 24),
+  conf.level = 1 - 0.05 / 90)$conf.int # <3>
+```
+1. Hilary's six tiles, in season order
+2. Season 5 minus season 1, as if we'd planned it
+3. The same tiles, allowing for 90 comparisons
+
+```{r}
+#| label: check_numbers_heatmap
+#| include: false
+pts <- function(x) round(100 * x)
+ci_plan <- prop.test(hilary[c(5, 1)], n = c(24, 24))$conf.int
+ci_scan <- prop.test(hilary[c(5, 1)], n = c(24, 24),
+  conf.level = 1 - 0.05 / 90)$conf.int
+will_n <- sum(fp_heatmap$occurrences[fp_heatmap$gag == "Will flirts"])
+ci_will <- prop.test(will_n, 144, correct = FALSE)$conf.int
+```
+
+The first interval says Hilary's share of episodes rose by `r pts(ci_plan[1])` to `r pts(ci_plan[2])` percentage points, which looks like a real change. The second runs from a drop of `r pts(-ci_scan[1])` points to a rise of `r pts(ci_scan[2])`. It includes 0, so once we admit we went looking, the claim doesn't hold up.
+
+We can confirm this because we set Hilary's `trend` to 0. Her chance of shopping was 45% in every season, and the bright tile is luck.
+
+Our question asks about any season, so it needs a whole row. A row is also safer than its brightest tile. Will's row is bright in every season, and together his six tiles cover all 144 episodes. He flirts in `r will_n` of them (`r pts(will_n / 144)`%), with an interval from `r pts(ci_will[1])`% to `r pts(ci_will[2])`%. We'll put that in the title.
+
+```{r}
+#| label: check_graph_heatmap
+#| code-fold: show
+#| eval: true
+#| echo: true
+labs_heatmap_tile_check <- labs(
+  title = "Will flirted in 126 of 144 episodes",
+  subtitle = "Running gags per season (24 episodes each)",
+  caption = "Simulated data. 126 of 144 is 88%, 95% interval: 81% to 92%",
+  x = "Season", 
+  y = "Running gag", 
+  fill = "Episodes")
+ggp2_heatmap_tile_check <- ggplot(data = fp_heatmap, 
+       aes(x = season, 
+           y = gag, 
+           fill = occurrences)) + 
+       geom_tile() + 
+    theme(legend.position = "bottom") +
+    labs_heatmap_tile_check
+ggp2_heatmap_tile_check
+```
+
+A title like "The Fresh Prince of Bel-Air" only names the topic. This one gives the pattern you can see across a full row. Heatmaps make odd tiles easy to find, so before you name one in a title, count how many tiles you looked at to find it.
+
 
 ## Grammar
 
@@ -291,21 +391,21 @@ The season 3 tile in the Jazz row is now the brightest tile on the graph, sittin
 #| message: false
 #| out-height: '100%'
 #| out-width: '100%'
-labs_heatmap_tile <- labs(
-  title = "The Fresh Prince of Bel-Air",
-  caption = "Simulated data",
+labs_heatmap_tile_check <- labs(
+  title = "Will flirted in 126 of 144 episodes",
   subtitle = "Running gags per season (24 episodes each)",
+  caption = "Simulated data. 126 of 144 is 88%, 95% interval: 81% to 92%",
   x = "Season", 
   y = "Running gag", 
   fill = "Episodes")
-ggp2_heatmap_tile <- ggplot(data = fp_heatmap, 
+ggp2_heatmap_tile_check <- ggplot(data = fp_heatmap, 
        aes(x = season, 
            y = gag, 
            fill = occurrences)) + 
        geom_tile() + 
-    theme(legend.position = "bottom")
-ggp2_heatmap_tile +
-  labs_heatmap_tile
+    theme(legend.position = "bottom") +
+    labs_heatmap_tile_check
+ggp2_heatmap_tile_check
 ```
 
 
@@ -321,21 +421,7 @@ ggp2_heatmap_tile +
 #| out-height: '100%'
 #| out-width: '100%'
 #| layout-nrow: 1
-labs_heatmap_tile <- labs(
-  title = "The Fresh Prince of Bel-Air",
-  caption = "Simulated data",
-  subtitle = "Running gags per season (24 episodes each)",
-  x = "Season", 
-  y = "Running gag", 
-  fill = "Episodes")
-ggp2_heatmap_tile <- ggplot(data = fp_heatmap, 
-       aes(x = season, 
-           y = gag, 
-           fill = occurrences)) + 
-       geom_tile() + 
-    theme(legend.position = "bottom")
-ggp2_heatmap_tile +
-  labs_heatmap_tile
+ggp2_heatmap_tile_check
 ```
 
 

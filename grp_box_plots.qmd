@@ -20,15 +20,11 @@ ggplot2::theme_set(ggrewindr::theme_pc_games("oregontrail",
     base_size = 15))
 ```
 
-```{r}
-#| label: status
-#| results: "asis"
-#| echo: false
-# status ----
-# polish, dev, draft, complete
-status("polish")
-```
+::: {.callout-important appearance="simple"}
+## Under review
 
+This chapter is under review, so its text, data, and graphs may change.
+:::
 
 ::: {.callout-tip collapse="true" appearance="simple"}
 ## Theme: `theme_pc_games("oregontrail")`
@@ -52,30 +48,38 @@ Graphs in this chapter use `ggrewindr::theme_pc_games("oregontrail")`, modeled o
 library(ggplot2)
 library(dplyr)
 set.seed(1985)
-oregon_trail <- tibble(
-  party_id = 1:300,
-  profession = rep(c("Banker", "Carpenter", "Farmer"), each = 100)) |>
-  mutate(profession = factor(profession,
-           levels = c("Banker", "Carpenter", "Farmer")),
-         median_days = c(Banker = 140, Carpenter = 155,
-                         Farmer = 170)[as.character(profession)],
-         days_to_oregon = round(rlnorm(n(), meanlog = log(median_days),
-                                       sdlog = 0.2))) |>
-  select(party_id, profession, days_to_oregon)
-labs_grp_boxplots <- labs(
-  title = "The Oregon Trail",
-  caption = "Simulated data",
-  subtitle = "Days for 100 parties of each profession to reach Oregon",
-  x = "Profession", fill = "Profession",
-  y = "Days to reach Oregon")
-ggp2_grp_boxplots <- ggplot(data = oregon_trail,
-       aes(x = profession,
-           y = days_to_oregon,
-        fill = profession)) +
+trail_illnesses <- tibble(
+  traveler_id = 1:300,
+  illness = rep(c("Cholera", "Dysentery", "Typhoid"), each = 100)) |>
+  mutate(illness = factor(illness,
+           levels = c("Cholera", "Dysentery", "Typhoid")),
+         median_days = c(Cholera = 0.5, Dysentery = 8,
+                         Typhoid = 20)[as.character(illness)],
+         spread = c(Cholera = 0.6, Dysentery = 0.6,
+                    Typhoid = 0.3)[as.character(illness)],
+         days = round(rlnorm(n(), meanlog = log(median_days),
+                             sdlog = spread), 2)) |>
+  select(traveler_id, illness, days)
+labs_grp_boxplots_check <- labs(
+  title = "Hours, days, or weeks to live",
+  subtitle = "Half of the travelers died within 11 hours of cholera,\n8 days of dysentery, or 21 days of typhoid",
+  caption = "Simulated data, 100 travelers per illness\n95% interval for the cholera median: 10 to 13 hours",
+  x = "Illness", fill = "Illness",
+  y = "Time to death (log10 scale)")
+ggp2_grp_boxplots_check <- ggplot(data = trail_illnesses,
+       aes(x = illness,
+           y = days,
+        fill = illness)) +
   geom_boxplot(alpha = 2/3,
-      show.legend = FALSE)
-ggp2_grp_boxplots +
-  labs_grp_boxplots
+      outlier.shape = NA,
+      show.legend = FALSE) +
+  geom_jitter(width = 0.15, height = 0, alpha = 0.4,
+      show.legend = FALSE) +
+  scale_y_log10(
+      breaks = c(0.25, 1, 7, 30),
+      labels = c("6 hours", "1 day", "1 week", "1 month")) +
+  labs_grp_boxplots_check
+ggp2_grp_boxplots_check
 ```
 
 ::: {.fm-req-title}
@@ -119,9 +123,21 @@ library(dplyr) # <1>
 
 
 
+### EVENT {.unnumbered .fm-label}
+
+In @sec-box-plots, we counted the days between "Zeke has dysentery" and "Zeke has died" in *The Oregon Trail*. Dysentery wasn't the only illness in the game, though. Here we'll compare it with two others that also spread through dirty water: cholera and typhoid.
+
+Once your party got sick, you had a choice. You could stop and rest, or keep moving and hope to reach the next fort. How long did a traveler have after getting cholera, dysentery, or typhoid?
+
 ### DATA {.unnumbered .fm-label}
 
-In *The Oregon Trail*, you picked a profession before you set out, and it decided how much money (and how many supplies) your party started with. We'll simulate how many days it took 100 parties of each profession to reach Oregon. Each profession gets its own typical trip length (`median_days`), and `rlnorm()` draws each trip from a log normal distribution, so a few unlucky parties (dysentery, broken axles, lost oxen) take much longer than the rest.
+Here's what the record says about each illness:
+
+* Cholera: victims [often died within 12 hours](https://www.nps.gov/articles/000/death-on-trails.htm) of their first symptoms.
+* Dysentery: in 1853, a doctor in Buffalo reported on 49 patients. The ones who died lasted [6 to 19 days, and about 9 on average](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8677181/).
+* Typhoid: about a third of the deaths came from a hole in the intestine, which [usually happened during the third week](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5203409/).
+
+We'll simulate 100 travelers who died from each illness. Each illness gets its own typical length (`median_days`) and its own `spread`. `rlnorm()` draws each traveler from a log normal distribution, just like the dysentery data in @sec-box-plots.
 
 ```{r}
 #| label: data_code_grp_boxplots
@@ -129,66 +145,100 @@ In *The Oregon Trail*, you picked a profession before you set out, and it decide
 #| eval: true
 #| echo: true
 set.seed(1985) # <1>
-oregon_trail <- tibble(
-  party_id = 1:300, # <2>
-  profession = rep(c("Banker", "Carpenter", "Farmer"), each = 100) # <3>
+trail_illnesses <- tibble(
+  traveler_id = 1:300, # <2>
+  illness = rep(c("Cholera", "Dysentery", "Typhoid"), each = 100) # <3>
   ) |>
   mutate(
-    profession = factor(profession,
-      levels = c("Banker", "Carpenter", "Farmer")), # <4>
-    median_days = c(Banker = 140, Carpenter = 155, # <5>
-                    Farmer = 170)[as.character(profession)], # <6>
-    days_to_oregon = round(
-      rlnorm(n(), meanlog = log(median_days), # <7>
-             sdlog = 0.2) # <8>
-      )
+    illness = factor(illness,
+      levels = c("Cholera", "Dysentery", "Typhoid")), # <4>
+    median_days = c(Cholera = 0.5, Dysentery = 8, # <5>
+                    Typhoid = 20)[as.character(illness)], # <6>
+    spread = c(Cholera = 0.6, Dysentery = 0.6, # <7>
+               Typhoid = 0.3)[as.character(illness)],
+    days = round(
+      rlnorm(n(), meanlog = log(median_days), # <8>
+             sdlog = spread), 2)
     ) |>
-  select(party_id, profession, days_to_oregon)
-glimpse(oregon_trail)
+  select(traveler_id, illness, days)
+glimpse(trail_illnesses)
 ```
-1. Same 300 parties every time the code runs
-2. 300 different wagon parties, one row each
-3. 100 parties per profession
+1. Same 300 travelers every time the code runs (the game came out in 1985)
+2. 300 different travelers, one row each
+3. 100 travelers per illness
 4. Fastest to slowest
-5. Typical days on the trail
-6. (looked up for each profession)
-7. Trips cluster near the median
-8. With a longer tail of slow trips
+5. Typical days from illness to death (0.5 days is 12 hours)
+6. (looked up for each illness)
+7. Typhoid is the most predictable
+8. Travelers cluster near the median, with a longer tail of slow deaths
 
 ## Distribution
 
-Grouped box plots compare five summary numbers across groups. When the data are skewed, those five numbers aren't evenly spaced: the median sits closer to the bottom of the box, and the upper whisker is longer than the lower one. With only 100 trips per profession, sampling noise can hide this, so not every box below looks this way. Below we'll move from the trips, to a picture, to the formula.
+A single box plot shows the center, the spread, and the outliers of one set of numbers. Grouped box plots put those summaries side by side, so we can ask which groups differ, and how. The groups can have different centers, different spreads, or both. Below we'll move from the days, to a picture, to the formula.
 
 ### COUNT IT {.unnumbered .fm-step}
 
-Start with the first eight trips (all bankers).
+Start with the first five travelers from each illness.
 
 ```{r}
 #| label: count_values_grp_boxplots
 #| code-fold: show
 #| eval: true
 #| echo: true
-head(oregon_trail$days_to_oregon, 8)
+trail_illnesses |>
+  group_by(illness) |>
+  slice_head(n = 5) |>
+  summarise(first_five = paste(days, collapse = ", "))
 ```
 
-These trips took between 112 and 180 days. The summary below shows each profession's quartiles. Only for bankers is the distance from the median up to the third quartile (`upper_gap`) larger than the distance down to the first quartile (`lower_gap`). For carpenters and farmers, the distance down is about the same or larger.
+The cholera deaths are counted in hours, the dysentery deaths in days, and the typhoid deaths in weeks. The summary below shows each illness's quartiles. We can measure the spread in two ways: the distance from Q1 to Q3 in days (`iqr`), or how many times longer Q3 is than Q1 (`ratio`).
 
 ```{r}
 #| label: count_summary_grp_boxplots
 #| code-fold: show
 #| eval: true
 #| echo: true
-oregon_trail |> 
-  group_by(profession) |> 
-  summarise(q1 = quantile(days_to_oregon, 0.25), 
-            median = median(days_to_oregon),
-            q3 = quantile(days_to_oregon, 0.75)) |> 
-  mutate(lower_gap = median - q1, upper_gap = q3 - median)
+illness_stats <- trail_illnesses |>
+  group_by(illness) |>
+  summarise(q1 = quantile(days, 0.25),
+            median = median(days),
+            q3 = quantile(days, 0.75)) |>
+  mutate(iqr = q3 - q1,
+         ratio = q3 / q1)
+illness_stats
 ```
+
+The two measures disagree. In days, dysentery (`r round(illness_stats$iqr[2], 1)`) and typhoid (`r round(illness_stats$iqr[3], 1)`) have about the same spread, and cholera has almost none (`r round(illness_stats$iqr[1], 1)`). As a ratio, cholera (`r round(illness_stats$ratio[1], 1)`) and dysentery (`r round(illness_stats$ratio[2], 1)`) are close, and typhoid is the odd one out (`r round(illness_stats$ratio[3], 1)`).
+
+For our question, start with the medians. Half of the cholera victims were dead in `r round(illness_stats$median[1] * 24)` hours. With dysentery it took about `r round(illness_stats$median[2])` days, and with typhoid about `r round(illness_stats$median[3])`.
 
 ### DRAW IT {.unnumbered .fm-step}
 
-The box plots on the left use days. The bankers' box is lopsided: the median line sits low in the box, and the long trips stretch the upper whisker. The farmers' box leans the other way: the median sits high and the lower whisker is longer. The farmers also have a few outliers above the rest. The box plots on the right put the same trips on a log scale with `scale_y_log10()`. The log scale doesn't make every box symmetric: 100 simulated trips are too few to match the formula, and the bankers and farmers each still have one low outlier.
+First, let's see where a box comes from. Below are the 100 travelers with dysentery, lined up from the fastest death to the slowest. Each bar is one traveler.
+
+```{r}
+#| label: pictorial_grp_boxplots
+#| code-fold: show
+#| eval: true
+#| echo: true
+trail_illnesses |>
+  filter(illness == "Dysentery") |>
+  arrange(days) |>
+  mutate(traveler = row_number(),
+    part = factor(
+      if_else(traveler > 25 & traveler <= 75,
+        "Middle 50", "First 25 and last 25"),
+      levels = c("Middle 50", "First 25 and last 25"))) |>
+  ggplot(aes(x = traveler, y = days, fill = part)) +
+  geom_col(width = 1, color = NA) +
+  labs(x = "Travelers, fastest to slowest", y = "Days to death",
+    fill = NULL) +
+  theme(legend.position = "bottom")
+```
+
+A box plot draws its box around the middle 50 travelers. The bottom of the box is the shortest bar in that group, the top is the tallest, and the line inside is the traveler in the middle.
+
+The box plots on the left use days. The cholera box is squashed flat at the bottom, and the dysentery and typhoid boxes are about the same height. The box plots on the right put the same travelers on a log scale with `scale_y_log10()`, where equal distances are equal ratios. Now we can see the cholera box. It's about as tall as the dysentery box, and the typhoid box is the short one.
 
 ```{r}
 #| label: draw_grp_boxplots
@@ -196,27 +246,137 @@ The box plots on the left use days. The bankers' box is lopsided: the median lin
 #| eval: true
 #| echo: true
 #| layout-ncol: 2
-ggplot(oregon_trail, aes(x = profession, y = days_to_oregon, 
-    fill = profession)) + 
-  geom_boxplot(alpha = 2/3, show.legend = FALSE) + 
-  labs(title = "Days", x = NULL, y = "Days to reach Oregon")
+ggplot(trail_illnesses, aes(x = illness, y = days,
+    fill = illness)) +
+  geom_boxplot(alpha = 2/3, show.legend = FALSE) +
+  labs(title = "Days", x = NULL, y = "Days to death")
 
-ggplot(oregon_trail, aes(x = profession, y = days_to_oregon, 
-    fill = profession)) + 
-  geom_boxplot(alpha = 2/3, show.legend = FALSE) + 
-  scale_y_log10() + 
+ggplot(trail_illnesses, aes(x = illness, y = days,
+    fill = illness)) +
+  geom_boxplot(alpha = 2/3, show.legend = FALSE) +
+  scale_y_log10() +
   labs(title = "Log scale", x = NULL, y = "Days (log10 scale)")
 ```
 
+The outliers change, too. `scale_y_log10()` takes the logs before the quartiles and fences are calculated, so the long illnesses that are outliers on the left fall inside the whiskers on the right. Two unusually short illnesses (one cholera, one typhoid) become outliers instead.
+
+For our question, use the graph on the right and compare the lines inside the boxes. Each illness gives a traveler a different amount of time, and none of the three boxes overlap.
+
 ### NAME IT {.unnumbered .fm-step}
 
-Each profession's trips come from a [log normal distribution](https://en.wikipedia.org/wiki/Log-normal_distribution), like the Microdrive photo sizes in @sec-violin-plots:
+Each illness comes from a [log normal distribution](https://en.wikipedia.org/wiki/Log-normal_distribution) with its own center ($m$) and spread ($\sigma$):
 
 $$
-\log(X_{\text{profession}}) \sim \text{Normal}(\log(m_{\text{profession}}), \; \sigma = 0.2), \quad m = (140, 155, 170)
+\log(X_{\text{illness}}) \sim \text{Normal}(\log(m_{\text{illness}}), \; \sigma_{\text{illness}}), \quad m = (0.5, 8, 20), \quad \sigma = (0.6, 0.6, 0.3)
 $$
 
-On the log scale, the quartiles sit $0.674\,\sigma$ above and below the center, which is why the formula's boxes are symmetric on the log scale. Back on the day scale, those quartiles become $m\,e^{-0.674 \times 0.2}$ and $m\,e^{0.674 \times 0.2}$: for bankers, about 122 and 160 days. That's 18 days below the median but 20 days above it, and the gap grows the further out you go, which is why the formula stretches the upper whiskers. Try a larger `sdlog` in `rlnorm()` and the boxes become even more lopsided.
+On the log scale, the quartiles sit $0.674\,\sigma$ above and below the center, so the height of the box depends only on $\sigma$. That's why cholera and dysentery ($\sigma = 0.6$) have boxes of about the same height, and the typhoid box ($\sigma = 0.3$) is about half as tall.
+
+Back on the day scale, the quartiles are $m\,e^{-0.674\,\sigma}$ and $m\,e^{0.674\,\sigma}$, so the center matters as well. Typhoid has half the $\sigma$ of dysentery but 2.5 times the median, and the two almost cancel out. The formula puts the middle half of the dysentery deaths between 5.3 and 12 days, and the middle half of the typhoid deaths between 16.3 and 24.5 days. Try setting all three values of `spread` to `0.6`. The typhoid box becomes the tallest one in days, but matches the others on the log scale.
+
+The $m$ values answer our question directly: half a day, 8 days, and 20 days.
+
+### CHANGE IT {.unnumbered .fm-step}
+
+So far each illness has 100 travelers. That makes the boxes easy to compare, but it isn't what happened: cholera caused [more illness and death](https://www.nps.gov/articles/000/death-on-trails.htm) than all of the other diseases on the trail. A box plot doesn't show how many values are in each box, so it can't tell us that.
+
+Below we change the counts to 200 cholera deaths, 60 from dysentery, and 40 from typhoid. In the graph on the right, `varwidth = TRUE` makes the width of each box follow the size of its group.
+
+```{r}
+#| label: change_grp_boxplots
+#| code-fold: show
+#| eval: true
+#| echo: true
+#| layout-ncol: 2
+set.seed(1985)
+trail_deaths <- tibble(
+  illness = factor(rep(c("Cholera", "Dysentery", "Typhoid"),
+    times = c(200, 60, 40))), # <1>
+  median_days = rep(c(0.5, 8, 20), times = c(200, 60, 40)),
+  spread = rep(c(0.6, 0.6, 0.3), times = c(200, 60, 40)),
+  days = round(rlnorm(300, meanlog = log(median_days),
+    sdlog = spread), 2))
+
+ggplot(trail_deaths, aes(x = illness, y = days, fill = illness)) +
+  geom_boxplot(alpha = 2/3, show.legend = FALSE) +
+  scale_y_log10() +
+  labs(title = "Same width", x = NULL, y = "Days (log10 scale)")
+
+ggplot(trail_deaths, aes(x = illness, y = days, fill = illness)) +
+  geom_boxplot(alpha = 2/3, varwidth = TRUE, # <2>
+    show.legend = FALSE) +
+  scale_y_log10() +
+  labs(title = "varwidth = TRUE", x = NULL, y = "Days (log10 scale)")
+```
+1. 300 travelers again, but two out of three have cholera
+2. The width follows the square root of the group size
+
+The graph on the left gives no hint that the counts changed. The one on the right shows that cholera is the largest group, but the widths understate it. There are 5 times as many cholera deaths as typhoid deaths, and the cholera box is only about 2.2 times as wide. If the counts matter, put them in the labels or draw the points.
+
+The answer to our question didn't change. A traveler with cholera still had about half a day. What changed is how many travelers were in that position, and the boxes alone don't tell us.
+
+### CHECK IT {.unnumbered .fm-step}
+
+Back to our question. The National Park Service says cholera victims often died within 12 hours, and the line in our cholera box sits near 12 hours. So it's tempting to write "Cholera killed within 12 hours." Is that true of our travelers?
+
+The line in a box plot is a median, so we need an interval for the median. Our times are log normal, so we can run `t.test()` on the logs and turn the result back into days with `exp()`. That gives a 95% confidence interval: the range of true medians that fit the data reasonably well. Then `prop.test()` gives an interval for the share of travelers who died within 12 hours.
+
+```{r}
+#| label: check_interval_grp_boxplots
+#| code-fold: show
+#| eval: true
+#| echo: true
+days_by <- split(trail_illnesses$days, trail_illnesses$illness)
+exp(t.test(log(days_by$Cholera))$conf.int) * 24 # <1>
+exp(t.test(log(days_by$Dysentery))$conf.int) # <2>
+exp(t.test(log(days_by$Typhoid))$conf.int)
+prop.test(sum(days_by$Cholera <= 0.5), 100)$conf.int # <3>
+```
+1. Cholera median, in hours
+2. Dysentery and typhoid medians, in days
+3. Share of cholera victims who died within 12 hours
+
+```{r}
+#| label: check_numbers_grp_boxplots
+#| include: false
+ci_med <- lapply(days_by, function(x) exp(t.test(log(x))$conf.int))
+ci_12 <- prop.test(sum(days_by$Cholera <= 0.5), 100)$conf.int
+```
+
+The cholera median is somewhere between `r round(ci_med$Cholera[1] * 24)` and `r round(ci_med$Cholera[2] * 24)` hours, so 12 hours is a fair description of the middle traveler. But a median splits the group in half. Only `r sum(days_by$Cholera <= 0.5)` of the 100 died within 12 hours, with an interval from `r round(ci_12[1] * 100)`% to `r round(ci_12[2] * 100)`%. "Often" is right, and "killed within 12 hours" goes too far.
+
+The other two medians run from `r round(ci_med$Dysentery[1])` to `r round(ci_med$Dysentery[2])` days for dysentery, and `r round(ci_med$Typhoid[1])` to `r round(ci_med$Typhoid[2])` days for typhoid. None of the three intervals come close to each other. We can safely say which illness was fastest, and use units everyone knows.
+
+```{r}
+#| label: check_graph_grp_boxplots
+#| code-fold: show
+#| eval: true
+#| echo: true
+#| warning: false
+#| message: false
+labs_grp_boxplots_check <- labs(
+  title = "Hours, days, or weeks to live",
+  subtitle = "Half of the travelers died within 11 hours of cholera,\n8 days of dysentery, or 21 days of typhoid",
+  caption = "Simulated data, 100 travelers per illness\n95% interval for the cholera median: 10 to 13 hours",
+  x = "Illness", fill = "Illness",
+  y = "Time to death (log10 scale)")
+ggp2_grp_boxplots_check <- ggplot(data = trail_illnesses,
+       aes(x = illness,
+           y = days,
+        fill = illness)) +
+  geom_boxplot(alpha = 2/3,
+      outlier.shape = NA,
+      show.legend = FALSE) +
+  geom_jitter(width = 0.15, height = 0, alpha = 0.4,
+      show.legend = FALSE) +
+  scale_y_log10(
+      breaks = c(0.25, 1, 7, 30),
+      labels = c("6 hours", "1 day", "1 week", "1 month")) +
+  labs_grp_boxplots_check
+ggp2_grp_boxplots_check
+```
+
+"The Oregon Trail" names the game. This title gives the answer for all three illnesses, and each one matches a label on the `y` axis.
 
 
 ## Grammar
@@ -227,17 +387,19 @@ On the log scale, the quartiles sit $0.674\,\sigma$ above and below the center, 
 
   -   Initialize the graph with `ggplot()` and provide `data`
 
-  -   Map `profession` to the `x` axis and to `fill`
+  -   Map `illness` to the `x` axis and to `fill`
 
-  -   Map `days_to_oregon` to the `y` axis
+  -   Map `days` to the `y` axis
 
   -   Add `geom_boxplot()` and set the `alpha` to `2/3`
 
   -   Set `outlier.shape = NA` (so the outliers aren't drawn twice)
 
-  -   Add each trip as a point with `geom_jitter()`
+  -   Add each traveler as a point with `geom_jitter()`
 
   -   Remove the legend with `show.legend = FALSE`
+
+  -   Put the `y` axis on a log scale with `scale_y_log10()`, and use `breaks` and `labels` to write the times in words
 
 ```{r}
 #| label: code_graph_grp_boxplots
@@ -248,23 +410,26 @@ On the log scale, the quartiles sit $0.674\,\sigma$ above and below the center, 
 #| message: false
 #| out-height: '100%'
 #| out-width: '100%'
-labs_grp_boxplots <- labs(
-  title = "The Oregon Trail",
-  caption = "Simulated data",
-  subtitle = "Days for 100 parties of each profession to reach Oregon",
-  x = "Profession", fill = "Profession",
-  y = "Days to reach Oregon")
-ggp2_grp_boxplots <- ggplot(data = oregon_trail,
-       aes(x = profession,
-           y = days_to_oregon,
-        fill = profession)) +
+labs_grp_boxplots_check <- labs(
+  title = "Hours, days, or weeks to live",
+  subtitle = "Half of the travelers died within 11 hours of cholera,\n8 days of dysentery, or 21 days of typhoid",
+  caption = "Simulated data, 100 travelers per illness\n95% interval for the cholera median: 10 to 13 hours",
+  x = "Illness", fill = "Illness",
+  y = "Time to death (log10 scale)")
+ggp2_grp_boxplots_check <- ggplot(data = trail_illnesses,
+       aes(x = illness,
+           y = days,
+        fill = illness)) +
   geom_boxplot(alpha = 2/3,
       outlier.shape = NA,
       show.legend = FALSE) +
   geom_jitter(width = 0.15, height = 0, alpha = 0.4,
-      show.legend = FALSE)
-ggp2_grp_boxplots +
-  labs_grp_boxplots
+      show.legend = FALSE) +
+  scale_y_log10(
+      breaks = c(0.25, 1, 7, 30),
+      labels = c("6 hours", "1 day", "1 week", "1 month")) +
+  labs_grp_boxplots_check
+ggp2_grp_boxplots_check
 ```
 
 
@@ -272,7 +437,7 @@ ggp2_grp_boxplots +
 ### GRAPH {.unnumbered .fm-label}
 
 
-When a categorical variable is supplied, the plot will contain a box for each level or group. Each point is one trip, jittered left and right so the points don't overlap (`height = 0` keeps each trip at its true number of days).
+When a categorical variable is supplied, the plot will contain a box for each level or group. Each point is one traveler, jittered left and right so the points don't overlap (`height = 0` keeps each traveler at their true number of days).
 
 ```{r}
 #| label: create_graph_grp_boxplots
@@ -283,30 +448,33 @@ When a categorical variable is supplied, the plot will contain a box for each le
 #| out-height: '100%'
 #| out-width: '100%'
 #| layout-nrow: 1
-labs_grp_boxplots <- labs(
-  title = "The Oregon Trail",
-  caption = "Simulated data",
-  subtitle = "Days for 100 parties of each profession to reach Oregon",
-  x = "Profession", fill = "Profession",
-  y = "Days to reach Oregon")
-ggp2_grp_boxplots <- ggplot(data = oregon_trail,
-       aes(x = profession,
-           y = days_to_oregon,
-        fill = profession)) +
+labs_grp_boxplots_check <- labs(
+  title = "Hours, days, or weeks to live",
+  subtitle = "Half of the travelers died within 11 hours of cholera,\n8 days of dysentery, or 21 days of typhoid",
+  caption = "Simulated data, 100 travelers per illness\n95% interval for the cholera median: 10 to 13 hours",
+  x = "Illness", fill = "Illness",
+  y = "Time to death (log10 scale)")
+ggp2_grp_boxplots_check <- ggplot(data = trail_illnesses,
+       aes(x = illness,
+           y = days,
+        fill = illness)) +
   geom_boxplot(alpha = 2/3,
       outlier.shape = NA,
       show.legend = FALSE) +
   geom_jitter(width = 0.15, height = 0, alpha = 0.4,
-      show.legend = FALSE)
-ggp2_grp_boxplots +
-  labs_grp_boxplots
+      show.legend = FALSE) +
+  scale_y_log10(
+      breaks = c(0.25, 1, 7, 30),
+      labels = c("6 hours", "1 day", "1 week", "1 month")) +
+  labs_grp_boxplots_check
+ggp2_grp_boxplots_check
 ```
 
 ## More info
 
 ### Notches
 
-Add notches to the box plot using the `notch = TRUE` and `notchwidth` arguments.[^notches]
+Add notches to the box plot using the `notch = TRUE` and `notchwidth` arguments.[^notches] When the notches of two boxes don't overlap, the two medians probably differ. None of the notches below overlap, so the three illnesses have different medians.
 
 
 ```{r}
@@ -318,22 +486,25 @@ Add notches to the box plot using the `notch = TRUE` and `notchwidth` arguments.
 #| out-height: '100%'
 #| out-width: '100%'
 #| layout-nrow: 1
-ggp2_grp_box_notch <- ggplot(data = oregon_trail,
-       aes(x = profession,
-           y = days_to_oregon,
-        fill = profession)) +
+ggp2_grp_box_notch <- ggplot(data = trail_illnesses,
+       aes(x = illness,
+           y = days,
+        fill = illness)) +
   geom_boxplot(
       notch = TRUE,
       notchwidth = 0.85,
       alpha = 2/3,
-      show.legend = FALSE)
+      show.legend = FALSE) +
+  scale_y_log10(
+      breaks = c(0.25, 1, 7, 30),
+      labels = c("6 hours", "1 day", "1 week", "1 month"))
 ggp2_grp_box_notch +
-    labs_grp_boxplots
+    labs_grp_boxplots_check
 ```
 
 ### Outliers
 
-Box plots display outliers using points, and we can change the color of these using the `outlier.colour` argument. Inside the `geom_boxplot()`, we map `profession` to `color` and set `outlier.colour` to `NULL` (so the outlier points take the mapped color):
+On the log scale, only two travelers are outliers: one with cholera and one with typhoid, who both died much sooner than the rest of their group. Box plots display outliers using points, and we can change the color of these using the `outlier.colour` argument. Inside the `geom_boxplot()`, we map `illness` to `color` and set `outlier.colour` to `NULL` (so the outlier points take the mapped color):
 
 ```{r}
 #| label: outliers_boxplots
@@ -344,19 +515,22 @@ Box plots display outliers using points, and we can change the color of these us
 #| out-height: '100%'
 #| out-width: '100%'
 #| layout-nrow: 1
-ggp2_grp_box_outliers <- ggplot(data = oregon_trail,
-       aes(x = profession,
-           y = days_to_oregon,
-           fill = profession)) +
-  geom_boxplot(aes(color = profession),
+ggp2_grp_box_outliers <- ggplot(data = trail_illnesses,
+       aes(x = illness,
+           y = days,
+           fill = illness)) +
+  geom_boxplot(aes(color = illness),
       outlier.colour = NULL,
       outlier.size = 2,
       notch = TRUE,
       notchwidth = 0.85,
       alpha = 2/3,
-      show.legend = FALSE)
+      show.legend = FALSE) +
+  scale_y_log10(
+      breaks = c(0.25, 1, 7, 30),
+      labels = c("6 hours", "1 day", "1 week", "1 month"))
 ggp2_grp_box_outliers +
-    labs_grp_boxplots
+    labs_grp_boxplots_check
 ```
 
-[^notches]: Each notch spans the median ± 1.58 × IQR / √n, a rough confidence interval for the median, and `notchwidth` sets how narrow the notch is compared to the box.
+[^notches]: Each notch spans the median ± 1.58 × IQR / √n, a width chosen so that notches that don't overlap suggest a real difference (at about the 95% level), and `notchwidth` sets how narrow the notch is compared to the box.

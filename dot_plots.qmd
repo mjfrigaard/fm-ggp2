@@ -20,6 +20,12 @@ ggplot2::theme_set(ggrewindr::theme_media("blockbuster",
     base_size = 15))
 ```
 
+::: {.callout-important appearance="simple"}
+## Under review
+
+This chapter is under review, so its text, data, and graphs may change.
+:::
+
 ::: {.callout-tip collapse="true" appearance="simple"}
 ## Theme: `theme_media("blockbuster")`
 
@@ -54,18 +60,18 @@ blockbuster_rentals <- tibble(
   household_id = 1:60,
   rentals = rpois(n = 60, lambda = 3)
 )
-labs_dotplot <- labs(
-  title = "Blockbuster Video",
-  caption = "Simulated data",
-  subtitle = "Rentals per household in one week",
+labs_dotplot_check <- labs(
+  title = "Households averaged 2.9 rentals",
+  subtitle = "Blockbuster rentals in one week, 60 households",
+  caption = "Simulated data. 95% interval for the average: 2.5 to 3.4",
   x = "Number of rentals")
-ggp2_dotplot <- ggplot(data = blockbuster_rentals,
+ggp2_dotplot_check <- ggplot(data = blockbuster_rentals,
       aes(x = rentals)) + 
     geom_dotplot(binwidth = 1, dotsize = 0.2) + 
     scale_x_continuous(breaks = 0:7) + 
-    scale_y_continuous(NULL, breaks = NULL)
-ggp2_dotplot + 
-  labs_dotplot
+    scale_y_continuous(NULL, breaks = NULL) + 
+    labs_dotplot_check
+ggp2_dotplot_check
 ```
 
 ::::
@@ -99,7 +105,7 @@ library(dplyr) # <1>
 
 
 
-### DATA {.unnumbered .fm-step}
+### EVENT {.unnumbered .fm-step}
 
 In the late 90s, most Friday nights started at [Blockbuster Video](https://en.wikipedia.org/wiki/Blockbuster_(retailer)). 
 
@@ -108,6 +114,12 @@ In the late 90s, most Friday nights started at [Blockbuster Video](https://en.wi
 ![Blockbuster Video membership card (source: Wikipedia)](https://upload.wikimedia.org/wikipedia/commons/5/56/Blockbuster_membership_card.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled){fig-align="center" width="50%" height="50%"}
 
 :::
+
+Every store had to guess how many tapes its members would want. With too few on the shelf, people went home without a movie. With too many, the store paid for tapes nobody rented.
+
+A good guess starts with one question: how many movies did a typical household rent in a week?
+
+### DATA {.unnumbered .fm-step}
 
 We'll simulate how many movies 60 households rented in one week with `rpois()`, which generates whole number counts (0, 1, 2, and so on).
 
@@ -170,6 +182,8 @@ blockbuster_rentals |>
   summarise(mean = mean(rentals), variance = var(rentals))
 ```
 
+The counts already hint at an answer. `r sum(blockbuster_rentals$rentals %in% 2:4)` of the 60 households (`r round(100 * mean(blockbuster_rentals$rentals %in% 2:4))`%) rented two, three, or four movies.
+
 ### DRAW IT {.unnumbered .fm-step}
 
 The dot plot below stacks one dot per household above its number of rentals. The tallest piles sit at two and three rentals, and the piles get shorter on both sides. The dashed line marks the rental rate we used in `rpois()` (3 per week). The right side trails out further than the left because a household can't rent fewer than zero movies.
@@ -186,6 +200,8 @@ ggplot(data = blockbuster_rentals,
   scale_x_continuous(breaks = 0:7) + 
   labs(x = "Number of rentals")
 ```
+
+Those two tall piles answer our question: a typical household rented two or three movies.
 
 ### NAME IT {.unnumbered .fm-step}
 
@@ -204,6 +220,8 @@ P(X = k) = \frac{\lambda^k e^{-\lambda}}{k!}
 $$
 
 This is what `dpois()` calculates. For $k = 3$, $P(X = 3) = 3^3 e^{-3} / 3! \approx 0.224$, so we'd expect about $60 \times 0.224 \approx 13$ of our 60 households to rent three movies. We got `r sum(blockbuster_rentals$rentals == 3)`. Try a larger `lambda` in `rpois()` and the piles move right and spread out, because the mean and the variance grow together.
+
+For the store, $\lambda$ does two jobs. It's the number of rentals to plan for from each household, and it also tells the store how much households will differ.
 
 ### CHANGE IT {.unnumbered .fm-step}
 
@@ -244,6 +262,72 @@ The dashed line no longer sits near the tallest pile. The tallest pile is now at
 
 Because every dot is one household, the graph shows what the average alone would hide: households with very different rental habits, many renting little and a few renting a lot. I've found this is the first thing to check with count data. If the variance is much bigger than the mean, a single Poisson rate isn't telling the whole story.
 
+Now ask our question again. The average still says about three movies, but only `r sum(blockbuster_bingers$rentals %in% 2:4)` of the 60 households rented two, three, or four. A store that planned for three would be wrong about most of its members.
+
+### CHECK IT {.unnumbered .fm-step}
+
+Suppose we answer our question with "Households rent about three movies a week" and write it under the first dot plot. The claim is about a rate, and `poisson.test()` gives a 95% confidence interval for one. It takes the total number of rentals and the number of households. We'll run it on both groups of households.
+
+```{r}
+#| label: check_interval_dotplot
+#| code-fold: show
+#| eval: true
+#| echo: true
+poisson.test(sum(blockbuster_rentals$rentals), 60)$conf.int # <1>
+poisson.test(sum(blockbuster_bingers$rentals), 60)$conf.int # <2>
+```
+1. Total rentals, then the number of households
+2. The households with different habits
+
+```{r}
+#| label: check_numbers_dotplot
+#| include: false
+pois_rentals <- poisson.test(sum(blockbuster_rentals$rentals), 60)$conf.int
+pois_bingers <- poisson.test(sum(blockbuster_bingers$rentals), 60)$conf.int
+t_bingers <- t.test(blockbuster_bingers$rentals)$conf.int
+```
+
+The original households averaged `r round(mean(blockbuster_rentals$rentals), 1)` rentals, with an interval from `r round(pois_rentals[1], 1)` to `r round(pois_rentals[2], 1)`. Three is inside, so "about three" holds.
+
+The second group looks fine too: `r round(pois_bingers[1], 1)` to `r round(pois_bingers[2], 1)`. But `poisson.test()` assumes the variance equals the mean, and we just saw that it doesn't for these households. `t.test()` measures the spread from the data instead of assuming it.
+
+```{r}
+#| label: check_compare_dotplot
+#| code-fold: show
+#| eval: true
+#| echo: true
+t.test(blockbuster_rentals$rentals)$conf.int
+t.test(blockbuster_bingers$rentals)$conf.int
+```
+
+For the original households, the interval barely changes. For the second group, it's now `r round(t_bingers[1], 1)` to `r round(t_bingers[2], 1)`, about twice as wide. The first interval was too narrow because it ignored how much the households differ.
+
+Three is still inside the wider interval, but "households rent about three movies" would mislead readers here. Only `r sum(blockbuster_bingers$rentals == 3)` of the 60 households rented three. An average can pass the check and still describe almost nobody.
+
+The original dot plot has its tallest piles at two and three, so the average is a fair summary and it can go in the title.
+
+```{r}
+#| label: check_graph_dotplot
+#| code-fold: show
+#| eval: true
+#| echo: true
+#| warning: false
+#| message: false
+labs_dotplot_check <- labs(
+  title = "Households averaged 2.9 rentals",
+  subtitle = "Blockbuster rentals in one week, 60 households",
+  caption = "Simulated data. 95% interval for the average: 2.5 to 3.4",
+  x = "Number of rentals")
+ggp2_dotplot_check <- ggplot(data = blockbuster_rentals,
+      aes(x = rentals)) + 
+    geom_dotplot(binwidth = 1, dotsize = 0.2) + 
+    scale_x_continuous(breaks = 0:7) + 
+    labs_dotplot_check
+ggp2_dotplot_check
+```
+
+A title like "Blockbuster Video" tells readers where the data came from. This one tells them what we found. I've found it's worth comparing the mean and variance before trusting any interval for a count, because the code runs without a warning either way.
+
 
 ## Grammar
 
@@ -268,17 +352,17 @@ Because every dot is one household, the graph shows what the average alone would
 #| echo: true 
 #| warning: false
 #| message: false
-labs_dotplot <- labs(
-  title = "Blockbuster Video",
-  caption = "Simulated data",
-  subtitle = "Rentals per household in one week",
+labs_dotplot_check <- labs(
+  title = "Households averaged 2.9 rentals",
+  subtitle = "Blockbuster rentals in one week, 60 households",
+  caption = "Simulated data. 95% interval for the average: 2.5 to 3.4",
   x = "Number of rentals")
-ggp2_dotplot <- ggplot(data = blockbuster_rentals,
+ggp2_dotplot_check <- ggplot(data = blockbuster_rentals,
       aes(x = rentals)) + 
     geom_dotplot(binwidth = 1, dotsize = 0.2) + 
-    scale_x_continuous(breaks = 0:7) 
-ggp2_dotplot + 
-  labs_dotplot
+    scale_x_continuous(breaks = 0:7) + 
+    labs_dotplot_check
+ggp2_dotplot_check
 ```
 
 
@@ -291,17 +375,7 @@ ggp2_dotplot +
 #| warning: false
 #| message: false
 #| layout-nrow: 1
-labs_dotplot <- labs(
-  title = "Blockbuster Video",
-  caption = "Simulated data",
-  subtitle = "Rentals per household in one week",
-  x = "Number of rentals")
-ggp2_dotplot <- ggplot(data = blockbuster_rentals,
-      aes(x = rentals)) + 
-    geom_dotplot(binwidth = 1, dotsize = 0.2) + 
-    scale_x_continuous(breaks = 0:7) 
-ggp2_dotplot + 
-  labs_dotplot
+ggp2_dotplot_check
 ```
 
 
@@ -317,18 +391,18 @@ The number of households is still in the graph. We read it by counting the dots 
 #| warning: false
 #| message: false
 #| layout-nrow: 1
-labs_dotplot <- labs(
-  title = "Blockbuster Video",
-  caption = "Simulated data",
-  subtitle = "Rentals per household in one week",
+labs_dotplot_check <- labs(
+  title = "Households averaged 2.9 rentals",
+  subtitle = "Blockbuster rentals in one week, 60 households",
+  caption = "Simulated data. 95% interval for the average: 2.5 to 3.4",
   x = "Number of rentals")
-ggp2_dotplot <- ggplot(data = blockbuster_rentals,
+ggp2_dotplot_check <- ggplot(data = blockbuster_rentals,
       aes(x = rentals)) + 
     geom_dotplot(binwidth = 1, dotsize = 0.2) + 
     scale_x_continuous(breaks = 0:7) + 
-    scale_y_continuous(NULL, breaks = NULL)
-ggp2_dotplot + 
-  labs_dotplot
+    scale_y_continuous(NULL, breaks = NULL) + 
+    labs_dotplot_check
+ggp2_dotplot_check
 ```
 
 [^dot-y-axis]: Read more in the [function reference.](https://ggplot2.tidyverse.org/reference/geom_dotplot.html#details) 

@@ -20,6 +20,12 @@ ggplot2::theme_set(ggrewindr::theme_tech("palmpilot",
     base_size = 15))
 ```
 
+::: {.callout-important appearance="simple"}
+## Under review
+
+This chapter is under review, so its text, data, and graphs may change.
+:::
+
 ::: {.callout-tip collapse="true" appearance="simple"}
 ## Theme: `theme_tech("palmpilot")`
 
@@ -59,18 +65,18 @@ netware_offices <- tibble(
   mutate(nodes = round(rnorm(n(), mean = mean_nodes, sd = 2.5)),
          lan_size = if_else(nodes >= 25, "25 or more", "Under 25")) |>
   select(year, office, nodes, lan_size)
-labs_bar_ovrlp <- labs(
-  title = "Novell NetWare",
-  caption = "Simulated data",
-  subtitle = "Workstations per office LAN in three years",
+labs_bar_ovrlp_check <- labs(
+  title = "The average LAN grew by 5",
+  subtitle = "Workstations per office on Novell NetWare, 1990 to 1998",
+  caption = "Simulated data. 95% interval for the growth: 3.7 to 6.4",
   x = "Workstations",
   y = "Offices",
   fill = "Year")
-ggp2_bar_ovrlp <- ggplot(data = netware_offices,
+ggp2_bar_ovrlp_check <- ggplot(data = netware_offices,
           aes(x = nodes, fill = year)) +
-                geom_bar(position = "identity", alpha = 0.5)
-ggp2_bar_ovrlp + 
-  labs_bar_ovrlp
+                geom_bar(position = "identity", alpha = 0.5) +
+                labs_bar_ovrlp_check
+ggp2_bar_ovrlp_check
 ```
 
 ::::
@@ -103,9 +109,15 @@ library(tidyr) # <2>
 1. For `tibble()` and data manipulation
 2. For `uncount()`
 
-### DATA {.unnumbered .fm-step}
+### EVENT {.unnumbered .fm-step}
 
 Novell NetWare was the most popular network operating system of the early 90s. Office LANs grew as more desks got a PC and a network card.
+
+NetWare let those PCs share files and printers. By 1988 it already had [53% of the market](https://en.wikipedia.org/wiki/NetWare), and it stayed on top until Microsoft's Windows NT caught up in the late 90s.
+
+How much did the average office network grow from 1990 to 1998?
+
+### DATA {.unnumbered .fm-step}
 
 We'll simulate the number of workstations on the LAN for 24 offices in 1990, 1994, and 1998. Each year gets its own average LAN size (`mean_nodes`), `tidyr::uncount()` creates one row per office, and `rnorm()` draws each office's workstation count, rounded to a whole workstation. We'll also flag whether each office ran 25 workstations or more (`lan_size`).
 
@@ -170,6 +182,8 @@ netware_offices |>
 
 In each year, the largest office runs 8 to 11 more workstations than the smallest, but the means are only about 2 to 5 workstations apart. So the ranges overlap, which is what puts more than one color in the same bar.
 
+The means also give us a first answer. The average office went from `r round(mean(netware_offices$nodes[netware_offices$year == "1990"]), 1)` workstations in 1990 to `r round(mean(netware_offices$nodes[netware_offices$year == "1998"]), 1)` in 1998.
+
 ### DRAW IT {.unnumbered .fm-step}
 
 The overlapping bar graph below stacks the offices from all three years at each LAN size. The dashed lines mark the average LAN size we gave each year in `rnorm()`. The 1990 offices sit mostly on the left, the 1998 offices mostly on the right, and the 1994 offices land in the middle, sharing bars with both.
@@ -188,6 +202,8 @@ ggplot(data = netware_offices,
   labs(x = "Workstations", y = "Offices", fill = "Year")
 ```
 
+Our question is about the distance between the first and last dashed lines, not the height of any one bar.
+
 ### NAME IT {.unnumbered .fm-step}
 
 Each year's LAN size comes from its own [normal distribution](https://en.wikipedia.org/wiki/Normal_distribution) with a shared standard deviation:
@@ -203,6 +219,8 @@ P(X_{1994} > X_{1998}) = \Phi\left(\frac{24 - 27}{2.5\sqrt{2}}\right) \approx 0.
 $$
 
 So a 1994 office runs more workstations than a 1998 office about 20% of the time, while a 1990 office does so only about 8% of the time. Try moving the three means in `mean_nodes` closer together and the bars stack into a single colorful pile.
+
+For our question, the number we want is $\mu_{1998} - \mu_{1990} = 27 - 22 = 5$ workstations. With real offices we wouldn't know it, and we'd have to estimate it from the 24 offices in each year.
 
 ### CHANGE IT {.unnumbered .fm-step}
 
@@ -249,6 +267,62 @@ The 1998 dashed line now sits in an empty stretch. None of the 1998 offices ran 
 
 The mean says 1998 offices were a little bigger than 1994 offices, but the bars show that no 1998 office was typical. I've found this is the reason to look at the bars before comparing group means. A mean can't tell us when one group has split in two, but the overlapping colors can.
 
+We could still answer our question with these offices, because the average did grow. The answer just wouldn't describe any of them.
+
+### CHECK IT {.unnumbered .fm-step}
+
+Go back to the offices we started with, before the 1998 group split in two. The 1990 and 1994 bars cover most of the same ground, so it's tempting to write "LANs didn't grow between 1990 and 1994."
+
+The overlap is about offices, but the claim is about averages. `t.test()` gives a 95% confidence interval for the difference between two averages: the range of true differences that fit the data reasonably well. Each year has its own 24 offices, so we compare them as separate groups.
+
+```{r}
+#| label: check_interval_bar_ovrlp
+#| code-fold: show
+#| eval: true
+#| echo: true
+lans <- split(netware_offices$nodes, netware_offices$year) # <1>
+t.test(lans[["1994"]], lans[["1990"]])$conf.int # <2>
+t.test(lans[["1998"]], lans[["1990"]])$conf.int # <3>
+```
+1. One vector of workstation counts per year
+2. 1994 minus 1990
+3. 1998 minus 1990
+
+```{r}
+#| label: check_numbers_bar_ovrlp
+#| include: false
+ci_94 <- t.test(lans[["1994"]], lans[["1990"]])$conf.int
+ci_98 <- t.test(lans[["1998"]], lans[["1990"]])$conf.int
+pairs_90_94 <- mean(outer(lans[["1990"]], lans[["1994"]], ">="))
+```
+
+The average office in 1994 ran `r round(mean(lans[["1994"]]) - mean(lans[["1990"]]), 1)` more workstations than in 1990, and the interval runs from `r round(ci_94[1], 1)` to `r round(ci_94[2], 1)`. It leaves out 0, so "didn't grow" is wrong, even with all that overlap. The low end is close to 0, so we can't say much about how big the growth was. We set it to 2 (24 minus 22), and the interval includes it.
+
+Both things are true at once. If we pair every 1990 office with every 1994 office, the 1990 office is at least as large in `r round(100 * pairs_90_94)`% of the pairs. An average can move while plenty of single offices don't fit the trend.
+
+From 1990 to 1998 the average grew by `r round(mean(lans[["1998"]]) - mean(lans[["1990"]]), 1)` workstations, with an interval from `r round(ci_98[1], 1)` to `r round(ci_98[2], 1)`. Even the low end is a clear increase. That answers our question, so we'll put it in the title.
+
+```{r}
+#| label: check_graph_bar_ovrlp
+#| code-fold: show
+#| eval: true
+#| echo: true
+labs_bar_ovrlp_check <- labs(
+  title = "The average LAN grew by 5",
+  subtitle = "Workstations per office on Novell NetWare, 1990 to 1998",
+  caption = "Simulated data. 95% interval for the growth: 3.7 to 6.4",
+  x = "Workstations",
+  y = "Offices",
+  fill = "Year")
+ggp2_bar_ovrlp_check <- ggplot(data = netware_offices,
+          aes(x = nodes, fill = year)) +
+                geom_bar(position = "identity", alpha = 0.5) +
+                labs_bar_ovrlp_check
+ggp2_bar_ovrlp_check
+```
+
+A title like "Novell NetWare" only names the topic. This one gives the change and says it's the average that grew. Leave out "average" and readers will look at the overlapping bars and wonder which office you mean.
+
 
 ## Grammar
 
@@ -272,18 +346,18 @@ The mean says 1998 offices were a little bigger than 1994 offices, but the bars 
 #| message: false
 #| out-height: '100%'
 #| out-width: '100%'
-labs_bar_ovrlp <- labs(
-  title = "Novell NetWare",
-  caption = "Simulated data",
-  subtitle = "Workstations per office LAN in three years",
+labs_bar_ovrlp_check <- labs(
+  title = "The average LAN grew by 5",
+  subtitle = "Workstations per office on Novell NetWare, 1990 to 1998",
+  caption = "Simulated data. 95% interval for the growth: 3.7 to 6.4",
   x = "Workstations",
   y = "Offices",
   fill = "Year")
-ggp2_bar_ovrlp <- ggplot(data = netware_offices,
+ggp2_bar_ovrlp_check <- ggplot(data = netware_offices,
           aes(x = nodes, fill = year)) +
-                geom_bar(position = "identity", alpha = 0.5)
-ggp2_bar_ovrlp + 
-  labs_bar_ovrlp
+                geom_bar(position = "identity", alpha = 0.5) +
+                labs_bar_ovrlp_check
+ggp2_bar_ovrlp_check
 ```
 
 ### GRAPH {.unnumbered .fm-step}
@@ -297,18 +371,7 @@ ggp2_bar_ovrlp +
 #| out-height: '100%'
 #| out-width: '100%'
 #| layout-nrow: 1
-labs_bar_ovrlp <- labs(
-  title = "Novell NetWare",
-  caption = "Simulated data",
-  subtitle = "Workstations per office LAN in three years",
-  x = "Workstations",
-  y = "Offices",
-  fill = "Year")
-ggp2_bar_ovrlp <- ggplot(data = netware_offices,
-          aes(x = nodes, fill = year)) +
-                geom_bar(position = "identity", alpha = 0.5)
-ggp2_bar_ovrlp + 
-  labs_bar_ovrlp
+ggp2_bar_ovrlp_check
 ```
 
 ## More info
@@ -365,8 +428,7 @@ Compare the two graphs below:
 #| eval: true
 #| echo: false
 #| layout-nrow: 1
-ggp2_bar_ovrlp + 
-  labs_bar_ovrlp
+ggp2_bar_ovrlp_check
 ggp2_col_ovrlp + 
     labs_col_ovrlp
 ```

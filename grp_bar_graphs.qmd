@@ -17,23 +17,20 @@ source("_common.R")
 # use font
 showtext::showtext_auto()
 # set theme
-ggplot2::theme_set(ggrewindr::theme_movies("jurassic",
+ggplot2::theme_set(ggrewindr::theme_cars("viper",
     base_size = 15))
 ```
 
-```{r}
-#| label: status
-#| results: "asis"
-#| echo: false
-# status ----
-# polish, dev, draft, complete
-status("polish")
-```
+::: {.callout-important appearance="simple"}
+## Under review
+
+This chapter is under review, so its text, data, and graphs may change.
+:::
 
 ::: {.callout-tip collapse="true" appearance="simple"}
-## Theme: `theme_movies("jurassic")`
+## Theme: `theme_cars("viper")`
 
-Graphs in this chapter use `ggrewindr::theme_movies("jurassic")`, modeled on the Jurassic Park (1993) Post Office souvenir stamp sheet: a black sheet with a logo red frame, a dark jungle plot area, stamp yellow titles, red, yellow, sunset orange, cream, and tan marks, and a Macondo title.
+Graphs in this chapter use `ggrewindr::theme_cars("viper")`, modeled on the second generation Dodge Viper GTS (1996 to 2002) in blue: a navy background, a blue frame, white strips like the racing stripes, blue, white, red, and yellow marks, and a white Sedgwick Ave Display title.
 :::
 
 :::: {.callout-note collapse="false" icon=false}
@@ -63,36 +60,36 @@ Graphs in this chapter use `ggrewindr::theme_movies("jurassic")`, modeled on the
 #| fig-align: right
 library(ggplot2)
 library(dplyr)
-set.seed(1993)
-jp_dinos <- tibble(
-  island = rep(c("Isla Nublar", "Isla Sorna"), each = 5),
-  species = rep(c("Brachiosaurus", "Triceratops", "Tyrannosaurus",
-              "Gallimimus", "Velociraptor"), times = 2),
-  n = c(6, 3, 1, 24, 3,
-        10, 10, 6, 20, 18),
-  mean_tons = rep(c(40, 9, 8, 0.45, 0.07), times = 2),
-  sd_tons = rep(c(5, 1.2, 1, 0.08, 0.01), times = 2)) |>
-  tidyr::uncount(n) |>
-  mutate(weight_tons = round(rnorm(n(), mean = mean_tons, sd = sd_tons), 2)) |>
-  select(island, species, weight_tons)
-jp_paddocks <- jp_dinos |>
-  group_by(island, species) |>
-  summarise(total_tons = sum(weight_tons), .groups = "drop")
-labs_grp_col <- labs(
-    title = "Jurassic Park",
-    caption = "Simulated data",
-    subtitle = "Total weight of the dinosaurs in each paddock, by island",
-    x = "Paddock",
-    y = "Total weight (tons)",
-    fill = "Island")
-ggp2_grp_col <- ggplot(data = jp_paddocks,
-              aes(x = species, 
-                  y = total_tons)) + 
-        geom_col(aes(fill = island),
+set.seed(1994)
+viper_regions <- tibble(
+  region = 1:20,
+  audience = rep(c("High", "Low"), each = 10),
+  rating = round(rnorm(20, mean = rep(c(9, 4), each = 10), sd = 1), 1))
+viper_years <- tibble(
+  year = factor(c(1994, 1997, 1998, 1999)),
+  us_cars = c(2391, 1547, 1070, 1041))
+viper_sales <- tidyr::expand_grid(viper_years, viper_regions) |>
+  group_by(year) |>
+  mutate(sold = rmultinom(1, size = first(us_cars), prob = 5 + rating)[, 1]) |>
+  ungroup() |>
+  select(year, region, audience, rating, sold)
+viper_totals <- viper_sales |>
+  group_by(year, audience) |>
+  summarise(total_sold = sum(sold), .groups = "drop")
+labs_grp_col_check <- labs(
+    title = "More viewers, more Vipers sold",
+    subtitle = "Dodge Vipers sold in 10 regions where many homes watched\nthe TV series Viper and 10 where few did",
+    caption = "Yearly totals are real; regions are simulated\n95% interval: 99 to 160 more cars per region over four years",
+    x = "Model year",
+    y = "Vipers sold",
+    fill = "Viewership")
+ggp2_grp_col_check <- ggplot(data = viper_totals,
+              aes(x = year,
+                  y = total_sold)) +
+        geom_col(aes(fill = audience),
             position = "dodge") +
-        scale_x_discrete(guide = guide_axis(n.dodge = 2))
-ggp2_grp_col + 
-    labs_grp_col
+        labs_grp_col_check
+ggp2_grp_col_check
 ```
 
 ::::
@@ -124,175 +121,283 @@ library(tidyr) # <2>
 1. For `tibble()` and data manipulation
 2. For `uncount()`
 
+### EVENT {.unnumbered .fm-step}
 
+On January 2, 1994, NBC aired the first episode of [*Viper*](https://en.wikipedia.org/wiki/Viper_(TV_series)). A crime fighting team drives a Dodge Viper that turns into an armored car at the push of a button. Chrysler built the cars for the show, and Chrysler's backing got it on the air.
+
+![A Dodge Viper GTS (source: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Dodge_Viper_GTS_(9402840088).jpg), nakhon100, CC BY 2.0)](https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/Dodge_Viper_GTS_%289402840088%29.jpg/960px-Dodge_Viper_GTS_%289402840088%29.jpg){fig-align="center" width="70%" fig-alt="A dark gray Dodge Viper GTS coupe with two wide white racing stripes over the hood and roof, parked in a lot next to a white sports car."}
+
+It was a one hour car commercial. Not enough people watched it, and NBC canceled the show that April. It came back in the fall of 1996 on local stations and ran until 1999.
+
+Did it work? [One recent look back](https://www.bgr.com/2291783/cult-classic-90s-sci-fi-show-created-sell-chrysler-younger-audience-viper/) found no evidence either way, so we'll simulate a world where it did. Did dealers sell more Vipers in the parts of the country where more people watched *Viper*?
 
 ### DATA {.unnumbered .fm-step}
 
-It's hard to describe how huge (and believable) the ideas in [Jurassic Park](https://en.wikipedia.org/wiki/Jurassic_Park) seemed in 1993. [Michael Crichton](https://en.wikipedia.org/wiki/Michael_Crichton)'s writing was so well-researched it made the movie feel like a [Nova](https://en.wikipedia.org/wiki/Nova_(American_TV_program)) documentary. 
+The yearly totals are real. The [Viper Registry](https://theviperregistry.com/build.php) lists how many Vipers were built for the U.S. in each model year. We'll use the four model years that match the show's four seasons, and pretend every car was sold:
 
-::: {.column-margin}
+| Season | On TV | Model year | Vipers |
+|---|---|---|---|
+| 1 | NBC, January to April 1994 | 1994 | 2,391 |
+| 2 | Local stations, 1996 to 1997 | 1997 | 1,547 |
+| 3 | Local stations, 1997 to 1998 | 1998 | 1,070 |
+| 4 | Local stations, 1998 to 1999 | 1999 | 1,041 |
 
-![The infamous electronic Ford 'Exploder' (source: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:BAS_24,_Brussels_(P1170205-RR).jpg))](https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/BAS_24%2C_Brussels_%28P1170205-RR%29.jpg/960px-BAS_24%2C_Brussels_%28P1170205-RR%29.jpg){fig-alt="A Ford Explorer painted like the Jurassic Park tour vehicles, parked at an auto show. It is yellow and green with red splotches, a Jurassic Park logo on the doors, the number 04 near the back, and yellow wheels."}
+The rest is made up. We'll cut the country into 20 regions with the same number of people. In 10 of them, about 9% of homes watch *Viper* (`"High"` viewership). In the other 10, it's about 4% (`"Low"`).
 
-:::
-
-![T. rex maquette from Jurassic Park (source: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:T-Rex_maquette_from_Jurassic_Park_(5418588087).jpg))](https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/T-Rex_maquette_from_Jurassic_Park_%285418588087%29.jpg/960px-T-Rex_maquette_from_Jurassic_Park_%285418588087%29.jpg){fig-align="center" width="60%" fig-alt="A brown Tyrannosaurus rex model in a glass display case, mouth open to show its teeth, with its shadow cast on the white wall behind it."}
-
-Since it's release, multiple wiki sites have popped up with avid fans documenting and debating various Jurassic-lore. We'll use [jurassic-pedia.com](https://www.jurassic-pedia.com/), [jurassicpark.fandom.com](https://jurassicpark.fandom.com/wiki/Jurassic_Park_Wiki), and [Wikipedia pages](https://en.wikipedia.org/w/index.php?search=Jurassic+park+facts&title=Special:Search&profile=advanced&fulltext=1&ns0=1) for some dino data. 
-
-Every species lives in its own paddock on [Isla Nublar](https://jurassicpark.fandom.com/wiki/Isla_Nublar). The park gets its animals from a second island, [Isla Sorna](https://jurassicpark.fandom.com/wiki/Isla_Sorna) (Site B) (we see that island in [*The Lost World* (1997)](https://www.imdb.com/title/tt0119567/)). We'll simulate the weight of every dinosaur on both islands.
-
-Each species gets a head count on each island (`n`), taken from InGen's last count in 1993. That's why Isla Nublar has only one Tyrannosaurus and three Velociraptors, just like the film. Each species also gets its own normal distribution of weights (`mean_tons` and `sd_tons`), based on fossil estimates. The film's raptors are the size of *Deinonychus*, a larger cousin of *Velociraptor*, so we use its weight.
-
-`tidyr::uncount()` repeats each row `n` times (one row per dinosaur), and `rnorm()` draws each dinosaur's weight. These weights are the only made up numbers in the data. Then we add up the weights in each paddock on each island (`total_tons`).
+Then we hand out each year's cars. `rmultinom()` sends every Viper to one of the 20 regions, and regions with a higher `rating` have a better chance of getting it. That's where we build in the relationship. Finally, we add up the cars in each group of regions (`total_sold`).
 
 ```{r}
 #| label: data_code_grp_col
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1993) # <1>
-jp_dinos <- tibble(
-  island = rep(c("Isla Nublar", "Isla Sorna"), each = 5), # <2>
-  species = rep(c("Brachiosaurus", "Triceratops", "Tyrannosaurus", # <3>
-                  "Gallimimus", "Velociraptor"), times = 2),
-  n = c(6, 3, 1, 24, 3, # <4>
-        10, 10, 6, 20, 18), # <5>
-  mean_tons = rep(c(40, 9, 8, 0.45, 0.07), times = 2), # <6>
-  sd_tons = rep(c(5, 1.2, 1, 0.08, 0.01), times = 2) # <7>
-  ) |>
-  tidyr::uncount(n) |> # <8>
+set.seed(1994) # <1>
+viper_regions <- tibble(
+  region = 1:20, # <2>
+  audience = rep(c("High", "Low"), each = 10), # <3>
+  rating = round(rnorm(20, mean = rep(c(9, 4), each = 10), sd = 1), 1) # <4>
+  )
+viper_years <- tibble(
+  year = factor(c(1994, 1997, 1998, 1999)), # <5>
+  us_cars = c(2391, 1547, 1070, 1041) # <6>
+  )
+viper_sales <- tidyr::expand_grid(viper_years, viper_regions) |> # <7>
+  group_by(year) |>
   mutate(
-    weight_tons = round(rnorm(n(), mean = mean_tons, sd = sd_tons), 2) # <9>
+    sold = rmultinom(1, size = first(us_cars), prob = 5 + rating)[, 1] # <8>
     ) |>
-  select(island, species, weight_tons)
-jp_paddocks <- jp_dinos |>
-  group_by(island, species) |> # <10>
-  summarise(total_tons = sum(weight_tons), .groups = "drop") # <11>
-glimpse(jp_paddocks)
+  ungroup() |>
+  select(year, region, audience, rating, sold)
+viper_totals <- viper_sales |>
+  group_by(year, audience) |> # <9>
+  summarise(total_sold = sum(sold), .groups = "drop") # <10>
+glimpse(viper_totals)
 ```
-1. Same dinosaur weights every time the code runs
-2. The park and Site B
-3. Five species on each island
-4. InGen's last 1993 head counts on Isla Nublar
-5. InGen's last 1993 head counts on Isla Sorna
-6. Average weight (tons), same on both islands
-7. Spread of each species' weights
-8. One row per animal
-9. Each animal's weight
-10. One group per paddock on each island
-11. Total weight in each paddock
+1. Same regions and sales every time the code runs
+2. 20 regions of equal size
+3. 10 regions with many viewers, 10 with few
+4. Percent of homes watching
+5. Model years for the show's four seasons
+6. Real number of Vipers built for the U.S.
+7. Every region in every year
+8. Split each year's cars across the regions
+9. One group per viewership level in each year
+10. Total cars in each group
 
 ## Distribution
 
-A grouped bar graph shows one number per group, and here that number is a total. Totals depend on two things: how many dinosaurs live in a paddock and how much each one weighs. On Isla Nublar, 24 Gallimimus weigh more than the one Tyrannosaurus. Below we'll move from the dinosaurs, to a picture, to the formula.
+A grouped bar graph shows one number per group, and here that number is a total. Each bar adds up the cars from 10 regions. Below we'll move from the regions, to a picture, to the formula.
 
 ### COUNT IT {.unnumbered .fm-step}
 
-Start with the first six dinosaurs.
+Start with one region from each group in 1994.
 
 ```{r}
 #| label: count_values_grp_col
 #| code-fold: show
 #| eval: true
 #| echo: true
-head(jp_dinos, 6)
+viper_sales |>
+  filter(year == 1994, region %in% c(1, 11))
 ```
 
-These are the six Brachiosaurus on Isla Nublar, and each one weighs close to 40 tons. For every paddock, the total is the number of dinosaurs times their average weight.
+```{r}
+#| label: count_numbers_grp_col
+#| include: false
+sold_94 <- function(r) viper_sales$sold[viper_sales$year == 1994 & viper_sales$region == r]
+rating_of <- function(r) viper_regions$rating[viper_regions$region == r]
+tot_94 <- viper_totals$total_sold[viper_totals$year == 1994]
+```
+
+In region 1, `r rating_of(1)`% of homes watched the show, and dealers sold `r sold_94(1)` Vipers. In region 11, `r rating_of(11)`% watched, and dealers sold `r sold_94(11)`. Add up all 10 regions in each group and you get the height of a bar.
 
 ```{r}
 #| label: count_summary_grp_col
 #| code-fold: show
 #| eval: true
 #| echo: true
-jp_dinos |> 
-  group_by(island, species) |> 
+viper_sales |>
+  group_by(year, audience) |>
   summarise(
-    dinosaurs = n(), 
-    mean_tons = mean(weight_tons),
-    total_tons = sum(weight_tons))
+    regions = n(),
+    mean_sold = mean(sold),
+    total_sold = sum(sold), .groups = "drop")
 ```
+
+That's our first answer. In 1994, the regions with many viewers bought `r format(tot_94[1], big.mark = ",")` Vipers, and the regions with few viewers bought `r tot_94[2]`. The first group is ahead in the other three years too.
 
 ### DRAW IT {.unnumbered .fm-step}
 
-Each bar in a grouped bar graph is a bar model: a total made of parts. Below we draw every dinosaur on Isla Nublar as its own segment and stack the segments in each paddock. The height of each stack is the paddock's total, and the number of segments is its head count. The Gallimimus bar has 24 thin segments, the Brachiosaurus bar has six thick ones, and the Tyrannosaurus bar is a single dinosaur.
+Each bar in a grouped bar graph is a bar model: a total made of parts. Below we draw the two bars for 1994 with every region as its own segment. Both bars have 10 segments, so the only way one can be longer is if its segments are longer.
 
 ```{r}
 #| label: draw_grp_col
 #| code-fold: show
 #| eval: true
 #| echo: true
-jp_dinos |> 
-  filter(island == "Isla Nublar") |> 
-  ggplot(aes(x = species, y = weight_tons, fill = species)) + 
-  geom_col(color = "#111111", linewidth = 0.3, show.legend = FALSE) + 
-  scale_x_discrete(guide = guide_axis(n.dodge = 2)) + 
-  labs(x = "Paddock", y = "Total weight (tons)")
+#| fig-asp: 0.45
+viper_sales |>
+  filter(year == 1994) |>
+  ggplot(aes(x = sold, y = fct_rev(audience), fill = audience, group = region)) +
+  geom_col(color = "#0A0F24", linewidth = 0.6, show.legend = FALSE) +
+  geom_text(aes(label = sold), color = "#0A0F24", size = 3.5,
+    position = position_stack(vjust = 0.5)) +
+  labs(x = "Vipers sold in 1994", y = "Viewership")
 ```
+
+A grouped bar graph stands these two bars up, drops the lines between the regions, and repeats the pair for each year. For our question, compare the two bars inside each pair. The drop from 1994 to 1999 is a different story: Dodge built fewer cars.
 
 ### NAME IT {.unnumbered .fm-step}
 
-Each dinosaur's weight comes from a [normal distribution](https://en.wikipedia.org/wiki/Normal_distribution) for its species, $X_i \sim \text{Normal}(\mu, \sigma)$. A paddock's total adds up $n$ of these weights:
+Every car goes to one of 20 regions, so each year's sales follow a [multinomial distribution](https://en.wikipedia.org/wiki/Multinomial_distribution). The chance that a car goes to region $r$ depends on its rating:
 
 $$
-T = X_1 + X_2 + \dots + X_n \sim \text{Normal}(n\mu, \; \sqrt{n}\,\sigma)
+p_r = \frac{5 + \text{rating}_r}{\sum_{k=1}^{20} (5 + \text{rating}_k)}
 $$
 
-The expected total is $n\mu$: $6 \times 40 = 240$ tons for the Brachiosaurus paddock and $24 \times 0.45 = 10.8$ tons for Gallimimus. The spread grows with $\sqrt{n}$, not $n$, because heavy and light dinosaurs partly cancel each other out. Our Brachiosaurus paddock on Isla Nublar weighs `r round(sum(jp_dinos$weight_tons[jp_dinos$species == "Brachiosaurus" & jp_dinos$island == "Isla Nublar"]), 1)` tons, within one standard deviation ($\sqrt{6} \times 5 \approx 12.2$ tons) of its expected 240.
+The 5 stands for the buyers a region would have without the show, and the rating adds the show's push. A bar's expected height is the number of cars that year ($N$) times the chances of its 10 regions added together:
+
+$$
+E(T_{\text{High}}) = N \sum_{r \in \text{High}} p_r
+$$
+
+```{r}
+#| label: name_numbers_grp_col
+#| include: false
+p_high <- with(viper_regions, sum((5 + rating)[audience == "High"]) / sum(5 + rating))
+```
+
+For our 20 regions, the chances for the high group add up to `r round(p_high, 2)`. In 1994 that's $2{,}391 \times$ `r round(p_high, 2)` $\approx$ `r format(round(2391 * p_high), big.mark = ",")` cars, and ours sold `r format(tot_94[1], big.mark = ",")`.
+
+If the show did nothing, we'd drop the rating from the formula. Every region would have the same chance, $1/20$, and the two bars in each pair would be about the same height.
 
 ### CHANGE IT {.unnumbered .fm-step}
 
-So far the graph shows what we expect: the Brachiosaurus have the tallest bars on both islands. Now we'll change one head count. Our Isla Nublar counts come from the end of 1993, after the Gallimimus herd had shrunk. On June 11, 1993, InGen counted at least 36 Gallimimus on the island, not 24.
+So far the graph shows what we expect: more viewers, more Vipers. Now we'll change why. Suppose the show sells nothing, and the same share of homes (6%) watches it everywhere. But this time the regions aren't the same size. Ten of them have about 16 million people, and the other ten have about 10 million.
 
-Suppose we use that count instead. Each Gallimimus still weighs under half a ton, less than a tenth of the one Tyrannosaurus, so the herd's bar should grow, but how much?
+Bigger regions have more people watching *Viper*. They also have more people buying cars. What happens to the bars?
 
 ```{r}
 #| label: change_data_grp_col
 #| code-fold: show
 #| eval: true
 #| echo: true
-set.seed(1993) # <1>
-jp_herd <- jp_dinos |>
-  bind_rows(tibble(
-    island = "Isla Nublar",
-    species = "Gallimimus",
-    weight_tons = round(rnorm(12, mean = 0.45, sd = 0.08), 2))) # <2>
-jp_paddocks_herd <- jp_herd |>
-  group_by(island, species) |>
-  summarise(dinosaurs = n(), total_tons = sum(weight_tons), .groups = "drop")
-jp_paddocks_herd
+set.seed(1994) # <1>
+viper_size <- tibble(
+  region = 1:20,
+  audience = rep(c("High", "Low"), each = 10), # <2>
+  people = round(rnorm(20, mean = rep(c(16, 10), each = 10), sd = 1.5), 1) # <3>
+  )
+viper_sales_size <- tidyr::expand_grid(viper_years, viper_size) |>
+  group_by(year) |>
+  mutate(
+    sold = rmultinom(1, size = first(us_cars), prob = people)[, 1] # <4>
+    ) |>
+  ungroup()
+viper_sales_size |>
+  group_by(year, audience) |>
+  summarise(total_sold = sum(sold), people = sum(people), .groups = "drop") |>
+  mutate(per_million = round(total_sold / people, 1)) # <5>
 ```
 1. Same seed as above
-2. 12 more Gallimimus (36 in all)
+2. High now means more viewers because the region has more people
+3. Millions of people in each region
+4. Sales follow the number of people, not the show
+5. Vipers sold per million people
 
-Below we redraw the grouped bar graph with the new totals. We keep only the Gallimimus and Tyrannosaurus paddocks, so the small bars are easy to compare.
+Below we draw the grouped bar graph with the new sales.
 
 ```{r}
 #| label: change_graph_grp_col
 #| code-fold: show
 #| eval: true
 #| echo: true
-jp_paddocks_herd |>
-  filter(species %in% c("Gallimimus", "Tyrannosaurus")) |>
-  ggplot(aes(x = species, y = total_tons)) +
-  geom_col(aes(fill = island), position = "dodge") +
-  scale_x_discrete(guide = guide_axis(n.dodge = 2)) +
-  labs(x = "Paddock", y = "Total weight (tons)", fill = "Island")
+viper_sales_size |>
+  group_by(year, audience) |>
+  summarise(total_sold = sum(sold), .groups = "drop") |>
+  ggplot(aes(x = year, y = total_sold)) +
+  geom_col(aes(fill = audience), position = "dodge") +
+  labs(x = "Model year", y = "Vipers sold", fill = "Viewership")
 ```
 
 ```{r}
 #| label: change_numbers_grp_col
 #| include: false
-herd_tons <- with(jp_paddocks_herd,
-  total_tons[island == "Isla Nublar" & species == "Gallimimus"])
-rex_tons <- with(jp_paddocks_herd,
-  total_tons[island == "Isla Nublar" & species == "Tyrannosaurus"])
-sorna_rex_tons <- with(jp_paddocks_herd,
-  total_tons[island == "Isla Sorna" & species == "Tyrannosaurus"])
+size_94 <- viper_sales_size |>
+  filter(year == 1994) |>
+  group_by(audience) |>
+  summarise(sold = sum(sold), per = sum(sold) / sum(people))
 ```
 
-On Isla Nublar, the Gallimimus bar is now about `r round(herd_tons / rex_tons)` times as tall as the Tyrannosaurus bar. The 36 Gallimimus weigh `r round(herd_tons, 1)` tons together, against `r round(rex_tons, 1)` tons for the one Tyrannosaurus. On Isla Sorna the bars flip: six Tyrannosaurs weigh `r round(sorna_rex_tons, 1)` tons and tower over the Gallimimus. Nothing about a single dinosaur changed; only the head counts did. The bar can't tell us whether its height comes from a few heavy animals or dozens of light ones. I've found it's worth checking the counts (like the `dinosaurs` column above) before reading a tall bar of totals as a sign of big animals.
+It's nearly the same graph. The regions with more viewers bought `r format(size_94$sold[1], big.mark = ",")` Vipers in 1994, and the rest bought `r size_94$sold[2]`. But the show had nothing to do with it. The `per_million` column gives it away: about `r round(size_94$per[1], 1)` cars for every million people in one group and `r round(size_94$per[2], 1)` in the other.
+
+So the bars can answer our question ("Did dealers sell more where more people watched?"), but they can't tell us if the show was the reason. I've found it's worth asking what else is different about the groups before reading a pair of bars as cause and effect. With totals, start with size.
+
+### CHECK IT {.unnumbered .fm-step}
+
+Go back to the first sales, where every region has the same number of people. The high bar is taller in all four years, so it's tempting to write "The TV show sold more Vipers."
+
+That's two claims in one. The first is that regions with more viewers bought more cars. The second is that they did it because of the show. We can check the first one with `t.test()`, which gives a 95% confidence interval for the difference between two averages: the range of true differences that fit the data reasonably well.
+
+Our groups are made of regions, so we'll add up each region's four years and compare 10 regions with 10 regions. We'll do it for both sets of sales, then once more per million people.
+
+```{r}
+#| label: check_interval_grp_col
+#| code-fold: show
+#| eval: true
+#| echo: true
+by_region <- viper_sales |>
+  group_by(region, audience) |>
+  summarise(sold = sum(sold), .groups = "drop") # <1>
+by_region_size <- viper_sales_size |>
+  group_by(region, audience, people) |>
+  summarise(sold = sum(sold), .groups = "drop")
+t.test(sold ~ audience, data = by_region)$conf.int # <2>
+t.test(sold ~ audience, data = by_region_size)$conf.int # <3>
+t.test(sold / people ~ audience, data = by_region_size)$conf.int # <4>
+```
+1. One row per region, all four years
+2. High minus low, where the show matters
+3. High minus low, where only size matters
+4. The same regions, per million people
+
+```{r}
+#| label: check_numbers_grp_col
+#| include: false
+ci_show <- t.test(sold ~ audience, data = by_region)$conf.int
+ci_size <- t.test(sold ~ audience, data = by_region_size)$conf.int
+ci_per <- t.test(sold / people ~ audience, data = by_region_size)$conf.int
+gap_show <- -diff(tapply(by_region$sold, by_region$audience, mean))
+```
+
+In the first sales, a region with many viewers bought about `r round(gap_show)` more Vipers over the four years, and the interval runs from `r round(ci_show[1])` to `r round(ci_show[2])`. It leaves out 0, so the first claim holds up.
+
+The second set of sales gives almost the same interval, `r round(ci_size[1])` to `r round(ci_size[2])`, in a world where the show sold nothing. An interval that leaves out 0 tells us there's a gap. It doesn't tell us why. Once we divide by the number of people, the interval runs from `r round(ci_per[1], 1)` to `r round(ci_per[2], 1)` cars per million. It includes 0, so there's no sign of a gap once size is out of the way.
+
+In our first sales, size can't be the reason, because we made every region the same size. We also know the show is the reason, because we wrote it into `prob`. With real sales we'd know neither, so the title should stop at what the bars show.
+
+```{r}
+#| label: check_graph_grp_col
+#| code-fold: show
+#| eval: true
+#| echo: true
+labs_grp_col_check <- labs(
+    title = "More viewers, more Vipers sold",
+    subtitle = "Dodge Vipers sold in 10 regions where many homes watched\nthe TV series Viper and 10 where few did",
+    caption = "Yearly totals are real; regions are simulated\n95% interval: 99 to 160 more cars per region over four years",
+    x = "Model year",
+    y = "Vipers sold",
+    fill = "Viewership")
+ggp2_grp_col_check <- ggplot(data = viper_totals,
+              aes(x = year,
+                  y = total_sold)) +
+        geom_col(aes(fill = audience),
+            position = "dodge") +
+        labs_grp_col_check
+ggp2_grp_col_check
+```
+
+A title like "Viper sales" only names the topic. This one answers our question and puts the two things side by side, without saying that one caused the other.
 
 
 ## Grammar
@@ -305,13 +410,11 @@ Grouped bar graphs expect the bar heights to already sit in a variable. We map t
 
   -   Initialize the graph with `ggplot()` and provide `data`
 
-  -   Map `species` to the `x` and `total_tons` to the `y`
+  -   Map `year` to the `x` and `total_sold` to the `y`
 
-  -   Map `island` to `fill` *inside* the `aes()` of `geom_col()` 
+  -   Map `audience` to `fill` *inside* the `aes()` of `geom_col()` 
 
-  -   Place each island's bars side by side with `position = "dodge"`
-
-  -   Stagger the long paddock names over two lines with `scale_x_discrete(guide = guide_axis(n.dodge = 2))`
+  -   Place the two viewership bars side by side with `position = "dodge"`
 
 ```{r}
 #| label: code_graph_grp_col
@@ -322,21 +425,20 @@ Grouped bar graphs expect the bar heights to already sit in a variable. We map t
 #| message: false
 #| out-height: '100%'
 #| out-width: '100%'
-labs_grp_col <- labs(
-    title = "Jurassic Park",
-    caption = "Simulated data",
-    subtitle = "Total weight of the dinosaurs in each paddock, by island",
-    x = "Paddock",
-    y = "Total weight (tons)",
-    fill = "Island")
-ggp2_grp_col <- ggplot(data = jp_paddocks,
-              aes(x = species, 
-                  y = total_tons)) + 
-        geom_col(aes(fill = island),
+labs_grp_col_check <- labs(
+    title = "More viewers, more Vipers sold",
+    subtitle = "Dodge Vipers sold in 10 regions where many homes watched\nthe TV series Viper and 10 where few did",
+    caption = "Yearly totals are real; regions are simulated\n95% interval: 99 to 160 more cars per region over four years",
+    x = "Model year",
+    y = "Vipers sold",
+    fill = "Viewership")
+ggp2_grp_col_check <- ggplot(data = viper_totals,
+              aes(x = year,
+                  y = total_sold)) +
+        geom_col(aes(fill = audience),
             position = "dodge") +
-        scale_x_discrete(guide = guide_axis(n.dodge = 2))
-ggp2_grp_col + 
-    labs_grp_col
+        labs_grp_col_check
+ggp2_grp_col_check
 ```
 
 ### GRAPH {.unnumbered .fm-step}
@@ -350,29 +452,15 @@ ggp2_grp_col +
 #| out-height: '100%'
 #| out-width: '100%'
 #| layout-nrow: 1
-labs_grp_col <- labs(
-    title = "Jurassic Park",
-    caption = "Simulated data",
-    subtitle = "Total weight of the dinosaurs in each paddock, by island",
-    x = "Paddock",
-    y = "Total weight (tons)",
-    fill = "Island")
-ggp2_grp_col <- ggplot(data = jp_paddocks,
-              aes(x = species, 
-                  y = total_tons)) + 
-        geom_col(aes(fill = island),
-            position = "dodge") +
-        scale_x_discrete(guide = guide_axis(n.dodge = 2))
-ggp2_grp_col + 
-    labs_grp_col
+ggp2_grp_col_check
 ```
 
 
 ## More info
 
-We didn't have to calculate `total_tons` (displayed on the `y` axis) by `species` because `ggplot2` does this for us!
+We didn't have to calculate `total_sold` (displayed on the `y` axis) by `year` because `ggplot2` does this for us!
 
-If we pass a categorical variable to the `x` (like `species`) and a continuous variable to `y` (like `weight_tons`), `stat_summary()` with `fun = "sum"` adds up `y` for each level of `x` and each `island`. `geom_col()` can't do this with `position = "dodge"`, because it draws each dinosaur's bar on top of the others instead of adding them up:
+If we pass a categorical variable to the `x` (like `year`) and a continuous variable to `y` (like `sold`), `stat_summary()` with `fun = "sum"` adds up `y` for each level of `x` and each `audience`. `geom_col()` can't do this with `position = "dodge"`, because it draws each region's bar on top of the others instead of adding them up:
 
 ```{r}
 #| label: create_summary_sum_col_graph
@@ -380,13 +468,12 @@ If we pass a categorical variable to the `x` (like `species`) and a continuous v
 #| echo: true
 #| warning: false
 #| message: false
-jp_dinos |> 
-  ggplot(aes(x = species, y = weight_tons)) + 
-        stat_summary(aes(fill = island),
+viper_sales |> 
+  ggplot(aes(x = year, y = sold)) + 
+        stat_summary(aes(fill = audience),
             fun = "sum", geom = "col",
             position = "dodge") + 
-        scale_x_discrete(guide = guide_axis(n.dodge = 2)) + 
-  labs_grp_col
+  labs_grp_col_check
 ```
 
 
@@ -398,15 +485,15 @@ We can see the underlying totals using `dplyr`'s `group_by()` and `summarise()` 
 #| echo: true
 #| warning: false
 #| message: false
-jp_dinos |> 
-    dplyr::group_by(island, species) |>
+viper_sales |> 
+    dplyr::group_by(year, audience) |>
     dplyr::summarise(
-        `Total weight (tons)` = sum(weight_tons)
+        `Vipers sold` = sum(sold)
         ) |>
     dplyr::ungroup() |> 
-    dplyr::select(Island = island,
-        `Paddock` = species, 
-        `Total weight (tons)`)
+    dplyr::select(`Model year` = year,
+        Viewership = audience, 
+        `Vipers sold`)
 ```
 
 ```{r}
@@ -416,15 +503,15 @@ jp_dinos |>
 #| warning: false
 #| message: false
 #| layout-nrow: 1
-jp_dinos |> 
-    dplyr::group_by(island, species) |>
+viper_sales |> 
+    dplyr::group_by(year, audience) |>
     dplyr::summarise(
-        `Total weight (tons)` = sum(weight_tons)
+        `Vipers sold` = sum(sold)
         ) |>
     dplyr::ungroup() |> 
-    dplyr::select(Island = island,
-        `Paddock` = species, 
-        `Total weight (tons)`) |> 
+    dplyr::select(`Model year` = year,
+        Viewership = audience, 
+        `Vipers sold`) |> 
     knitr::kable() |> 
     kableExtra::kable_minimal()
 ```

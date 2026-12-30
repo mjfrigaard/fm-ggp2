@@ -1,0 +1,488 @@
+# Grouped bar graphs {#sec-grp-bar-graphs}
+
+
+```{r}
+#| label: setup
+#| message: false
+#| warning: false
+#| include: false
+library(tidyverse)
+library(scales)
+library(knitr)
+library(kableExtra)
+# fonts ----
+library(extrafont)
+library(sysfonts)
+source("_common.R")
+# use font
+showtext::showtext_auto()
+# set theme
+ggplot2::theme_set(ggrewindr::theme_movies("jurassic",
+    base_size = 15))
+```
+
+```{r}
+#| label: status
+#| results: "asis"
+#| echo: false
+# status ----
+# polish, dev, draft, complete
+status("polish")
+```
+
+::: {.callout-tip collapse="true" appearance="simple"}
+## Theme: `theme_movies("jurassic")`
+
+Graphs in this chapter use `ggrewindr::theme_movies("jurassic")`, modeled on the Jurassic Park (1993) Post Office souvenir stamp sheet: a black sheet with a logo red frame, a dark jungle plot area, stamp yellow titles, red, yellow, sunset orange, cream, and tan marks, and a Macondo title.
+:::
+
+:::: {.callout-note collapse="false" icon=false}
+
+::: {.fm-req-title}
+**Requirements:**
+:::
+
+::: {.fm-req}
+**✅ a categorical variable**      
+:::
+
+::: {.fm-req}
+**✅ a numeric (continuous) variable**
+:::
+
+<br>
+
+```{r}
+#| label: full_code_display
+#| eval: true
+#| echo: false
+#| warning: false
+#| message: false
+#| out-height: '60%'
+#| out-width: '60%'
+#| fig-align: right
+library(ggplot2)
+library(dplyr)
+set.seed(1993)
+jp_dinos <- tibble(
+  island = rep(c("Isla Nublar", "Isla Sorna"), each = 5),
+  species = rep(c("Brachiosaurus", "Triceratops", "Tyrannosaurus",
+              "Gallimimus", "Velociraptor"), times = 2),
+  n = c(6, 3, 1, 24, 3,
+        10, 10, 6, 20, 18),
+  mean_tons = rep(c(40, 9, 8, 0.45, 0.07), times = 2),
+  sd_tons = rep(c(5, 1.2, 1, 0.08, 0.01), times = 2)) |>
+  tidyr::uncount(n) |>
+  mutate(weight_tons = round(rnorm(n(), mean = mean_tons, sd = sd_tons), 2)) |>
+  select(island, species, weight_tons)
+jp_paddocks <- jp_dinos |>
+  group_by(island, species) |>
+  summarise(total_tons = sum(weight_tons), .groups = "drop")
+labs_grp_col_check <- labs(
+    title = "Isla Sorna holds twice the tons",
+    subtitle = "557 tons from 64 dinosaurs, 282 tons from 37 on Isla Nublar",
+    caption = "Simulated data. Totals count every dinosaur",
+    x = "Paddock",
+    y = "Total weight (tons)",
+    fill = "Island")
+ggp2_grp_col_check <- ggplot(data = jp_paddocks,
+              aes(x = species, 
+                  y = total_tons)) + 
+        geom_col(aes(fill = island),
+            position = "dodge") +
+        scale_x_discrete(guide = guide_axis(n.dodge = 2)) +
+        labs_grp_col_check
+ggp2_grp_col_check
+```
+
+::::
+
+## Description 
+
+Grouped bar graphs compare multiple values across categories. Each category has a cluster of bars. X-axis labels show categories and y-axis values. Colors or patterns differentiate subsets, and a legend is shown on the side or top of the graph.
+
+`geom_col()` displays 'grouped' numbers across the levels (or groups) of a categorical variable.
+
+## Set up
+
+### PACKAGES {.unnumbered .fm-step}
+
+Install packages.
+
+```{r}
+#| label: pkg_code_grp_col
+#| code-fold: show
+#| eval: false
+#| echo: true
+#| warning: false
+#| message: false
+#| results: hide
+library(ggplot2)
+library(dplyr) # <1>
+library(tidyr) # <2>
+```
+1. For `tibble()` and data manipulation
+2. For `uncount()`
+
+### EVENT {.unnumbered .fm-step}
+
+It's hard to describe how huge (and believable) the ideas in [Jurassic Park](https://en.wikipedia.org/wiki/Jurassic_Park) seemed in 1993. [Michael Crichton](https://en.wikipedia.org/wiki/Michael_Crichton)'s writing was so well-researched it made the movie feel like a [Nova](https://en.wikipedia.org/wiki/Nova_(American_TV_program)) documentary. 
+
+::: {.column-margin}
+
+![The infamous electronic Ford 'Exploder' (source: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:BAS_24,_Brussels_(P1170205-RR).jpg))](https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/BAS_24%2C_Brussels_%28P1170205-RR%29.jpg/960px-BAS_24%2C_Brussels_%28P1170205-RR%29.jpg){fig-alt="A Ford Explorer painted like the Jurassic Park tour vehicles, parked at an auto show. It is yellow and green with red splotches, a Jurassic Park logo on the doors, the number 04 near the back, and yellow wheels."}
+
+:::
+
+![T. rex maquette from Jurassic Park (source: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:T-Rex_maquette_from_Jurassic_Park_(5418588087).jpg))](https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/T-Rex_maquette_from_Jurassic_Park_%285418588087%29.jpg/960px-T-Rex_maquette_from_Jurassic_Park_%285418588087%29.jpg){fig-align="center" width="60%" fig-alt="A brown Tyrannosaurus rex model in a glass display case, mouth open to show its teeth, with its shadow cast on the white wall behind it."}
+
+Every species lives in its own paddock on [Isla Nublar](https://jurassicpark.fandom.com/wiki/Isla_Nublar). The park gets its animals from a second island, [Isla Sorna](https://jurassicpark.fandom.com/wiki/Isla_Sorna) (Site B) (we see that island in [*The Lost World* (1997)](https://www.imdb.com/title/tt0119567/)).
+
+How much more do the dinosaurs on Isla Sorna weigh than the ones in the park, and is that because they're bigger?
+
+### DATA {.unnumbered .fm-step}
+
+Since the movie's release, multiple wiki sites have popped up with avid fans documenting and debating various Jurassic-lore. We'll use [jurassic-pedia.com](https://www.jurassic-pedia.com/), [jurassicpark.fandom.com](https://jurassicpark.fandom.com/wiki/Jurassic_Park_Wiki), and [Wikipedia pages](https://en.wikipedia.org/w/index.php?search=Jurassic+park+facts&title=Special:Search&profile=advanced&fulltext=1&ns0=1) for some dino data.
+
+We'll simulate the weight of every dinosaur on both islands.
+
+Each species gets a head count on each island (`n`), taken from InGen's last count in 1993. That's why Isla Nublar has only one Tyrannosaurus and three Velociraptors, just like the film. Each species also gets its own normal distribution of weights (`mean_tons` and `sd_tons`), based on fossil estimates. The film's raptors are the size of *Deinonychus*, a larger cousin of *Velociraptor*, so we use its weight.
+
+`tidyr::uncount()` repeats each row `n` times (one row per dinosaur), and `rnorm()` draws each dinosaur's weight. These weights are the only made up numbers in the data. Then we add up the weights in each paddock on each island (`total_tons`).
+
+```{r}
+#| label: data_code_grp_col
+#| code-fold: show
+#| eval: true
+#| echo: true
+set.seed(1993) # <1>
+jp_dinos <- tibble(
+  island = rep(c("Isla Nublar", "Isla Sorna"), each = 5), # <2>
+  species = rep(c("Brachiosaurus", "Triceratops", "Tyrannosaurus", # <3>
+                  "Gallimimus", "Velociraptor"), times = 2),
+  n = c(6, 3, 1, 24, 3, # <4>
+        10, 10, 6, 20, 18), # <5>
+  mean_tons = rep(c(40, 9, 8, 0.45, 0.07), times = 2), # <6>
+  sd_tons = rep(c(5, 1.2, 1, 0.08, 0.01), times = 2) # <7>
+  ) |>
+  tidyr::uncount(n) |> # <8>
+  mutate(
+    weight_tons = round(rnorm(n(), mean = mean_tons, sd = sd_tons), 2) # <9>
+    ) |>
+  select(island, species, weight_tons)
+jp_paddocks <- jp_dinos |>
+  group_by(island, species) |> # <10>
+  summarise(total_tons = sum(weight_tons), .groups = "drop") # <11>
+glimpse(jp_paddocks)
+```
+1. Same dinosaur weights every time the code runs
+2. The park and Site B
+3. Five species on each island
+4. InGen's last 1993 head counts on Isla Nublar
+5. InGen's last 1993 head counts on Isla Sorna
+6. Average weight (tons), same on both islands
+7. Spread of each species' weights
+8. One row per animal
+9. Each animal's weight
+10. One group per paddock on each island
+11. Total weight in each paddock
+
+## Distribution
+
+A grouped bar graph shows one number per group, and here that number is a total. Totals depend on two things: how many dinosaurs live in a paddock and how much each one weighs. On Isla Nublar, 24 Gallimimus weigh more than the one Tyrannosaurus. Below we'll move from the dinosaurs, to a picture, to the formula.
+
+### COUNT IT {.unnumbered .fm-step}
+
+Start with the first six dinosaurs.
+
+```{r}
+#| label: count_values_grp_col
+#| code-fold: show
+#| eval: true
+#| echo: true
+head(jp_dinos, 6)
+```
+
+These are the six Brachiosaurus on Isla Nublar, and each one weighs close to 40 tons. For every paddock, the total is the number of dinosaurs times their average weight.
+
+```{r}
+#| label: count_summary_grp_col
+#| code-fold: show
+#| eval: true
+#| echo: true
+jp_dinos |> 
+  group_by(island, species) |> 
+  summarise(
+    dinosaurs = n(), 
+    mean_tons = mean(weight_tons),
+    total_tons = sum(weight_tons))
+```
+
+The Brachiosaurus rows give us a first hint. Their average weights are close on the two islands, but Isla Sorna has 10 of them and the park has six.
+
+### DRAW IT {.unnumbered .fm-step}
+
+Each bar in a grouped bar graph is a bar model: a total made of parts. Below we draw every dinosaur on Isla Nublar as its own segment and stack the segments in each paddock. The height of each stack is the paddock's total, and the number of segments is its head count. The Gallimimus bar has 24 thin segments, the Brachiosaurus bar has six thick ones, and the Tyrannosaurus bar is a single dinosaur.
+
+```{r}
+#| label: draw_grp_col
+#| code-fold: show
+#| eval: true
+#| echo: true
+jp_dinos |> 
+  filter(island == "Isla Nublar") |> 
+  ggplot(aes(x = species, y = weight_tons, fill = species)) + 
+  geom_col(color = "#111111", linewidth = 0.3, show.legend = FALSE) + 
+  scale_x_discrete(guide = guide_axis(n.dodge = 2)) + 
+  labs(x = "Paddock", y = "Total weight (tons)")
+```
+
+Now picture the same drawing for Isla Sorna. The segments would be about as thick, but most of the stacks would have more of them.
+
+### NAME IT {.unnumbered .fm-step}
+
+Each dinosaur's weight comes from a [normal distribution](https://en.wikipedia.org/wiki/Normal_distribution) for its species, $X_i \sim \text{Normal}(\mu, \sigma)$. A paddock's total adds up $n$ of these weights:
+
+$$
+T = X_1 + X_2 + \dots + X_n \sim \text{Normal}(n\mu, \; \sqrt{n}\,\sigma)
+$$
+
+The expected total is $n\mu$: $6 \times 40 = 240$ tons for the Brachiosaurus paddock and $24 \times 0.45 = 10.8$ tons for Gallimimus. The spread grows with $\sqrt{n}$, not $n$, because heavy and light dinosaurs partly cancel each other out. Our Brachiosaurus paddock on Isla Nublar weighs `r round(sum(jp_dinos$weight_tons[jp_dinos$species == "Brachiosaurus" & jp_dinos$island == "Isla Nublar"]), 1)` tons, within one standard deviation ($\sqrt{6} \times 5 \approx 12.2$ tons) of its expected 240.
+
+The formula splits our question in two. Isla Sorna's totals could be larger because $\mu$ is larger (bigger dinosaurs) or because $n$ is larger (more dinosaurs).
+
+### CHANGE IT {.unnumbered .fm-step}
+
+So far the graph shows what we expect: the Brachiosaurus have the tallest bars on both islands. Now we'll change one head count. Our Isla Nublar counts come from the end of 1993, after the Gallimimus herd had shrunk. On June 11, 1993, InGen counted at least 36 Gallimimus on the island, not 24.
+
+Suppose we use that count instead. Each Gallimimus still weighs under half a ton, less than a tenth of the one Tyrannosaurus, so the herd's bar should grow, but how much?
+
+```{r}
+#| label: change_data_grp_col
+#| code-fold: show
+#| eval: true
+#| echo: true
+set.seed(1993) # <1>
+jp_herd <- jp_dinos |>
+  bind_rows(tibble(
+    island = "Isla Nublar",
+    species = "Gallimimus",
+    weight_tons = round(rnorm(12, mean = 0.45, sd = 0.08), 2))) # <2>
+jp_paddocks_herd <- jp_herd |>
+  group_by(island, species) |>
+  summarise(dinosaurs = n(), total_tons = sum(weight_tons), .groups = "drop")
+jp_paddocks_herd
+```
+1. Same seed as above
+2. 12 more Gallimimus (36 in all)
+
+Below we redraw the grouped bar graph with the new totals. We keep only the Gallimimus and Tyrannosaurus paddocks, so the small bars are easy to compare.
+
+```{r}
+#| label: change_graph_grp_col
+#| code-fold: show
+#| eval: true
+#| echo: true
+jp_paddocks_herd |>
+  filter(species %in% c("Gallimimus", "Tyrannosaurus")) |>
+  ggplot(aes(x = species, y = total_tons)) +
+  geom_col(aes(fill = island), position = "dodge") +
+  scale_x_discrete(guide = guide_axis(n.dodge = 2)) +
+  labs(x = "Paddock", y = "Total weight (tons)", fill = "Island")
+```
+
+```{r}
+#| label: change_numbers_grp_col
+#| include: false
+herd_tons <- with(jp_paddocks_herd,
+  total_tons[island == "Isla Nublar" & species == "Gallimimus"])
+rex_tons <- with(jp_paddocks_herd,
+  total_tons[island == "Isla Nublar" & species == "Tyrannosaurus"])
+sorna_rex_tons <- with(jp_paddocks_herd,
+  total_tons[island == "Isla Sorna" & species == "Tyrannosaurus"])
+```
+
+On Isla Nublar, the Gallimimus bar is now about `r round(herd_tons / rex_tons)` times as tall as the Tyrannosaurus bar. The 36 Gallimimus weigh `r round(herd_tons, 1)` tons together, against `r round(rex_tons, 1)` tons for the one Tyrannosaurus. On Isla Sorna the bars flip: six Tyrannosaurs weigh `r round(sorna_rex_tons, 1)` tons and tower over the Gallimimus. Nothing about a single dinosaur changed; only the head counts did. The bar can't tell us whether its height comes from a few heavy animals or dozens of light ones. I've found it's worth checking the counts (like the `dinosaurs` column above) before reading a tall bar of totals as a sign of big animals.
+
+That matters for our question. A taller bar on Isla Sorna isn't proof of bigger dinosaurs.
+
+### CHECK IT {.unnumbered .fm-step}
+
+Go back to our question and the five paddocks we started with. The Isla Sorna bar is taller for every species except Gallimimus, and the Brachiosaurus bars are more than 170 tons apart. It's tempting to write "The dinosaurs on Isla Sorna are bigger." That's a claim about the size of one dinosaur, but the bars show totals.
+
+To check it, we compare the weights of single animals. `t.test()` gives a 95% confidence interval for the difference between two averages: the range of true differences that fit the data reasonably well. If the interval includes 0, the averages could be the same.
+
+```{r}
+#| label: check_interval_grp_col
+#| code-fold: show
+#| eval: true
+#| echo: true
+brachs <- jp_dinos |>
+  filter(species == "Brachiosaurus") # <1>
+t.test(weight_tons ~ island, data = brachs)$conf.int # <2>
+```
+1. One row per Brachiosaurus
+2. Isla Nublar minus Isla Sorna, so negative numbers mean Sorna's are heavier
+
+```{r}
+#| label: check_numbers_grp_col
+#| include: false
+brach_means <- tapply(brachs$weight_tons, brachs$island, mean)
+ci_brach <- t.test(weight_tons ~ island, data = brachs)$conf.int
+jp_islands <- jp_dinos |>
+  group_by(island) |>
+  summarise(dinosaurs = n(), tons = sum(weight_tons))
+```
+
+The average Brachiosaurus weighs `r round(brach_means[["Isla Nublar"]], 1)` tons on Isla Nublar and `r round(brach_means[["Isla Sorna"]], 1)` tons on Isla Sorna. The interval runs from Sorna's being `r round(-ci_brach[1], 1)` tons heavier to `r round(ci_brach[2], 1)` tons lighter. It includes 0, so these 16 animals can't tell us that Sorna's are bigger. They can't prove the sizes are equal either, but we know they are, because we gave both islands the same `mean_tons`.
+
+We can't run this check on every species. Isla Nublar has one Tyrannosaurus, and one animal can't tell us how much Tyrannosaurs vary.
+
+The totals are different. They add up every dinosaur on both islands, so there's no larger group to guess about and no interval to report. Isla Sorna holds `r round(jp_islands$tons[2])` tons and Isla Nublar holds `r round(jp_islands$tons[1])`, so Sorna holds about twice as much. The head counts explain most of it: `r jp_islands$dinosaurs[2]` dinosaurs against `r jp_islands$dinosaurs[1]`, with 10 Brachiosaurus instead of six.
+
+The title can state the total, as long as the subtitle gives the head counts.
+
+```{r}
+#| label: check_graph_grp_col
+#| code-fold: show
+#| eval: true
+#| echo: true
+labs_grp_col_check <- labs(
+    title = "Isla Sorna holds twice the tons",
+    subtitle = "557 tons from 64 dinosaurs, 282 tons from 37 on Isla Nublar",
+    caption = "Simulated data. Totals count every dinosaur",
+    x = "Paddock",
+    y = "Total weight (tons)",
+    fill = "Island")
+ggp2_grp_col_check <- ggplot(data = jp_paddocks,
+              aes(x = species, 
+                  y = total_tons)) + 
+        geom_col(aes(fill = island),
+            position = "dodge") +
+        scale_x_discrete(guide = guide_axis(n.dodge = 2)) +
+        labs_grp_col_check
+ggp2_grp_col_check
+```
+
+A title like "Jurassic Park" only names the topic. This one gives the result, and the subtitle keeps readers from mistaking a crowded island for an island of giants.
+
+
+## Grammar
+
+### CODE {.unnumbered .fm-step}
+
+Grouped bar graphs expect the bar heights to already sit in a variable. We map that variable to the `x` or `y` aesthetic.
+
+  -   Create labels with `labs()`
+
+  -   Initialize the graph with `ggplot()` and provide `data`
+
+  -   Map `species` to the `x` and `total_tons` to the `y`
+
+  -   Map `island` to `fill` *inside* the `aes()` of `geom_col()` 
+
+  -   Place each island's bars side by side with `position = "dodge"`
+
+  -   Stagger the long paddock names over two lines with `scale_x_discrete(guide = guide_axis(n.dodge = 2))`
+
+```{r}
+#| label: code_graph_grp_col
+#| code-fold: show
+#| eval: false
+#| echo: true 
+#| warning: false
+#| message: false
+#| out-height: '100%'
+#| out-width: '100%'
+labs_grp_col_check <- labs(
+    title = "Isla Sorna holds twice the tons",
+    subtitle = "557 tons from 64 dinosaurs, 282 tons from 37 on Isla Nublar",
+    caption = "Simulated data. Totals count every dinosaur",
+    x = "Paddock",
+    y = "Total weight (tons)",
+    fill = "Island")
+ggp2_grp_col_check <- ggplot(data = jp_paddocks,
+              aes(x = species, 
+                  y = total_tons)) + 
+        geom_col(aes(fill = island),
+            position = "dodge") +
+        scale_x_discrete(guide = guide_axis(n.dodge = 2)) +
+        labs_grp_col_check
+ggp2_grp_col_check
+```
+
+### GRAPH {.unnumbered .fm-step}
+
+```{r}
+#| label: create_graph_grp_col
+#| eval: true
+#| echo: false
+#| warning: false
+#| message: false
+#| out-height: '100%'
+#| out-width: '100%'
+#| layout-nrow: 1
+ggp2_grp_col_check
+```
+
+
+## More info
+
+We didn't have to calculate `total_tons` (displayed on the `y` axis) by `species` because `ggplot2` does this for us!
+
+If we pass a categorical variable to the `x` (like `species`) and a continuous variable to `y` (like `weight_tons`), `stat_summary()` with `fun = "sum"` adds up `y` for each level of `x` and each `island`. `geom_col()` can't do this with `position = "dodge"`, because it draws each dinosaur's bar on top of the others instead of adding them up:
+
+```{r}
+#| label: create_summary_sum_col_graph
+#| eval: true
+#| echo: true
+#| warning: false
+#| message: false
+jp_dinos |> 
+  ggplot(aes(x = species, y = weight_tons)) + 
+        stat_summary(aes(fill = island),
+            fun = "sum", geom = "col",
+            position = "dodge") + 
+        scale_x_discrete(guide = guide_axis(n.dodge = 2)) + 
+  labs_grp_col_check
+```
+
+
+We can see the underlying totals using `dplyr`'s `group_by()` and `summarise()` functions.
+
+```{r}
+#| label: create_summary_sum_col
+#| eval: false
+#| echo: true
+#| warning: false
+#| message: false
+jp_dinos |> 
+    dplyr::group_by(island, species) |>
+    dplyr::summarise(
+        `Total weight (tons)` = sum(weight_tons)
+        ) |>
+    dplyr::ungroup() |> 
+    dplyr::select(Island = island,
+        `Paddock` = species, 
+        `Total weight (tons)`)
+```
+
+```{r}
+#| label: show_summary_sum_col
+#| eval: true
+#| echo: false
+#| warning: false
+#| message: false
+#| layout-nrow: 1
+jp_dinos |> 
+    dplyr::group_by(island, species) |>
+    dplyr::summarise(
+        `Total weight (tons)` = sum(weight_tons)
+        ) |>
+    dplyr::ungroup() |> 
+    dplyr::select(Island = island,
+        `Paddock` = species, 
+        `Total weight (tons)`) |> 
+    knitr::kable() |> 
+    kableExtra::kable_minimal()
+```

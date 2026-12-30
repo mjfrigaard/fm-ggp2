@@ -21,6 +21,12 @@ ggplot2::theme_set(ggrewindr::theme_toys("koosh",
 knitr::opts_chunk$set(fig.process = trim_white)
 ```
 
+::: {.callout-important appearance="simple"}
+## Under review
+
+This chapter is under review, so its text, data, and graphs may change.
+:::
+
 ::: {.callout-tip collapse="true" appearance="simple"}
 ## Theme: `theme_toys("koosh")`
 
@@ -62,19 +68,20 @@ pie_theme <- ggrewindr::theme_toys("koosh", base_size = 14) +
   theme(axis.text = element_blank(), axis.title = element_blank(),
         axis.ticks = element_blank(), panel.grid.major = element_blank(),
         legend.position = "bottom")
-labs_pie <- labs(
-  title = "Koosh balls",
-  caption = "Simulated data",
-  subtitle = "Styles sold at one toy store",
+labs_pie_check <- labs(
+  title = "About half were tri color",
+  subtitle = "200 Koosh balls sold at one toy store",
+  caption = "Simulated data. 95% interval: 42% to 56%",
   fill = NULL)
-ggp2_pie <- ggpubr::ggpie(koosh_pie,
+
+ggp2_pie_check <- ggpubr::ggpie(koosh_pie,
           x = "perc", label = pie_labels,
           lab.pos = "in", lab.font = "#FFFFFF",
           fill = "style", color = "white") +
-    pie_theme
+    pie_theme +
+    labs_pie_check
 
-ggp2_pie +
-  labs_pie
+ggp2_pie_check
 ```
 
 ::: {.fm-req-title}
@@ -117,9 +124,15 @@ library(dplyr) # <1>
 ```
 1. For `tibble()` and data manipulation
 
+### EVENT {.unnumbered .fm-label}
+
+The [Koosh ball](https://en.wikipedia.org/wiki/Koosh_ball) was a ball of rubber filaments that was easy to catch and impossible to bounce, and by the 90s it came in more styles than anyone needed. Scott Stillinger [patented it in 1987](https://en.wikipedia.org/wiki/Koosh_ball) and named it after the sound it made when you caught it.
+
+What share of a toy store's Koosh ball sales came from its best seller?
+
 ### DATA {.unnumbered .fm-label}
 
-The [Koosh ball](https://en.wikipedia.org/wiki/Koosh_ball) was a ball of rubber filaments that was easy to catch and impossible to bounce, and by the 90s it came in more styles than anyone needed. We'll simulate the styles of 200 Koosh balls sold at a toy store (tri color, rainbow, neon, and glow in the dark) with `sample()`. The probabilities are simple fractions on purpose: one half, one quarter, one eighth, and one eighth. Then we count each style (`cnt`) and convert the counts to proportions (`perc`).
+We'll simulate the styles of 200 Koosh balls sold at a toy store (tri color, rainbow, neon, and glow in the dark) with `sample()`. The probabilities are simple fractions on purpose: one half, one quarter, one eighth, and one eighth. Then we count each style (`cnt`) and convert the counts to proportions (`perc`).
 
 ```{r}
 #| label: data_code_pie
@@ -181,6 +194,8 @@ koosh_pie |>
   mutate(expected = 200 * c(1/2, 1/4, 1/8, 1/8))
 ```
 
+Tri color is the best seller, with `r koosh_pie$cnt[koosh_pie$style == "Tri color"]` of the 200 balls. That's our first answer.
+
 ### DRAW IT {.unnumbered .fm-step}
 
 A bar model lays the 200 Koosh balls out in a line. Tri color balls fill about half the bar, rainbow balls about a quarter, and neon and glow balls split the last quarter.
@@ -226,6 +241,8 @@ ggpubr::ggpie(koosh_pie, x = "perc",
   pie_theme
 ```
 
+Our question is about the biggest slice. We can read it without the label, because half a circle is easy to spot.
+
 ### NAME IT {.unnumbered .fm-step}
 
 Each Koosh ball is one draw from four styles, so the four counts follow a [multinomial distribution](https://en.wikipedia.org/wiki/Multinomial_distribution):
@@ -237,6 +254,8 @@ $$
 A slice's angle is its share of the 360 degrees in the circle: $\tfrac{1}{2}$ is 180 degrees, $\tfrac{1}{4}$ is 90 degrees, and each $\tfrac{1}{8}$ is 45 degrees. Simple fractions like these line up with the "clock positions" our eyes already know (half past, quarter past), which is why pie charts work best with them.
 
 Each simulated share wobbles around its fraction by about $\sqrt{p(1 - p) / 200}$: about 3.5 percentage points for the tri color slice and 2.3 points for the neon and glow slices. That's why our slices are close to the expected ones but not exact. Try changing 200 to 20 in both `ball_id = 1:200` and `size = 200`, and the slices drift much further from the simple fractions.
+
+So the exact answer to our question is $\tfrac{1}{2}$, or 180 degrees, and our 200 balls should land close to it.
 
 ### CHANGE IT {.unnumbered .fm-step}
 
@@ -298,6 +317,78 @@ low_deg <- round(360 * low_cnt / 200)
 
 The four slices look like four quarters, and without the labels we couldn't rank them. The labels tell a different story: `r top_style` balls sold the most (`r top_cnt`) and `r low_style` balls sold the fewest (`r low_cnt`). That's a gap of `r top_cnt - low_cnt` balls, but in the pie it's only `r top_deg` degrees against `r low_deg`, and our eyes can't judge angles that close. The pie still shows the whole; it just stops showing which part is bigger. I've found that when the shares are close, a bar graph or the labels have to do the comparing, because the slices can't.
 
+Our question doesn't have a good answer at this store. One slice has to be the biggest, but that doesn't make it a best seller.
+
+### CHECK IT {.unnumbered .fm-step}
+
+Look at the last pie again. The labels put tri color first at the second store, so it's tempting to write "Tri color was the second store's best seller."
+
+For those 200 balls, that's true. But a best seller sounds like a style that would win again next month. `chisq.test()` takes the four counts and checks them against four equal shares. It returns a p-value: how often chance alone would give us counts at least this uneven, if every style sold equally well. We'll run it on both stores.
+
+```{r}
+#| label: check_interval_pie
+#| code-fold: show
+#| eval: true
+#| echo: true
+chisq.test(koosh_even$cnt)$p.value # <1>
+chisq.test(koosh_pie$cnt)$p.value # <2>
+```
+1. The second store
+2. The first store
+
+```{r}
+#| label: check_numbers_pie
+#| include: false
+p_even <- chisq.test(koosh_even$cnt)$p.value
+tri_cnt <- koosh_pie$cnt[koosh_pie$style == "Tri color"]
+ci_tri <- prop.test(tri_cnt, 200, correct = FALSE)$conf.int
+```
+
+At the second store, chance alone would give us counts at least this uneven about `r round(100 * p_even)`% of the time. There's no sign of a best seller, which fits what we know: we gave every style the same chance. At the first store, the p-value is close to zero, so its four styles didn't sell equally well.
+
+A p-value doesn't say how big the tri color slice is, so for that we need an interval. `prop.test()` gives the range of true shares that fit the data reasonably well:
+
+```{r}
+#| label: check_half_pie
+#| code-fold: show
+#| eval: true
+#| echo: true
+prop.test(x = koosh_pie$cnt[koosh_pie$style == "Tri color"], n = 200,
+  correct = FALSE)$conf.int
+```
+
+Tri color made up `r round(100 * tri_cnt / 200)`% of the first store's sales, with an interval from `r round(100 * ci_tri[1])`% to `r round(100 * ci_tri[2])`%. It has 50% near the middle, so our answer is "about half," but not "more than half" or "less than half." We'll use the first store's pie.
+
+```{r}
+#| label: check_graph_pie
+#| fig-asp: 1.17
+#| dev.args: !expr list(bg = "#FFFFFF")
+#| code-fold: show
+#| eval: true
+#| echo: true
+pie_labels <- paste0(round(100 * koosh_pie$perc), "%")
+pie_theme <- ggrewindr::theme_toys("koosh", base_size = 14) +
+  theme(axis.text = element_blank(), axis.title = element_blank(),
+        axis.ticks = element_blank(), panel.grid.major = element_blank(),
+        legend.position = "bottom")
+labs_pie_check <- labs(
+  title = "About half were tri color",
+  subtitle = "200 Koosh balls sold at one toy store",
+  caption = "Simulated data. 95% interval: 42% to 56%",
+  fill = NULL)
+
+ggp2_pie_check <- ggpubr::ggpie(koosh_pie,
+          x = "perc", label = pie_labels,
+          lab.pos = "in", lab.font = "#FFFFFF",
+          fill = "style", color = "white") +
+    pie_theme +
+    labs_pie_check
+
+ggp2_pie_check
+```
+
+A title like "Koosh balls" only names the topic. This one gives the share as a simple fraction, which is what a pie chart shows best. If the slices are too close to rank by eye, check that there's a winner before you name one.
+
 
 ## Grammar
 
@@ -337,20 +428,20 @@ pie_theme <- ggrewindr::theme_toys("koosh", base_size = 14) +
   theme(axis.text = element_blank(), axis.title = element_blank(),
         axis.ticks = element_blank(), panel.grid.major = element_blank(),
         legend.position = "bottom")
-labs_pie <- labs(
-  title = "Koosh balls",
-  caption = "Simulated data",
-  subtitle = "Styles sold at one toy store",
+labs_pie_check <- labs(
+  title = "About half were tri color",
+  subtitle = "200 Koosh balls sold at one toy store",
+  caption = "Simulated data. 95% interval: 42% to 56%",
   fill = NULL)
 
-ggp2_pie <- ggpubr::ggpie(koosh_pie,
+ggp2_pie_check <- ggpubr::ggpie(koosh_pie,
           x = "perc", label = pie_labels,
           lab.pos = "in", lab.font = "#FFFFFF",
           fill = "style", color = "white") +
-    pie_theme
+    pie_theme +
+    labs_pie_check
 
-ggp2_pie +
-  labs_pie
+ggp2_pie_check
 ```
 
 
@@ -368,23 +459,5 @@ ggp2_pie +
 #| out-height: '100%'
 #| out-width: '100%'
 #| layout-nrow: 1
-pie_labels <- paste0(round(100 * koosh_pie$perc), "%")
-pie_theme <- ggrewindr::theme_toys("koosh", base_size = 14) +
-  theme(axis.text = element_blank(), axis.title = element_blank(),
-        axis.ticks = element_blank(), panel.grid.major = element_blank(),
-        legend.position = "bottom")
-labs_pie <- labs(
-  title = "Koosh balls",
-  caption = "Simulated data",
-  subtitle = "Styles sold at one toy store",
-  fill = NULL)
-
-ggp2_pie <- ggpubr::ggpie(koosh_pie,
-          x = "perc", label = pie_labels,
-          lab.pos = "in", lab.font = "#FFFFFF",
-          fill = "style", color = "white") +
-    pie_theme
-
-ggp2_pie +
-  labs_pie
+ggp2_pie_check
 ```

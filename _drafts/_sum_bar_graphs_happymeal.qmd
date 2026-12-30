@@ -1,0 +1,412 @@
+# Summary bar graphs {#sec-sum-bar-graphs}
+
+```{r}
+#| label: setup
+#| message: false
+#| warning: false
+#| include: false
+library(tidyverse)
+library(scales)
+library(knitr)
+library(kableExtra)
+# fonts ----
+library(extrafont)
+library(sysfonts)
+source("_common.R")
+# use font
+showtext::showtext_auto()
+# set theme
+ggplot2::theme_set(ggrewindr::theme_snacks("happymeal",
+    base_size = 15))
+```
+
+::: {.callout-tip collapse="true" appearance="simple"}
+## Theme: `theme_snacks("happymeal")`
+
+Graphs in this chapter use `ggrewindr::theme_snacks("happymeal")`, modeled on a McDonald's Happy Meal box: red box, golden yellow marks, a cream plot area, and a Varela Round title.
+:::
+
+:::: {.callout-note collapse="false" icon=false}
+
+<br>
+
+::: {.fm-req-title}
+**Requirements:**
+:::
+
+
+::: {.fm-req}
+**✅ a numeric (continuous) variable**
+
+**✅ a categorical variable** 
+:::
+
+```{r}
+#| label: full_code_display
+#| eval: true
+#| echo: false
+#| warning: false
+#| message: false
+#| out-height: '60%'
+#| out-width: '60%'
+#| fig-align: right
+library(ggplot2)
+library(dplyr)
+set.seed(1997)
+happy_meals <- tibble(
+  promotion = c("Teenie Beanie Babies", "Furby", 
+                "Hot Wheels", "Inspector Gadget"),
+  lambda = c(420, 310, 220, 180)) |>
+  tidyr::uncount(28, .id = "day") |>
+  mutate(promotion = factor(promotion, levels = unique(promotion)),
+         sold = rpois(n(), lambda = lambda)) |>
+  select(promotion, day, sold)
+hm_sum_col <- happy_meals |> 
+  group_by(promotion) |> 
+  summarise(avg_sold = mean(sold)) |> 
+  ungroup()
+labs_sum_col_check <- labs(
+    title = "Beanies beat Furby by 108 a day",
+    subtitle = "Average Happy Meals sold per day\nduring each toy promotion",
+    caption = "Simulated data. 95% interval for the gap: 98 to 119",
+    x = "Toy promotion",
+    y = "Average sold per day")
+ggp2_sum_col_check <- ggplot(data = hm_sum_col,
+    aes(x = promotion,
+        y = avg_sold)) +
+    geom_col(aes(fill = promotion), 
+        show.legend = FALSE) +
+    labs_sum_col_check
+ggp2_sum_col_check
+```
+
+::::
+
+## Description
+
+Bar graphs can summarize data by showing a statistic for each category. The x-axis lists the categories, and the y-axis shows the values. They can include error bars to show variation or confidence intervals.
+
+In `ggplot2`, we can create summary bar graphs with `geom_col()`.
+
+## Set up
+
+### PACKAGES {.unnumbered .fm-step}
+
+Install packages.
+
+
+```{r}
+#| label: pkg_code_sum_col
+#| code-fold: show
+#| eval: false
+#| echo: true
+#| warning: false
+#| message: false
+#| results: hide
+library(ggplot2)
+library(dplyr) # <1>
+library(tidyr) # <2>
+```
+1. For `tibble()` and data manipulation
+2. For `uncount()`
+
+
+
+### DATA {.unnumbered .fm-step}
+
+McDonald's ran a different Happy Meal toy promotion every few weeks in the late 90s. Some toys (like the 1997 Teenie Beanie Babies) sold out almost everywhere.
+
+We'll simulate 28 days of Happy Meal sales at one restaurant for four promotions. Each promotion gets its own daily sales rate (`lambda`). `tidyr::uncount()` creates one row per day, and `rpois()` draws the number sold. Then we average the daily sales for each promotion (`avg_sold`).
+
+```{r}
+#| label: data_code_sum_col
+#| code-fold: show
+#| eval: true
+#| echo: true
+set.seed(1997) # <1>
+happy_meals <- tibble(
+  promotion = c("Teenie Beanie Babies", "Furby", # <2>
+                "Hot Wheels", "Inspector Gadget"),
+  lambda = c(420, 310, 220, 180) # <3>
+  ) |>
+  tidyr::uncount(28, .id = "day") |> # <4>
+  mutate(
+    promotion = factor(promotion, levels = unique(promotion)), # <5>
+    sold = rpois(n(), lambda = lambda) # <6>
+    ) |>
+  select(promotion, day, sold)
+hm_sum_col <- happy_meals |>
+  group_by(promotion) |> # <7>
+  summarise(avg_sold = mean(sold)) |> # <8>
+  ungroup()
+dplyr::glimpse(hm_sum_col)
+```
+1. Same 28 days of sales every time the code runs
+2. Four Happy Meal promotions
+3. Average Happy Meals sold per day
+4. 28 days of each promotion
+5. Keep the order above
+6. Daily sales around each average
+7. One group per promotion
+8. Average daily sales
+
+## Distribution
+
+A summary bar graph shows one statistic per group (here, the mean). Each bar hides 28 days of sales behind a single height. Before we trust the differences between bars, it's worth knowing how much those days vary. Below we'll move from the daily sales, to a picture, to the formula.
+
+### COUNT IT {.unnumbered .fm-step}
+
+Start with the first week of the Teenie Beanie Babies promotion.
+
+```{r}
+#| label: count_values_sum_col
+#| code-fold: show
+#| eval: true
+#| echo: true
+head(happy_meals, 7)
+```
+
+Daily sales bounce around between about 400 and 450, but they never drift far from the rate we gave `rpois()` (420). The summary below shows the mean and standard deviation for each promotion. It also shows the standard error of the mean (`se`). The standard error measures how much each average would move if we simulated another 28 days.
+
+```{r}
+#| label: count_summary_sum_col
+#| code-fold: show
+#| eval: true
+#| echo: true
+hm_stats <- happy_meals |> 
+  group_by(promotion) |> 
+  summarise(
+    mean = mean(sold), 
+    sd = sd(sold), 
+    se = sd(sold) / sqrt(n()))
+hm_stats
+```
+
+### DRAW IT {.unnumbered .fm-step}
+
+The graph below puts each promotion's 28 days back behind its bar. The bar is the average, the points are the individual days, and the error bars stretch two standard errors above and below the average. `geom_jitter()` nudges the points sideways so they don't pile up. The points spread out more for the busier promotions, but the error bars stay short because each average is built from 28 days.
+
+```{r}
+#| label: draw_sum_col
+#| code-fold: show
+#| eval: true
+#| echo: true
+ggplot(data = hm_stats, aes(x = promotion, y = mean)) + 
+  geom_col(aes(fill = promotion), show.legend = FALSE) + 
+  geom_jitter(data = happy_meals, aes(y = sold), 
+    width = 0.2, height = 0, alpha = 0.5, size = 1) + 
+  geom_errorbar(aes(ymin = mean - 2 * se, ymax = mean + 2 * se), 
+    width = 0.3, linewidth = 0.8) + 
+  labs(x = "Toy promotion", y = "Happy Meals sold per day")
+```
+
+### NAME IT {.unnumbered .fm-step}
+
+Each day's sales come from a [Poisson distribution](https://en.wikipedia.org/wiki/Poisson_distribution) with the promotion's rate:
+
+$$
+X \sim \text{Poisson}(\lambda)
+$$
+
+For a Poisson distribution, the variance equals $\lambda$, so the standard deviation is $\sqrt{\lambda}$. For Teenie Beanie Babies that's $\sqrt{420} \approx 20.5$ Happy Meals a day, and our simulated days have a standard deviation of `r round(hm_stats$sd[1], 1)`. The average of $n$ days has a much smaller spread, $\sqrt{\lambda / n}$, which is the standard error:
+
+$$
+\bar{X} \approx \text{Normal}\left(\lambda, \; \sqrt{\lambda / n}\right)
+$$
+
+With $n = 28$ days, the Teenie Beanie Babies average should land within about $2 \times \sqrt{420 / 28} \approx 7.7$ Happy Meals of 420. Ours is `r round(hm_stats$mean[1], 1)`. That's why the bars are trustworthy here: the gaps between promotions (about 50 or more Happy Meals a day) are much larger than the error bars. Try cutting the 28 in `tidyr::uncount()` down to 3 days and watch the error bars grow.
+
+### CHANGE IT {.unnumbered .fm-step}
+
+So far each bar shows what we expect: steady days of sales, with the average sitting in the middle of them. Now we'll change the data. Suppose our restaurant runs out of Teenie Beanie Babies after 10 days. For the rest of the promotion, sales drop to about 120 Happy Meals a day. We expect a shorter Teenie Beanie Babies bar.
+
+```{r}
+#| label: change_data_sum_col
+#| code-fold: show
+#| eval: true
+#| echo: true
+set.seed(1997)
+hm_sellout <- happy_meals |>
+  mutate(sold = if_else(
+    promotion == "Teenie Beanie Babies" & day > 10, # <1>
+    rpois(n(), lambda = 120), sold))
+hm_sellout_stats <- hm_sellout |>
+  group_by(promotion) |>
+  summarise(
+    mean = mean(sold),
+    sd = sd(sold),
+    se = sd(sold) / sqrt(n()))
+hm_sellout_stats
+```
+1. Toys sold out
+
+Below we redraw the graph from DRAW IT with the sellout data.
+
+```{r}
+#| label: change_graph_sum_col
+#| code-fold: show
+#| eval: true
+#| echo: true
+ggplot(data = hm_sellout_stats, aes(x = promotion, y = mean)) +
+  geom_col(aes(fill = promotion), show.legend = FALSE) +
+  geom_jitter(data = hm_sellout, aes(y = sold),
+    width = 0.2, height = 0, alpha = 0.5, size = 1) +
+  geom_errorbar(aes(ymin = mean - 2 * se, ymax = mean + 2 * se),
+    width = 0.3, linewidth = 0.8) +
+  labs(x = "Toy promotion", y = "Happy Meals sold per day")
+```
+
+The Teenie Beanie Babies bar drops to `r round(hm_sellout_stats$mean[1])` Happy Meals a day, nearly the same height as Hot Wheels (`r round(hm_sellout_stats$mean[3])`). On their own, those two bars tell us the promotions sold about the same. The points tell a different story. Hot Wheels had `r nrow(filter(hm_sellout, promotion == "Hot Wheels"))` ordinary days, but Teenie Beanie Babies had 10 busy days near 420 and 18 slow days near 120. Its average describes none of them.
+
+The error bar grows to about `r round(2 * hm_sellout_stats$se[1])` Happy Meals above and below the mean. That warns us something is off, but it can't show the two clumps. I've found this is the main risk with summary bar graphs. A bar only shows the average, so plot the raw data at least once before trusting it.
+
+
+### CHECK IT {.unnumbered .fm-step}
+
+Look at the last graph again. The Teenie Beanie Babies and Hot Wheels bars are nearly the same height, so it's tempting to write "Teenie Beanie Babies and Hot Wheels sold the same." The points already make that look doubtful, but suppose we only had the bars.
+
+The claim is about the difference between two averages. `t.test()` gives a 95% confidence interval for it: the range of true differences that fit the data reasonably well. We'll run it on the two bars that look alike, then on the two tallest bars from the original data.
+
+```{r}
+#| label: check_interval_sum_col
+#| code-fold: show
+#| eval: true
+#| echo: true
+daily_sales <- function(data, toy) data$sold[data$promotion == toy] # <1>
+t.test(daily_sales(hm_sellout, "Teenie Beanie Babies"),
+  daily_sales(hm_sellout, "Hot Wheels"))$conf.int # <2>
+t.test(daily_sales(happy_meals, "Teenie Beanie Babies"),
+  daily_sales(happy_meals, "Furby"))$conf.int # <3>
+```
+1. Pull out one promotion's daily sales
+2. Teenie Beanie Babies minus Hot Wheels, after the sellout
+3. Teenie Beanie Babies minus Furby, before the sellout
+
+```{r}
+#| label: check_numbers_sum_col
+#| include: false
+ci_sellout <- t.test(daily_sales(hm_sellout, "Teenie Beanie Babies"),
+  daily_sales(hm_sellout, "Hot Wheels"))$conf.int
+ci_furby <- t.test(daily_sales(happy_meals, "Teenie Beanie Babies"),
+  daily_sales(happy_meals, "Furby"))$conf.int
+```
+
+The two sellout bars are only `r round(abs(diff(hm_sellout_stats$mean[c(1, 3)])))` Happy Meals apart, but the interval runs from `r round(-ci_sellout[1])` fewer a day to `r round(ci_sellout[2])` more. It includes 0, but it also includes gaps big enough to matter to any restaurant. So we can't write "sold the same." The data can't tell us which promotion did better, or by how much. Bars of the same height only show that the averages match.
+
+The original data can support a claim. Teenie Beanie Babies averaged `r round(diff(hm_sum_col$avg_sold[2:1]))` more Happy Meals a day than Furby, and the interval runs from `r round(ci_furby[1])` to `r round(ci_furby[2])`. It leaves out 0, and it includes the true gap of 110 we set with `lambda` (420 minus 310).
+
+We'll go back to the original data and put that gap in the title.
+
+```{r}
+#| label: check_graph_sum_col
+#| code-fold: show
+#| eval: true
+#| echo: true
+labs_sum_col_check <- labs(
+    title = "Beanies beat Furby by 108 a day",
+    subtitle = "Average Happy Meals sold per day\nduring each toy promotion",
+    caption = "Simulated data. 95% interval for the gap: 98 to 119",
+    x = "Toy promotion",
+    y = "Average sold per day")
+ggp2_sum_col_check <- ggplot(data = hm_sum_col,
+    aes(x = promotion,
+        y = avg_sold)) +
+    geom_col(aes(fill = promotion), 
+        show.legend = FALSE) +
+    labs_sum_col_check
+ggp2_sum_col_check
+```
+
+A title like "Happy Meals" only names the topic. This one gives the size of the gap, and the caption tells readers how far to trust it. It doesn't say the toys caused the gap. The promotions ran in different weeks, so the season or the weather could have helped too.
+
+
+## Grammar
+
+### CODE {.unnumbered .fm-step}
+
+  -   Create labels with `labs()`
+
+  -   Initialize the graph with `ggplot()` and provide `data`
+
+  -   Map `promotion` to `x` and `avg_sold` to `y`
+
+  -   *Inside* the `aes()` of `geom_col()`, map `promotion` to `fill` 
+
+  -   *Outside* the `aes()` of `geom_col()`, remove the legend with `show.legend = FALSE`
+
+```{r}
+#| label: code_graph_sum_col
+#| code-fold: show
+#| eval: false
+#| echo: true 
+#| warning: false
+#| message: false
+#| out-height: '100%'
+#| out-width: '100%'
+labs_sum_col_check <- labs(
+    title = "Beanies beat Furby by 108 a day",
+    subtitle = "Average Happy Meals sold per day\nduring each toy promotion",
+    caption = "Simulated data. 95% interval for the gap: 98 to 119",
+    x = "Toy promotion",
+    y = "Average sold per day")
+ggp2_sum_col_check <- ggplot(data = hm_sum_col,
+    aes(x = promotion,
+        y = avg_sold)) +
+    geom_col(aes(fill = promotion), 
+        show.legend = FALSE) +
+    labs_sum_col_check
+ggp2_sum_col_check
+```
+
+
+
+### GRAPH {.unnumbered .fm-step}
+
+```{r}
+#| label: create_graph_sum_col
+#| eval: true
+#| echo: false
+#| warning: false
+#| message: false
+#| out-height: '100%'
+#| out-width: '100%'
+#| layout-nrow: 1
+ggp2_sum_col_check
+```
+
+
+## More info
+
+Below is more information on `geom_bar()` vs. `geom_col()`.
+
+### Identity vs. Count
+
+  -   The `geom_bar()` geom will also create summary bar graphs, but we have to switch the `stat` argument to `"identity"`.
+
+```{r}
+#| label: show_stat_sum_col
+#| eval: true
+#| echo: true
+#| warning: false
+#| message: false
+#| out-height: '100%'
+#| out-width: '100%'
+#| layout-nrow: 1
+ggplot(data = hm_sum_col,
+    aes(x = promotion,
+        y = avg_sold)) +
+    geom_bar(aes(fill = promotion),
+        show.legend = FALSE,
+        stat = "identity") +
+    labs_sum_col_check
+```
+
+
+### `geom_bar()` vs. `geom_col()`
+
+<br>
+
+  -   `geom_bar()` will map a categorical variable to the `x` *or* `y` and display counts for the discrete levels (see [`stat_count()`](https://ggplot2.tidyverse.org/reference/geom_bar.html) for more info)
+
+
+  -   `geom_col()` will map *both* `x` *and* `y` aesthetics, and is used when we want to display numerical (quantitative) values across the levels of a categorical variable. `geom_col()` assumes these values have been created in their own column (see  [`stat_identity()`](https://ggplot2.tidyverse.org/reference/stat_identity.html) for more info)

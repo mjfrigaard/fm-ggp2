@@ -333,28 +333,33 @@ ggp2_ridges <- ggplot(data = squeezit_drinks,
 library(ggplot2)
 library(dplyr)
 set.seed(1985)
-oregon_trail <- tibble(
-  party_id = 1:300,
-  profession = rep(c("Banker", "Carpenter", "Farmer"), each = 100)) |>
-  mutate(profession = factor(profession,
-           levels = c("Banker", "Carpenter", "Farmer")),
-         median_days = c(Banker = 140, Carpenter = 155,
-                         Farmer = 170)[as.character(profession)],
-         days_to_oregon = round(rlnorm(n(), meanlog = log(median_days),
-                                       sdlog = 0.2))) |>
-  select(party_id, profession, days_to_oregon)
+trail_illnesses <- tibble(
+  traveler_id = 1:300,
+  illness = rep(c("Cholera", "Dysentery", "Typhoid"), each = 100)) |>
+  mutate(illness = factor(illness,
+           levels = c("Cholera", "Dysentery", "Typhoid")),
+         median_days = c(Cholera = 0.5, Dysentery = 8,
+                         Typhoid = 20)[as.character(illness)],
+         spread = c(Cholera = 0.6, Dysentery = 0.6,
+                    Typhoid = 0.3)[as.character(illness)],
+         days = round(rlnorm(n(), meanlog = log(median_days),
+                             sdlog = spread), 2)) |>
+  select(traveler_id, illness, days)
 labs_grp_boxplots <- labs(
   title = "The Oregon Trail",
   caption = "Simulated data",
-  subtitle = "Days for 100 parties of each profession to reach Oregon",
-  x = "Profession", fill = "Profession",
-  y = "Days to reach Oregon")
-ggp2_grp_boxplots <- ggplot(data = oregon_trail,
-       aes(x = profession,
-           y = days_to_oregon,
-        fill = profession)) +
+  subtitle = "Time from illness to death, 100 travelers per illness",
+  x = "Illness", fill = "Illness",
+  y = "Time to death (log10 scale)")
+ggp2_grp_boxplots <- ggplot(data = trail_illnesses,
+       aes(x = illness,
+           y = days,
+        fill = illness)) +
   geom_boxplot(alpha = 2/3,
-      show.legend = FALSE)
+      show.legend = FALSE) +
+  scale_y_log10(
+      breaks = c(0.25, 1, 7, 30),
+      labels = c("6 hours", "1 day", "1 week", "1 month"))
 (
   ggp2_grp_boxplots +
     labs_grp_boxplots

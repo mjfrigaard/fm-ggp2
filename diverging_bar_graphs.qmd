@@ -20,6 +20,12 @@ ggplot2::theme_set(ggrewindr::theme_soda("orbitz",
     base_size = 14, mode = "light"))
 ```
 
+::: {.callout-important appearance="simple"}
+## Under review
+
+This chapter is under review, so its text, data, and graphs may change.
+:::
+
 ::: {.callout-tip collapse="true" appearance="simple"}
 ## Theme: `theme_soda("orbitz")`
 
@@ -58,23 +64,23 @@ orbitz_diverg <- lunchroom_survey |>
          share = if_else(choice == "Orbitz", -share, share),
          choice = factor(choice, levels = c("Surge", "Orbitz")),
          week = factor(week))
-labs_geom_bar_diverg <- labs(
-  title = "Orbitz vs. Surge",
-  caption = "Simulated data",
-  subtitle = "Drink 400 kids bought each week in 1997",
+labs_geom_bar_diverg_check <- labs(
+  title = "Surge led Orbitz by week 5",
+  subtitle = "400 kids surveyed each week. About 1 in 5 bought neither",
+  caption = "Simulated data. Week 5: 193 kids to 128",
   x = "Week",
   y = "Share of kids",
   fill = "Drink")
-ggp2_bars_diverg <- ggplot(
+ggp2_bars_diverg_check <- ggplot(
   data = orbitz_diverg,
     aes(x = week, y = share)) +
   geom_bar(aes(fill = choice),
     stat = "identity", width = .5) +
   scale_y_continuous(limits = c(-1, 1),
-    labels = scales::percent)
+    labels = scales::percent) +
+  labs_geom_bar_diverg_check
 
-ggp2_bars_diverg +
-  labs_geom_bar_diverg
+ggp2_bars_diverg_check
 ```
 
 ::: {.fm-req-title}
@@ -192,13 +198,17 @@ library(tidyr) # <2>
 1. For data manipulation
 2. For `uncount()`
 
-
-
-### DATA {.unnumbered .fm-label}
+### EVENT {.unnumbered .fm-label}
 
 [Orbitz](https://en.wikipedia.org/wiki/Orbitz_(drink)) came out in 1997 and it was this clear bottle with a strange non-carbonated fruity drink that had colorful gel balls floating in it. Most of us bought Orbitz once to see what these little suspended orbs were all about, but then went back to drinking [Surge](https://en.wikipedia.org/wiki/Surge_(drink)). 
 
 ![Bottle of Orbitz (source: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Bottle_of_Orbitz_drink.jpg))](https://upload.wikimedia.org/wikipedia/commons/thumb/6/66/Bottle_of_Orbitz_drink.jpg/960px-Bottle_of_Orbitz_drink.jpg){fig-align="center" width="30%" fig-alt="A clear glass bottle of Orbitz with a silver cap, filled with pale yellow liquid and dozens of small yellow gel balls floating at different heights. The label shows a yellow planet with blue and pink orbit rings and the word orbitz, above the words Natural Fruit Flavored Beverage and 300 mL."}
+
+Both drinks were new. Coca-Cola launched Surge in the United States in [1997](https://en.wikipedia.org/wiki/Surge_(drink)) to compete with Mountain Dew. Orbitz was off the shelves by [early 1999](https://en.wikipedia.org/wiki/Orbitz_(drink)).
+
+How many weeks did it take Surge to pass Orbitz?
+
+### DATA {.unnumbered .fm-label}
 
 For this graph, we'll simulate a weekly lunchroom survey of 400 kids over seven weeks after Orbitz arrived, asking which drink they bought that week: Surge, Orbitz, or something else (`Other`).
 
@@ -288,6 +298,8 @@ lunchroom_survey |>
   tidyr::pivot_wider(names_from = choice, values_from = n)
 ```
 
+That gives us a first answer. Orbitz still has more kids in week 4, and Surge has more in week 5.
+
 ### DRAW IT {.unnumbered .fm-step}
 
 A bar model shows each week's 400 kids as one bar split three ways. Reading up from week 1, the Surge part grows, the Orbitz part shrinks, and the `Other` part barely moves.
@@ -327,6 +339,8 @@ ggplot(data = orbitz_diverg, aes(x = week, y = share)) +
   labs(x = "Week", y = "Share of kids", fill = "Drink")
 ```
 
+That crossing point is what our question asks for.
+
 ### NAME IT {.unnumbered .fm-step}
 
 Each kid's answer is a single draw from three choices, so each week's counts follow a [multinomial distribution](https://en.wikipedia.org/wiki/Multinomial_distribution):
@@ -342,6 +356,8 @@ $$
 The logistic function (`plogis()`) gives Surge's share an S shaped climb: slow at first, fastest in the middle, then leveling off. Surge and Orbitz split the same 80%, so their bars are the same length when $p_t = 0.4$. That happens when $-2 + 0.6\,(t - 1) = 0$, or $t \approx 4.3$.
 
 Each simulated share wobbles around its point by about $\sqrt{p(1 - p) / 400}$, which is never more than 2.5 percentage points. That's why the bars land so close to the points. Try changing the `0.6` in `plogis()` and the crossover moves earlier (larger values) or later (smaller values).
+
+So the formula's answer to our question is $t \approx 4.3$, a little after the week 4 survey.
 
 ### CHANGE IT {.unnumbered .fm-step}
 
@@ -423,6 +439,72 @@ But Surge sold to between `r surge_low` and `r surge_high` kids every week. Orbi
 
 A diverging bar graph only shows the two groups we put on it. When those two don't add up to the whole, the crossover can look like a trade that never happened. I've found it's worth checking the group we dropped before reading two bars as winner and loser. If it changes, give it a bar or put its share in the subtitle.
 
+Our question still gets an answer here (week `r cross_week`), but it's no longer the right question. We should be asking what the other kids were drinking.
+
+### CHECK IT {.unnumbered .fm-step}
+
+Go back to the first survey, where Surge and Orbitz trade places. Orbitz has the longer bar in week 4 and Surge has the longer bar in week 5, so it's tempting to write "Orbitz led until week 5."
+
+That's a claim about both weeks. In each one, we take the kids who bought either drink and ask what share chose Surge. Above 50%, Surge leads; below it, Orbitz does. `prop.test()` takes the count (`x`) and the total (`n`), and returns a 95% confidence interval: the range of true shares that fit the data reasonably well.
+
+```{r}
+#| label: check_interval_diverging_bar
+#| code-fold: show
+#| eval: true
+#| echo: true
+drinks <- table(lunchroom_survey$week, lunchroom_survey$choice) # <1>
+surge <- drinks[, "Surge"]
+orbitz <- drinks[, "Orbitz"]
+prop.test(x = surge[4], n = surge[4] + orbitz[4],
+  correct = FALSE)$conf.int # <2>
+prop.test(x = surge[5], n = surge[5] + orbitz[5],
+  correct = FALSE)$conf.int # <3>
+```
+1. Kids who bought each drink, by week
+2. Surge's share of the two drinks in week 4
+3. The same share in week 5
+
+```{r}
+#| label: check_numbers_diverging_bar
+#| include: false
+pct <- function(x) paste0(round(100 * x), "%")
+ci_wk4 <- prop.test(surge[4], surge[4] + orbitz[4], correct = FALSE)$conf.int
+ci_wk5 <- prop.test(surge[5], surge[5] + orbitz[5], correct = FALSE)$conf.int
+neither <- mean(lunchroom_survey$choice == "Other")
+```
+
+In week 4, Surge had `r pct(surge[4] / (surge[4] + orbitz[4]))` of the two, and the interval runs from `r pct(ci_wk4[1])` to just over 50% (`r round(100 * ci_wk4[2], 1)`%). Orbitz was probably ahead, but a tie also fits, so "led until week 5" says more than the data can. In week 5, Surge had `r pct(surge[5] / (surge[5] + orbitz[5]))`, with an interval from `r pct(ci_wk5[1])` to `r pct(ci_wk5[2])`. All of it sits above 50%, so Surge was ahead by then.
+
+We can compare this with the shares we set. The two drinks were tied at $t \approx 4.3$, between the two surveys. A weekly survey can tell us that Surge was ahead by week 5, but not the day it happened. That's as exact as our answer can get.
+
+We also learned to look for the group we dropped. Here `Other` never grows the way it did in the second survey, so it can't explain the crossover. It averages `r pct(neither)` across the seven weeks, and we'll put that in the subtitle.
+
+```{r}
+#| label: check_graph_diverging_bar
+#| code-fold: show
+#| eval: true
+#| echo: true
+labs_geom_bar_diverg_check <- labs(
+  title = "Surge led Orbitz by week 5",
+  subtitle = "400 kids surveyed each week. About 1 in 5 bought neither",
+  caption = "Simulated data. Week 5: 193 kids to 128",
+  x = "Week",
+  y = "Share of kids",
+  fill = "Drink")
+ggp2_bars_diverg_check <- ggplot(
+  data = orbitz_diverg,
+    aes(x = week, y = share)) +
+  geom_bar(aes(fill = choice),
+    stat = "identity", width = .5) +
+  scale_y_continuous(limits = c(-1, 1),
+    labels = scales::percent) +
+  labs_geom_bar_diverg_check
+
+ggp2_bars_diverg_check
+```
+
+A title like "Orbitz vs. Surge" only names the topic. This one gives the result, and "by week 5" is a careful choice of words: it doesn't claim to know when the lead changed.
+
 
 ## Grammar
 
@@ -451,23 +533,23 @@ A diverging bar graph only shows the two groups we put on it. When those two don
 #| message: false
 #| out-height: '100%'
 #| out-width: '100%'
-labs_geom_bar_diverg <- labs(
-  title = "Orbitz vs. Surge",
-  caption = "Simulated data",
-  subtitle = "Drink 400 kids bought each week in 1997",
+labs_geom_bar_diverg_check <- labs(
+  title = "Surge led Orbitz by week 5",
+  subtitle = "400 kids surveyed each week. About 1 in 5 bought neither",
+  caption = "Simulated data. Week 5: 193 kids to 128",
   x = "Week",
   y = "Share of kids",
   fill = "Drink")
-ggp2_bars_diverg <- ggplot(
+ggp2_bars_diverg_check <- ggplot(
   data = orbitz_diverg,
     aes(x = week, y = share)) +
   geom_bar(aes(fill = choice),
     stat = "identity", width = .5) +
   scale_y_continuous(limits = c(-1, 1),
-    labels = scales::percent)
+    labels = scales::percent) +
+  labs_geom_bar_diverg_check
 
-ggp2_bars_diverg +
-  labs_geom_bar_diverg
+ggp2_bars_diverg_check
 ```
 
 
@@ -483,23 +565,7 @@ ggp2_bars_diverg +
 #| out-height: '100%'
 #| out-width: '100%'
 #| layout-nrow: 1
-labs_geom_bar_diverg <- labs(
-  title = "Orbitz vs. Surge",
-  caption = "Simulated data",
-  subtitle = "Drink 400 kids bought each week in 1997",
-  x = "Week",
-  y = "Share of kids",
-  fill = "Drink")
-ggp2_bars_diverg <- ggplot(
-  data = orbitz_diverg,
-    aes(x = week, y = share)) +
-  geom_bar(aes(fill = choice),
-    stat = "identity", width = .5) +
-  scale_y_continuous(limits = c(-1, 1),
-    labels = scales::percent)
-
-ggp2_bars_diverg +
-  labs_geom_bar_diverg
+ggp2_bars_diverg_check
 ```
 
 ## More info

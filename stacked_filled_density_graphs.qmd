@@ -20,6 +20,12 @@ ggplot2::theme_set(ggrewindr::theme_dna("str",
     base_size = 15))
 ```
 
+::: {.callout-important appearance="simple"}
+## Under review
+
+This chapter is under review, so its text, data, and graphs may change.
+:::
+
 ::: {.callout-tip collapse="true" appearance="simple"}
 ## Theme: `theme_dna("str")`
 
@@ -71,19 +77,19 @@ d2s44_alleles <- d2s44_bins |>
     fragment_bp = round(runif(n(), min = bp_low, max = bp_high)),
     database = factor(database,
       levels = c("Canadian", "Swiss", "French", "Spanish")))
-labs_fill_density <- labs(
-  title = "DNA databases",
-  caption = "Simulated from NRC (1996), Table 4.5",
+labs_fill_density_check <- labs(
+  title = "The four databases nearly match",
   subtitle = "Share of D2S44 alleles from each database at every size",
+  caption = "Simulated from NRC (1996), Table 4.5. Largest gap in any bin: 4.2 points",
   x = "Fragment size (base pairs)",
   fill = "Database")
-ggp2_fill_density <- ggplot(data = d2s44_alleles,
+ggp2_fill_density_check <- ggplot(data = d2s44_alleles,
        aes(x = fragment_bp,
            after_stat(count),
           fill = database)) +
-      geom_density(position = "fill")
-ggp2_fill_density +
-  labs_fill_density
+      geom_density(position = "fill") +
+      labs_fill_density_check
+ggp2_fill_density_check
 ```
 
 ::: {.fm-req-title}
@@ -126,9 +132,7 @@ library(tidyr) # <2>
 1. For `tribble()` and data manipulation
 2. For `pivot_longer()` and `uncount()`
 
-
-
-### DATA {.unnumbered .fm-label}
+### EVENT {.unnumbered .fm-label}
 
 You can't watch a [True Crime](https://en.wikipedia.org/wiki/True_crime) documentary, [Law & Order](https://en.wikipedia.org/wiki/Law_%26_Order) episode, or any of the ***five*** [CSI shows](https://en.wikipedia.org/wiki/CSI_(franchise)) without someone using a DNA match. DNA profiling was [first used in a criminal case](https://en.wikipedia.org/wiki/Colin_Pitchfork) in the late 1980s, and by the 1990s it became a standard tool in criminal investigations and courtrooms (thanks to [better tests](https://en.wikipedia.org/wiki/DNA_profiling#DNA_testing_in_the_United_States), shared [databases](https://en.wikipedia.org/wiki/Combined_DNA_Index_System), and high-profile [cases](https://en.wikipedia.org/wiki/DNA_profiling#Cases)). 
 
@@ -148,7 +152,13 @@ Our chromosomes hold markers: spots where a short piece of DNA repeats over and 
 
 More repeats make a longer piece of DNA. In the 1990s, crime labs compared these lengths, counted in base pairs (the letters of the DNA code). We'll use one marker, named D2S44. Each person adds two D2S44 alleles to a database.
 
-A match only means something if we know how common that length is. To find out, labs counted lengths in databases of people from different countries. Their equipment couldn't measure lengths exactly, so they sorted them into size ranges called bins. Table 4.5 of the report counts the D2S44 alleles in each bin for four databases: Canadian, Swiss, French, and Spanish.
+A match only means something if we know how common that length is. To find out, labs counted lengths in databases of people from different countries. Their equipment couldn't measure lengths exactly, so they sorted them into size ranges called bins.
+
+The report compares several of these databases. Does it matter which one a lab uses?
+
+### DATA {.unnumbered .fm-label}
+
+Table 4.5 of the report counts the D2S44 alleles in each bin for four databases: Canadian, Swiss, French, and Spanish.
 
 If the four databases spread their alleles the same way, it matters little which one a lab uses. A filled density graph lets us check.
 
@@ -238,7 +248,33 @@ d2s44_alleles |>
   mutate(share = n / sum(n))
 ```
 
+So in the most common bin, it hardly matters which database a lab uses. We still have 17 bins to look at.
+
 ### DRAW IT {.unnumbered .fm-step}
+
+Start with two bins: bin 9, the most common, and bin 21, one of the least common. On the left, each bar is as tall as its count. On the right, both bars are stretched to the same height, so each color shows a share.
+
+```{r}
+#| label: pictorial_fill_density
+#| code-fold: show
+#| eval: true
+#| echo: true
+#| layout-ncol: 2
+two_bins <- d2s44_alleles |>
+  filter(bin %in% c(9, 21)) |>
+  count(bin = paste("Bin", bin), database) |>
+  mutate(bin = fct_rev(bin))
+
+ggplot(two_bins, aes(x = bin, y = n, fill = database)) +
+  geom_col(position = "stack") +
+  labs(title = "Counts", x = NULL, y = "Alleles", fill = "Database")
+
+ggplot(two_bins, aes(x = bin, y = n, fill = database)) +
+  geom_col(position = "fill") +
+  labs(title = "Shares", x = NULL, y = "Share", fill = "Database")
+```
+
+Stretching lets us compare the mix of databases in the two bins, but it hides how few alleles bin 21 holds. The density graphs do the same thing at every size.
 
 Below are two views of the same alleles. The first stacks the count densities.[^count-density] The height of each color at a size is about how many alleles fall in a 1 base pair slice there. The second uses `position = "fill"`, which stretches every vertical slice to 100% and turns the counts into shares. The dashed line at 4,100 base pairs sits in bin 21, near the long end of the range.
 
@@ -288,6 +324,8 @@ The two y-axes answer different questions, so read them differently.
 
 * On the right, the same slice is stretched to a height of 1, and the bands split it `r round(100 * fill_4100$height[1])`% Canadian, `r round(100 * fill_4100$height[2])`% Swiss, `r round(100 * fill_4100$height[3])`% French, and `r round(100 * fill_4100$height[4])`% Spanish. The Spanish band is wider here than anywhere else, even though Spanish is the smallest database. Only the stacked y-axis shows how few alleles stand behind that share.
 
+If it made no difference which database a lab used, every band on the right would run flat. Ours come close.
+
 ### NAME IT {.unnumbered .fm-step}
 
 Each database $k$ holds $n_k$ alleles, and its sizes follow their own density, $f_k(x)$. The stacked graph draws the count density of all the alleles together:
@@ -306,6 +344,7 @@ Our alleles are spread evenly inside each bin. So inside a bin, $n_k f_k(x)$ is 
 
 Bin 21 holds 11 Canadian, 11 Swiss, 11 French, and 13 Spanish alleles, or 24%, 24%, 24%, and 28%. The graph at the dashed line borrows from bin 20 next door, because the density smooths across bins. Bins 20 and 21 together hold 29, 23, 21, and 31 alleles, about 28%, 22%, 20%, and 30%, close to what the filled graph shows.
 
+Now suppose the four databases spread their alleles in exactly the same way. Then every $f_k(x)$ is the same and cancels too, which leaves $n_k / \sum_k n_k$. That share doesn't depend on $x$, so the bands run flat, and any of the four databases would do.
 
 ### CHANGE IT {.unnumbered .fm-step}
 
@@ -348,7 +387,10 @@ ggplot(data = d2s44_us,
            after_stat(count),
           fill = database)) +
       geom_density(position = "fill") +
-  labs_fill_density
+  labs(title = "European and US White databases",
+    subtitle = "Share of D2S44 alleles from each database at every size",
+    caption = "Simulated from NRC (1996), Tables 4.4 and 4.5",
+    x = "Fragment size (base pairs)", fill = "Database")
 ```
 
 ```{r}
@@ -368,6 +410,72 @@ bin_total <- d2s44_us |> count(bin)
 The US White database holds `r round(100 * us_overall)`% of all the alleles, but its band doesn't run flat. It falls to `r round(100 * us_low$share)`% near `r format(round(us_low$x), big.mark = ",")` base pairs and climbs to `r round(100 * us_high$share)`% near `r format(round(us_high$x), big.mark = ",")` base pairs.
 
 Some of that swing is real, because no two samples of people match bin for bin. But the highest point sits at the short end, where the data runs thin. Bin 4 holds `r bin_total$n[bin_total$bin == 4]` alleles across both groups, while bin 9 holds `r bin_total$n[bin_total$bin == 9]`. The filled graph stretches every slice to 100%, so a handful of alleles gets the same height as hundreds. I've found it's worth drawing the stacked counts next to a filled density graph, so readers can see where the data runs thin.
+
+The same goes for our question. A band that swings might mean the databases differ, or it might mean there's little data at that size.
+
+### CHECK IT {.unnumbered .fm-step}
+
+Go back to the four databases we started with. Their bands run nearly flat, so it's tempting to write "The four databases are the same." If they are, it doesn't matter which one a lab uses, and we've answered our question.
+
+"The same" means each database spreads its alleles across the 18 bins in the same way. `chisq.test()` compares the whole table at once and returns a p-value: how often chance alone would give us a table at least this uneven, if the databases really were the same. A few bins hold very few alleles, so we'll have it simulate 10,000 tables instead of using its usual shortcut.
+
+The test treats every allele as a separate draw. That's reasonable here, because a person's two alleles come from two different parents.
+
+```{r}
+#| label: check_interval_fill_density
+#| code-fold: show
+#| eval: true
+#| echo: true
+set.seed(1996) # <1>
+bin_counts <- table(d2s44_alleles$bin, d2s44_alleles$database) # <2>
+chisq.test(bin_counts, simulate.p.value = TRUE, B = 10000)$p.value # <3>
+bin_shares <- 100 * prop.table(bin_counts, margin = 2) # <4>
+bin_gaps <- apply(bin_shares, 1, max) - apply(bin_shares, 1, min) # <5>
+round(sort(bin_gaps, decreasing = TRUE)[1:3], 1) # <6>
+```
+1. Same simulated tables every time the code runs
+2. One row per bin, one column per database
+3. The p-value
+4. Percent of each database's alleles in each bin
+5. Largest minus smallest percent in each bin
+6. The three bins with the widest gaps
+
+```{r}
+#| label: check_numbers_fill_density
+#| include: false
+set.seed(1996)
+p_same <- chisq.test(bin_counts, simulate.p.value = TRUE, B = 10000)$p.value
+top_bin <- names(which.max(bin_gaps))
+top_shares <- bin_shares[top_bin, ]
+```
+
+The p-value is about `r round(p_same, 2)`. If the four databases were the same, we'd see a table this uneven only about `r round(100 * p_same)`% of the time, so "the same" probably isn't true.
+
+But the p-value doesn't say how different they are, and with `r format(sum(bin_counts), big.mark = ",")` alleles, even small differences show up. The gaps tell us that. The widest is in bin `r top_bin`, which holds `r round(max(top_shares), 1)`% of the `r names(which.max(top_shares))` alleles and `r round(min(top_shares), 1)`% of the `r names(which.min(top_shares))` alleles, a gap of `r round(max(bin_gaps), 1)` percentage points. Every other bin is closer. We also picked the widest gap out of 18, so chance has probably stretched it.
+
+So the databases are different, but not by much. The title should say both.
+
+```{r}
+#| label: check_graph_fill_density
+#| code-fold: show
+#| eval: true
+#| echo: true
+labs_fill_density_check <- labs(
+  title = "The four databases nearly match",
+  subtitle = "Share of D2S44 alleles from each database at every size",
+  caption = "Simulated from NRC (1996), Table 4.5. Largest gap in any bin: 4.2 points",
+  x = "Fragment size (base pairs)",
+  fill = "Database")
+ggp2_fill_density_check <- ggplot(data = d2s44_alleles,
+       aes(x = fragment_bp,
+           after_stat(count),
+          fill = database)) +
+      geom_density(position = "fill") +
+      labs_fill_density_check
+ggp2_fill_density_check
+```
+
+A title like "DNA databases" only names the topic. This one answers the question, and "nearly" keeps it honest. The caption gives the largest gap, so readers can decide if 4.2 points is small enough. In a courtroom, that's a question for the experts, not the graph.
 
 
 ## Grammar
@@ -395,19 +503,19 @@ Some of that swing is real, because no two samples of people match bin for bin. 
 #| message: false
 #| out-height: '100%'
 #| out-width: '100%'
-labs_fill_density <- labs(
-  title = "DNA databases",
-  caption = "Simulated from NRC (1996), Table 4.5",
+labs_fill_density_check <- labs(
+  title = "The four databases nearly match",
   subtitle = "Share of D2S44 alleles from each database at every size",
+  caption = "Simulated from NRC (1996), Table 4.5. Largest gap in any bin: 4.2 points",
   x = "Fragment size (base pairs)",
   fill = "Database")
-ggp2_fill_density <- ggplot(data = d2s44_alleles,
+ggp2_fill_density_check <- ggplot(data = d2s44_alleles,
        aes(x = fragment_bp,
            after_stat(count),
           fill = database)) +
-      geom_density(position = "fill")
-ggp2_fill_density +
-  labs_fill_density
+      geom_density(position = "fill") +
+      labs_fill_density_check
+ggp2_fill_density_check
 ```
 
 
@@ -422,19 +530,7 @@ ggp2_fill_density +
 #| message: false
 #| out-height: '100%'
 #| out-width: '100%'
-labs_fill_density <- labs(
-  title = "DNA databases",
-  caption = "Simulated from NRC (1996), Table 4.5",
-  subtitle = "Share of D2S44 alleles from each database at every size",
-  x = "Fragment size (base pairs)",
-  fill = "Database")
-ggp2_fill_density <- ggplot(data = d2s44_alleles,
-       aes(x = fragment_bp,
-           after_stat(count),
-          fill = database)) +
-      geom_density(position = "fill")
-ggp2_fill_density +
-  labs_fill_density
+ggp2_fill_density_check
 ```
 
 [^count-density]: The count density, `after_stat(count)`, is the density multiplied by the number of alleles in the group. Its units are alleles per base pair, and the area under each curve equals the number of alleles in that database.

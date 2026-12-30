@@ -20,6 +20,12 @@ ggplot2::theme_set(ggrewindr::theme_toys("supersoaker",
     base_size = 15))
 ```
 
+::: {.callout-important appearance="simple"}
+## Under review
+
+This chapter is under review, so its text, data, and graphs may change.
+:::
+
 ::: {.callout-tip collapse="true" appearance="simple"}
 ## Theme: `theme_toys("supersoaker")`
 
@@ -51,20 +57,21 @@ soaker_shots <- tibble(
          range_ft = round(rnorm(n(), mean = avg_range,
                                 sd = 0.12 * avg_range), 1)) |>
   select(shot_id, model, range_ft)
-labs_ovrlp_freq_poly <- labs(
-  title = "Super Soaker range",
-  caption = "Simulated data",
-  subtitle = "200 shots from each model",
+labs_ovrlp_freq_poly_check <- labs(
+  title = "To stay dry, stand 54 feet back",
+  subtitle = "200 shots from each Super Soaker; 6 from the\nCPS 2000 went past 54 feet (dashed line)",
+  caption = "Simulated data. 95% interval for shots past 54 feet: 1% to 6%",
   x = "Range (feet)",
   y = "Shots",
   color = "Model",
   linetype = "Model")
-ggp2_ovrlp_freq_poly <- ggplot(data = soaker_shots,
+ggp2_ovrlp_freq_poly_check <- ggplot(data = soaker_shots,
        aes(x = range_ft)) +
   geom_freqpoly(aes(color = model, linetype = model),
-    binwidth = 2, linewidth = 1)
-ggp2_ovrlp_freq_poly +
-  labs_ovrlp_freq_poly
+    binwidth = 2, linewidth = 1) +
+  geom_vline(xintercept = 54, linetype = "dashed") +
+  labs_ovrlp_freq_poly_check
+ggp2_ovrlp_freq_poly_check
 ```
 
 ::: {.fm-req-title}
@@ -108,9 +115,17 @@ library(dplyr) # <1>
 
 
 
+### EVENT {.unnumbered .fm-label}
+
+Every summer in the 90s, backyard water fights were won by whoever had the biggest Super Soaker. Lonnie Johnson, an engineer who worked for the Air Force and NASA, [came up with the idea](https://en.wikipedia.org/wiki/Super_Soaker) after shooting a stream of water across his bathroom. The SS 50 and the SS 100 were both in stores by 1991.
+
+Then came the CPS 2000 in 1996. It was often called overpowered, and fans still consider it [the most powerful Super Soaker ever sold](https://nerfpedialegacy.fandom.com/wiki/CPS_2000).
+
+If the kid next door has one of these, how far back do you have to stand to stay dry?
+
 ### DATA {.unnumbered .fm-label}
 
-Every summer in the early 90s, backyard water fights were won by whoever had the biggest Super Soaker. We'll simulate 200 shots from each of three models. Each model gets its own average range (`avg_range`). `rnorm()` draws each shot's range with a standard deviation equal to 12% of that average, so the more powerful models also spray a wider spread of distances.
+We'll simulate 200 shots from each of three models: the SS 50, the SS 100, and the CPS 2000. Each model gets its own average range (`avg_range`). `rnorm()` draws each shot's range with a standard deviation equal to 12% of that average, so the more powerful models also spray a wider spread of distances.
 
 ```{r}
 #| label: data_code_freq_poly
@@ -172,7 +187,44 @@ soaker_shots |>
   summarise(mean = mean(range_ft), sd = sd(range_ft), cv = sd / mean)
 ```
 
+The average doesn't answer our question. If you stand at the average range, about half of the shots still reach you. The summary below finds the distance that 95% of the shots don't reach (`stay_dry`).
+
+```{r}
+#| label: count_dry_freq_poly
+#| code-fold: show
+#| eval: true
+#| echo: true
+dry_line <- soaker_shots |>
+  group_by(model) |>
+  summarise(mean = mean(range_ft),
+    stay_dry = quantile(range_ft, 0.95))
+dry_line
+```
+
+You'd need to stand about `r round(dry_line$stay_dry[1])` feet from an SS 50, and about `r round(dry_line$stay_dry[3])` feet from a CPS 2000.
+
 ### DRAW IT {.unnumbered .fm-step}
+
+Picture the backyard. Each line below is one shot, starting at the soaker and ending where the water lands.
+
+```{r}
+#| label: pictorial_freq_poly
+#| code-fold: show
+#| eval: true
+#| echo: true
+soaker_shots |>
+  group_by(model) |>
+  slice_head(n = 6) |>
+  mutate(shot = row_number()) |>
+  ggplot(aes(x = range_ft, y = factor(shot), color = model)) +
+  geom_segment(aes(x = 0, xend = range_ft), linewidth = 1.2,
+    show.legend = FALSE) +
+  geom_point(size = 3, show.legend = FALSE) +
+  facet_wrap(~ model, ncol = 1) +
+  labs(x = "Range (feet)", y = "Shot")
+```
+
+A frequency polygon counts the landing spots. It splits the yard into 2 foot strips, counts the shots that land in each one, and connects the counts with a line.
 
 The first graph below shows the three polygons in feet. Each one sits further to the right than the last, and each one is lower and wider. The second graph divides every shot by its model's average range, which puts all three on the same relative scale. Once we do that, the three polygons line up on top of each other, because they all have the same shape.
 
@@ -197,6 +249,8 @@ soaker_shots |>
     color = "Model", linetype = "Model")
 ```
 
+To stay dry, look at the right end of each polygon in the first graph instead of its peak. The safe spot is where the line comes back down to the ground.
+
 ### NAME IT {.unnumbered .fm-step}
 
 Each model's shots come from a [normal distribution](https://en.wikipedia.org/wiki/Normal_distribution) whose standard deviation is a fixed fraction of its mean:
@@ -205,7 +259,103 @@ $$
 X_m \sim \text{Normal}(\mu_m, \; 0.12\,\mu_m), \quad \mu = (25, 35, 45)
 $$
 
-Dividing by the mean removes the difference between models: $X_m / \mu_m \sim \text{Normal}(1, 0.12)$ for every model, which is why the relative polygons line up. A 12% spread is about 3 feet for the SS 50 but more than 5 feet for the CPS 2000, so the CPS 2000's polygon is wider and, with the same 200 shots, lower. Try giving every model the same `sd` in `rnorm()` (say, 4 feet) and the three polygons in the first graph will all have the same width.
+Dividing by the mean removes the difference between models: $X_m / \mu_m \sim \text{Normal}(1, 0.12)$ for every model, which is why the relative polygons line up. A 12% spread is about 3 feet for the SS 50 but more than 5 feet for the CPS 2000, so the CPS 2000's polygon is wider and, with the same 200 shots, lower. The formula gives us the safe distance, too. In a normal distribution, 95% of the values fall below the mean plus 1.645 standard deviations. Here that's $\mu_m (1 + 1.645 \times 0.12)$, or about 1.2 times the average range: `r paste(round(c(25, 35, 45) * (1 + 1.645 * 0.12)), collapse = ", ")` feet for the three models.
+
+Try giving every model the same `sd` in `rnorm()` (say, 4 feet) and the three polygons in the first graph will all have the same width.
+
+### CHANGE IT {.unnumbered .fm-step}
+
+So far every kid has a fully pumped soaker. Now suppose half of the SS 100 shots come from a kid who's tired of pumping. Without the pressure, those 100 shots only go about 21 feet. We expect the SS 100's polygon to split into two peaks.
+
+```{r}
+#| label: change_data_freq_poly
+#| code-fold: show
+#| eval: true
+#| echo: true
+set.seed(1990)
+soaker_tired <- soaker_shots
+soaker_tired$range_ft[301:400] <- round(
+  rnorm(100, mean = 21, sd = 2.5), 1) # <1>
+tired_line <- soaker_tired |>
+  group_by(model) |>
+  summarise(mean = mean(range_ft),
+    stay_dry = quantile(range_ft, 0.95))
+tired_line
+```
+1. The last 100 shots from the SS 100, without enough pumping
+
+```{r}
+#| label: change_graph_freq_poly
+#| code-fold: show
+#| eval: true
+#| echo: true
+ggplot(soaker_tired, aes(x = range_ft, color = model,
+    linetype = model)) +
+  geom_freqpoly(binwidth = 2, linewidth = 1) +
+  labs(x = "Range (feet)", y = "Shots",
+    color = "Model", linetype = "Model")
+```
+
+The SS 100 has two peaks now, and one of them sits to the left of the SS 50. Its average dropped from `r round(dry_line$mean[2])` to `r round(tired_line$mean[2])` feet, and very few of its shots land there.
+
+What happens to the safe distance? It only moves from `r round(dry_line$stay_dry[2])` to `r round(tired_line$stay_dry[2])` feet. Half of the shots are still fully pumped, and those are the ones that soak you. A lower average doesn't let you stand much closer.
+
+### CHECK IT {.unnumbered .fm-step}
+
+Go back to the first 600 shots. The CPS 2000's polygon peaks near 45 feet, so it's tempting to write "Stand 45 feet back to stay dry." We can check that by counting the shots that go past 45 feet, and doing the same at 54 feet (the distance from our formula).
+
+`prop.test()` gives a 95% confidence interval for a share: the range of true shares that fit the data reasonably well. When the count is small, `binom.test()` is the safer choice.
+
+```{r}
+#| label: check_interval_freq_poly
+#| code-fold: show
+#| eval: true
+#| echo: true
+cps_2000 <- soaker_shots$range_ft[soaker_shots$model == "CPS 2000"]
+sum(cps_2000 > 45) # <1>
+prop.test(sum(cps_2000 > 45), 200)$conf.int
+sum(cps_2000 > 54) # <2>
+binom.test(sum(cps_2000 > 54), 200)$conf.int
+```
+1. Shots that go past 45 feet
+2. Shots that go past 54 feet
+
+```{r}
+#| label: check_numbers_freq_poly
+#| include: false
+ci_45 <- prop.test(sum(cps_2000 > 45), 200)$conf.int
+ci_54 <- binom.test(sum(cps_2000 > 54), 200)$conf.int
+```
+
+At 45 feet, `r sum(cps_2000 > 45)` of the 200 shots still reach you. The interval runs from `r round(ci_45[1] * 100)`% to `r round(ci_45[2] * 100)`%, so you're getting wet about half the time. At 54 feet, only `r sum(cps_2000 > 54)` shots make it, with an interval from `r round(ci_54[1] * 100)`% to `r round(ci_54[2] * 100)`%.
+
+The peak of a polygon shows what usually happens. When the question is about staying safe, use the tail. We'll put the longer distance in the title and mark it with a dashed line.
+
+```{r}
+#| label: check_graph_freq_poly
+#| code-fold: show
+#| eval: true
+#| echo: true
+#| warning: false
+#| message: false
+labs_ovrlp_freq_poly_check <- labs(
+  title = "To stay dry, stand 54 feet back",
+  subtitle = "200 shots from each Super Soaker; 6 from the\nCPS 2000 went past 54 feet (dashed line)",
+  caption = "Simulated data. 95% interval for shots past 54 feet: 1% to 6%",
+  x = "Range (feet)",
+  y = "Shots",
+  color = "Model",
+  linetype = "Model")
+ggp2_ovrlp_freq_poly_check <- ggplot(data = soaker_shots,
+       aes(x = range_ft)) +
+  geom_freqpoly(aes(color = model, linetype = model),
+    binwidth = 2, linewidth = 1) +
+  geom_vline(xintercept = 54, linetype = "dashed") +
+  labs_ovrlp_freq_poly_check
+ggp2_ovrlp_freq_poly_check
+```
+
+A title like "Super Soaker range" leaves the reader to find the answer. This one tells them where to stand.
 
 
 ## Grammar
@@ -231,20 +381,21 @@ Dividing by the mean removes the difference between models: $X_m / \mu_m \sim \t
 #| message: false
 #| out-height: '100%'
 #| out-width: '100%'
-labs_ovrlp_freq_poly <- labs(
-  title = "Super Soaker range",
-  caption = "Simulated data",
-  subtitle = "200 shots from each model",
+labs_ovrlp_freq_poly_check <- labs(
+  title = "To stay dry, stand 54 feet back",
+  subtitle = "200 shots from each Super Soaker; 6 from the\nCPS 2000 went past 54 feet (dashed line)",
+  caption = "Simulated data. 95% interval for shots past 54 feet: 1% to 6%",
   x = "Range (feet)",
   y = "Shots",
   color = "Model",
   linetype = "Model")
-ggp2_ovrlp_freq_poly <- ggplot(data = soaker_shots,
+ggp2_ovrlp_freq_poly_check <- ggplot(data = soaker_shots,
        aes(x = range_ft)) +
   geom_freqpoly(aes(color = model, linetype = model),
-    binwidth = 2, linewidth = 1)
-ggp2_ovrlp_freq_poly +
-  labs_ovrlp_freq_poly
+    binwidth = 2, linewidth = 1) +
+  geom_vline(xintercept = 54, linetype = "dashed") +
+  labs_ovrlp_freq_poly_check
+ggp2_ovrlp_freq_poly_check
 ```
 
 
@@ -260,20 +411,21 @@ ggp2_ovrlp_freq_poly +
 #| out-height: '100%'
 #| out-width: '100%'
 #| layout-nrow: 1
-labs_ovrlp_freq_poly <- labs(
-  title = "Super Soaker range",
-  caption = "Simulated data",
-  subtitle = "200 shots from each model",
+labs_ovrlp_freq_poly_check <- labs(
+  title = "To stay dry, stand 54 feet back",
+  subtitle = "200 shots from each Super Soaker; 6 from the\nCPS 2000 went past 54 feet (dashed line)",
+  caption = "Simulated data. 95% interval for shots past 54 feet: 1% to 6%",
   x = "Range (feet)",
   y = "Shots",
   color = "Model",
   linetype = "Model")
-ggp2_ovrlp_freq_poly <- ggplot(data = soaker_shots,
+ggp2_ovrlp_freq_poly_check <- ggplot(data = soaker_shots,
        aes(x = range_ft)) +
   geom_freqpoly(aes(color = model, linetype = model),
-    binwidth = 2, linewidth = 1)
-ggp2_ovrlp_freq_poly +
-  labs_ovrlp_freq_poly
+    binwidth = 2, linewidth = 1) +
+  geom_vline(xintercept = 54, linetype = "dashed") +
+  labs_ovrlp_freq_poly_check
+ggp2_ovrlp_freq_poly_check
 ```
 
 [^linetype]: Mapping `model` to both `color` and `linetype` keeps the groups apart in grayscale and for colorblind readers. Giving both the same title in `labs()` merges them into one legend.

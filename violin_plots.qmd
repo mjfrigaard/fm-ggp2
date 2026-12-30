@@ -20,6 +20,12 @@ ggplot2::theme_set(ggrewindr::theme_tech("microdrive",
     base_size = 15))
 ```
 
+::: {.callout-important appearance="simple"}
+## Under review
+
+This chapter is under review, so its text, data, and graphs may change.
+:::
+
 ::: {.callout-tip collapse="true" appearance="simple"}
 ## Theme: `theme_tech("microdrive")`
 
@@ -54,18 +60,19 @@ microdrive_photos <- tibble(
   photo_id = 1:300,
   size_mb = round(rlnorm(n = 300, meanlog = log(0.75), sdlog = 0.8), 2)
 )
-labs_violin <- labs(
-  title = "IBM Microdrive photo file sizes",
-  caption = "Simulated data",
-  subtitle = "300 photos saved to a 340MB card in 1999",
+labs_violin_check <- labs(
+  title = "The card holds about 317 photos",
+  subtitle = "340MB Microdrive, photos averaging 1.07 MB (dot)",
+  caption = "Simulated data. 95% interval: 291 to 348 photos",
   x = "",
   y = "File size (MB)")
-ggp2_violin <- ggplot(data = microdrive_photos,
+ggp2_violin_check <- ggplot(data = microdrive_photos,
        aes(x = '', 
            y = size_mb)) +
-       geom_violin() 
-ggp2_violin + 
-  labs_violin
+       geom_violin() + 
+       stat_summary(fun = mean, geom = "point", size = 4, color = "white") + 
+       labs_violin_check
+ggp2_violin_check
 ```
 
 ::::
@@ -103,9 +110,15 @@ library(dplyr) # <1>
 
 
 
+### EVENT {.unnumbered .fm-step}
+
+In 1999, IBM's 340MB Microdrive squeezed a tiny spinning hard disk into a CompactFlash Type II card, giving digital camera owners room for hundreds of photos.
+
+It wasn't cheap. The 340MB model [launched in Japan at ¥58,000](https://en.wikipedia.org/wiki/Microdrive), or about $475. At that price, you'd want to know what you were getting. How many photos fit on a 340MB Microdrive?
+
 ### DATA {.unnumbered .fm-step}
 
-In 1999, IBM's 340MB Microdrive squeezed a tiny spinning hard disk into a CompactFlash Type II card, giving digital camera owners room for hundreds of photos. The photo files varied a lot in size. Most JPEGs came in under a megabyte, but detailed scenes and high quality settings produced a few much larger files. We'll simulate 300 photo files with `rlnorm()`, rounding each size to the nearest hundredth of a megabyte.
+The photo files varied a lot in size. Most JPEGs came in under a megabyte, but detailed scenes and high quality settings produced a few much larger files. We'll simulate 300 photo files with `rlnorm()`, rounding each size to the nearest hundredth of a megabyte.
 
 ```{r}
 #| label: data_code_violin
@@ -160,6 +173,8 @@ microdrive_photos |>
 
 On the megabyte scale, the mean is about `r round(mean(microdrive_photos$size_mb) - median(microdrive_photos$size_mb), 2)` MB higher than the median. On the log scale, the mean and median are almost identical, which is what we'd expect from a symmetric distribution.
 
+The gap matters for our question. If we divide 340 MB by the median, the card holds about `r round(340 / median(microdrive_photos$size_mb))` photos. If we divide by the mean, it holds about `r round(340 / mean(microdrive_photos$size_mb))`.
+
 ### DRAW IT {.unnumbered .fm-step}
 
 A bar model splits the photos at 0.75 MB (we'll see why in a moment). The two parts are close to equal, so 0.75 MB sits near the middle of the file sizes.
@@ -201,6 +216,8 @@ ggplot(data = microdrive_photos, aes(x = "", y = size_mb)) +
   labs(title = "Log scale", x = NULL, y = "File size (MB, log scale)")
 ```
 
+The wide base on the megabyte scale makes it look like the card will hold hundreds of small photos. But the files in the neck have to fit, too. There aren't many of them, and each one takes the space of several small photos.
+
 ### NAME IT {.unnumbered .fm-step}
 
 The `rlnorm()` call that created the data draws from a [log normal distribution](https://en.wikipedia.org/wiki/Log-normal_distribution). A file size is log normal when its logarithm is normal:
@@ -212,6 +229,8 @@ $$
 The two parameters describe the log scale, not the megabyte scale. Back on the megabyte scale, the median is $e^{\mu} = 0.75$ MB, which is why the bar model split the photos at 0.75 MB. The mean is larger, $e^{\mu + \sigma^2 / 2} = 0.75 \times e^{0.32} \approx 1.03$ MB, because the long right tail pulls it up. The bigger $\sigma$ gets, the longer the violin's neck and the further the mean drifts from the median.
 
 Our simulated photos come close: the median is `r round(median(microdrive_photos$size_mb), 2)` MB and the mean is `r round(mean(microdrive_photos$size_mb), 2)` MB.
+
+Our question is about filling a card, which makes it a question about a total. Totals depend on the mean, so we should divide by 1.03 MB, not 0.75 MB.
 
 ### CHANGE IT {.unnumbered .fm-step}
 
@@ -259,6 +278,62 @@ The TIFF files give the violin a second bulge between about 3.2 and 4.1 MB. Even
 
 I've found this is where violins earn their place. When data come from two different processes, the violin draws both shapes, while the summary numbers blend them into one.
 
+The card fills up faster, too. With the TIFF photos, it holds about `r round(340 / mean(tiff_photos$size_mb))` photos, down from `r round(340 / mean(microdrive_photos$size_mb))`.
+
+### CHECK IT {.unnumbered .fm-step}
+
+Back to our question: how many photos fit on a 340MB Microdrive? The violin of our original photos is widest below 1 MB, and half of them are `r round(median(microdrive_photos$size_mb), 2)` MB or smaller. If we call that the typical photo, we might write "The card holds `r round(340 / median(microdrive_photos$size_mb))` photos" ($340 / 0.81$).
+
+That claim is about a total, and totals depend on the mean. The median ignores how big the biggest files are, but the card doesn't. `t.test()` gives us a 95% confidence interval for the mean, and dividing 340 by each end turns it into a number of photos.
+
+```{r}
+#| label: check_interval_violin
+#| code-fold: show
+#| eval: true
+#| echo: true
+mb_photos <- t.test(microdrive_photos$size_mb)$conf.int # <1>
+mb_photos
+340 / rev(mb_photos) # <2>
+```
+1. Average file size, in megabytes
+2. Photos that fit on the card (`rev()` puts the smaller number first)
+
+```{r}
+#| label: check_numbers_violin
+#| include: false
+fit_photos <- 340 / rev(mb_photos)
+```
+
+The mean is `r round(mean(microdrive_photos$size_mb), 2)` MB, so the card holds about `r round(340 / mean(microdrive_photos$size_mb))` photos, with an interval from `r round(fit_photos[1])` to `r round(fit_photos[2])`. The first claim of `r round(340 / median(microdrive_photos$size_mb))` is too high. We can check it against the data: our 300 photos already take up `r round(sum(microdrive_photos$size_mb))` of the 340 MB.
+
+With the TIFF photos, the mean climbs to `r round(mean(tiff_photos$size_mb), 2)` MB and the card holds about `r round(340 / mean(tiff_photos$size_mb))`. The median would still promise `r round(340 / median(tiff_photos$size_mb))`.
+
+The violin doesn't draw the mean, so we'll add it as a dot with `stat_summary()`. The title gets the answer to our question.
+
+```{r}
+#| label: check_graph_violin
+#| code-fold: show
+#| eval: true
+#| echo: true
+#| warning: false
+#| message: false
+labs_violin_check <- labs(
+  title = "The card holds about 317 photos",
+  subtitle = "340MB Microdrive, photos averaging 1.07 MB (dot)",
+  caption = "Simulated data. 95% interval: 291 to 348 photos",
+  x = "",
+  y = "File size (MB)")
+ggp2_violin_check <- ggplot(data = microdrive_photos,
+       aes(x = '', 
+           y = size_mb)) +
+       geom_violin() + 
+       stat_summary(fun = mean, geom = "point", size = 4, color = "white") + 
+       labs_violin_check
+ggp2_violin_check
+```
+
+The dot sits above the widest part of the violin, pulled up by the thin neck of large files. When a skewed graph will be used to plan for a total (storage, cost, or time), report the mean and show where it falls.
+
 
 ## Grammar 
 
@@ -273,6 +348,8 @@ Map an empty string (`""`) to the `x` and `size_mb` to the `y` (every photo shar
 
 Add `geom_violin()`
 
+Add the mean as a point with `stat_summary()`
+
 
 ```{r}
 #| label: code_graph_violin
@@ -281,18 +358,19 @@ Add `geom_violin()`
 #| echo: true 
 #| warning: false
 #| message: false
-labs_violin <- labs(
-  title = "IBM Microdrive photo file sizes",
-  caption = "Simulated data",
-  subtitle = "300 photos saved to a 340MB card in 1999",
+labs_violin_check <- labs(
+  title = "The card holds about 317 photos",
+  subtitle = "340MB Microdrive, photos averaging 1.07 MB (dot)",
+  caption = "Simulated data. 95% interval: 291 to 348 photos",
   x = "",
   y = "File size (MB)")
-ggp2_violin <- ggplot(data = microdrive_photos,
+ggp2_violin_check <- ggplot(data = microdrive_photos,
        aes(x = '', 
            y = size_mb)) +
-       geom_violin() 
-ggp2_violin + 
-  labs_violin
+       geom_violin() + 
+       stat_summary(fun = mean, geom = "point", size = 4, color = "white") + 
+       labs_violin_check
+ggp2_violin_check
 ```
 
 
@@ -308,17 +386,6 @@ ggp2_violin +
 #| out-height: '100%'
 #| out-width: '100%'
 #| layout-nrow: 1
-labs_violin <- labs(
-  title = "IBM Microdrive photo file sizes",
-  caption = "Simulated data",
-  subtitle = "300 photos saved to a 340MB card in 1999",
-  x = "",
-  y = "File size (MB)")
-ggp2_violin <- ggplot(data = microdrive_photos,
-       aes(x = '', 
-           y = size_mb)) +
-       geom_violin() 
-ggp2_violin + 
-  labs_violin
+ggp2_violin_check
 ```
 

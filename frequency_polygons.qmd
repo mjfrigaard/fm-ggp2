@@ -22,6 +22,12 @@ ggplot2::theme_set(ggrewindr::theme_tech("talkboy",
 ```
 
 
+::: {.callout-important appearance="simple"}
+## Under review
+
+This chapter is under review, so its text, data, and graphs may change.
+:::
+
 ::: {.callout-tip collapse="true" appearance="simple"}
 ## Theme: `theme_tech("talkboy")`
 
@@ -56,16 +62,18 @@ talkboy_clips <- tibble(
   clip_id = 1:300,
   seconds = round(rgamma(n = 300, shape = 4, rate = 0.5), 1)
 )
-labs_freqpoly <- labs(
-  title = "Talkboy",
-  caption = "Simulated data",
-  subtitle = "Length of 300 recorded messages",
+labs_freqpoly_check <- labs(
+  title = "Half ran 7.5 seconds or less",
+  subtitle = "Length of 300 recorded Talkboy messages",
+  caption = "Simulated data. 95% interval for the median: 7.1 to 8",
   x = "Message length (seconds)")
-ggp2_freqpoly <- ggplot(data = talkboy_clips,
+ggp2_freqpoly_check <- ggplot(data = talkboy_clips,
       aes(x = seconds)) +
-    geom_freqpoly()
-ggp2_freqpoly +
-  labs_freqpoly
+    geom_freqpoly() +
+    geom_vline(xintercept = median(talkboy_clips$seconds),
+      linetype = "dashed", color = "#1E1012") +
+    labs_freqpoly_check
+ggp2_freqpoly_check
 ```
 
 ::::
@@ -95,7 +103,7 @@ library(dplyr) # <1>
 
 
 
-### DATA {.unnumbered .fm-step}
+### EVENT {.unnumbered .fm-step}
 
 ::: {.column-margin}
 
@@ -104,6 +112,12 @@ library(dplyr) # <1>
 :::
 
 The [Talkboy](https://en.wikipedia.org/wiki/Talkboy) was the handheld cassette recorder Kevin used in [*Home Alone 2* (1992)](https://www.imdb.com/title/tt0104431/), and Tiger Electronics sold the real thing that Christmas.[^deluxe]
+
+That first model sold only moderately, because it couldn't slow your voice down like the one in the movie. The Deluxe Talkboy could. It came out in 1993, and [stores couldn't keep up](https://en.wikipedia.org/wiki/Talkboy#Deluxe_Talkboy_and_Talkgirl): one sold 288 of them in half a day on Black Friday.
+
+Kevin used his to book a room at the Plaza Hotel. The rest of us recorded whatever came to mind. How long was a typical Talkboy message?
+
+### DATA {.unnumbered .fm-step}
 
 We'll simulate 300 messages recorded on a Talkboy with `rgamma()`, rounding each message length to a tenth of a second.
 
@@ -175,6 +189,8 @@ talkboy_split <- talkboy_clips |>
 talkboy_split
 ```
 
+So we have two answers to our question. The mean says a typical message runs about `r round(mean(talkboy_clips$seconds), 1)` seconds, and the median says `r median(talkboy_clips$seconds)`. But `r sum(talkboy_clips$seconds < mean(talkboy_clips$seconds))` of the 300 messages are shorter than the mean.
+
 ### DRAW IT {.unnumbered .fm-step}
 
 A bar model shows the split as two parts of one whole. If the distribution were symmetric, the two parts would be about the same size. Here the short messages take up the bigger part of the bar.
@@ -214,6 +230,8 @@ ggplot(data = talkboy_clips,
   labs(x = "Message length (seconds)")
 ```
 
+The two lines are our two answers. Half of the messages fall to the left of the dashed line. The solid line sits further right because a few long messages pull it there.
+
 ### NAME IT {.unnumbered .fm-step}
 
 The `rgamma()` call that created the data is a single statement:
@@ -225,6 +243,8 @@ $$
 The [gamma distribution](https://en.wikipedia.org/wiki/Gamma_distribution) has two parameters. The shape ($k$) controls how lopsided the polygon is, and the rate ($\lambda$) controls how far it stretches along the `x` axis. From these two numbers we can calculate the mean ($k / \lambda = 8$ seconds), the peak ($(k - 1) / \lambda = 6$ seconds), and the standard deviation ($\sqrt{k} / \lambda = 4$ seconds). The peak comes before the mean, which is what right skew looks like in a formula.
 
 Our simulated messages come close: the mean is `r round(mean(talkboy_clips$seconds), 1)` seconds and the standard deviation is `r round(sd(talkboy_clips$seconds), 1)` seconds. Try raising `shape` in `rgamma()` and the polygon becomes more symmetric. A gamma distribution with a large shape looks a lot like the normal distribution from @sec-histograms.
+
+This is why our two answers don't match. In a gamma distribution, the long tail always pulls the mean above the median.
 
 ### CHANGE IT {.unnumbered .fm-step}
 
@@ -272,6 +292,67 @@ ggplot(data = talkboy_pranks,
 
 The long tail is gone. In its place is a second peak near 25 seconds, with a valley around 20 seconds where few messages land. The mean of 11.7 seconds now describes neither group: it's too long for an everyday message and less than half a prank. The pranks are a separate group, not a stretched tail, and a gamma distribution can't describe them. When a polygon has two peaks, I've found it's worth asking whether the data mixes two kinds of things before reporting a single mean.
 
+Ask our question again and neither answer works. A typical everyday message runs about 8 seconds, a typical prank runs about 25, and no single number describes both.
+
+### CHECK IT {.unnumbered .fm-step}
+
+The mean of our original 300 messages is `r round(mean(talkboy_clips$seconds), 1)` seconds, so we might write "The typical message lasts about 8 seconds." But "typical" sounds like the middle of the pack, and `r sum(talkboy_clips$seconds < mean(talkboy_clips$seconds))` of the 300 messages are shorter than the mean. With a long tail, the median is a better match for the word, so that's the answer we'll check.
+
+The median needs an interval too. R doesn't have a simple function for it, so we'll use the [bootstrap](https://en.wikipedia.org/wiki/Bootstrapping_(statistics)): draw 300 messages from our own data (with repeats), take the median, and do it 5,000 times. The middle 95% of those medians is our interval.
+
+```{r}
+#| label: check_interval_freq_poly
+#| code-fold: show
+#| eval: true
+#| echo: true
+set.seed(1999)
+median_clips <- replicate(5000, # <2>
+  median(sample(talkboy_clips$seconds, replace = TRUE))) # <1>
+median_pranks <- replicate(5000,
+  median(sample(talkboy_pranks$seconds, replace = TRUE)))
+quantile(median_clips, c(0.025, 0.975)) # <3>
+quantile(median_pranks, c(0.025, 0.975))
+```
+1. Draw 300 messages with repeats, then take the median
+2. Repeat 5,000 times for each version of the data
+3. The middle 95% of the medians
+
+```{r}
+#| label: check_numbers_freq_poly
+#| include: false
+ci_clips <- quantile(median_clips, c(0.025, 0.975))
+ci_pranks <- quantile(median_pranks, c(0.025, 0.975))
+```
+
+The median is `r median(talkboy_clips$seconds)` seconds, with an interval from `r round(ci_clips[1], 1)` to `r round(ci_clips[2], 1)`. The gamma distribution we drew from has a median of about `r round(qgamma(0.5, shape = 4, rate = 0.5), 1)` seconds, which is inside it. 
+
+With the pranks added, the median is `r median(talkboy_pranks$seconds)` seconds and the interval runs from `r round(ci_pranks[1], 1)` to `r round(ci_pranks[2], 1)`, about twice as wide. Fewer messages sit near the middle of that polygon, so the median is harder to pin down. It also doesn't mention the second peak.
+
+We'll title the original graph with the median and say exactly what it means: half of the messages are this long or shorter. A dashed line shows readers where that half ends.
+
+```{r}
+#| label: check_graph_freq_poly
+#| code-fold: show
+#| eval: true
+#| echo: true
+#| warning: false
+#| message: false
+labs_freqpoly_check <- labs(
+  title = "Half ran 7.5 seconds or less",
+  subtitle = "Length of 300 recorded Talkboy messages",
+  caption = "Simulated data. 95% interval for the median: 7.1 to 8",
+  x = "Message length (seconds)")
+ggp2_freqpoly_check <- ggplot(data = talkboy_clips,
+      aes(x = seconds)) +
+    geom_freqpoly() +
+    geom_vline(xintercept = median(talkboy_clips$seconds),
+      linetype = "dashed", color = "#1E1012") +
+    labs_freqpoly_check
+ggp2_freqpoly_check
+```
+
+I've found that "typical" and "average" cause trouble in titles, because readers can't tell which number you used. "Half ran 7.5 seconds or less" leaves no doubt.
+
 
 ## Grammar
 
@@ -286,6 +367,8 @@ The long tail is gone. In its place is a second peak near 25 seconds, with a val
 
 4. Add the `geom_freqpoly()` layer
 
+5. Mark the median with a dashed line (`geom_vline()`)
+
 
 ```{r}
 #| label: code_graph_freq_poly
@@ -294,16 +377,18 @@ The long tail is gone. In its place is a second peak near 25 seconds, with a val
 #| echo: true
 #| warning: false
 #| message: false
-labs_freqpoly <- labs(
-  title = "Talkboy",
-  caption = "Simulated data",
-  subtitle = "Length of 300 recorded messages",
+labs_freqpoly_check <- labs(
+  title = "Half ran 7.5 seconds or less",
+  subtitle = "Length of 300 recorded Talkboy messages",
+  caption = "Simulated data. 95% interval for the median: 7.1 to 8",
   x = "Message length (seconds)")
-ggp2_freqpoly <- ggplot(data = talkboy_clips,
+ggp2_freqpoly_check <- ggplot(data = talkboy_clips,
       aes(x = seconds)) +
-    geom_freqpoly()
-ggp2_freqpoly +
-  labs_freqpoly
+    geom_freqpoly() +
+    geom_vline(xintercept = median(talkboy_clips$seconds),
+      linetype = "dashed", color = "#1E1012") +
+    labs_freqpoly_check
+ggp2_freqpoly_check
 ```
 
 
@@ -317,16 +402,7 @@ ggp2_freqpoly +
 #| warning: false
 #| message: false
 #| layout-nrow: 1
-labs_freqpoly <- labs(
-  title = "Talkboy",
-  caption = "Simulated data",
-  subtitle = "Length of 300 recorded messages",
-  x = "Message length (seconds)")
-ggp2_freqpoly <- ggplot(data = talkboy_clips,
-      aes(x = seconds)) +
-    geom_freqpoly()
-ggp2_freqpoly +
-  labs_freqpoly
+ggp2_freqpoly_check
 ```
 
 
@@ -346,14 +422,14 @@ ggp2_freqpoly_bins45 <- ggplot(data = talkboy_clips,
      geom_freqpoly(bins = 45)
 
 ggp2_freqpoly_bins45 +
-  labs_freqpoly
+  labs_freqpoly_check
 
 ggp2_freqpoly_bins15 <- ggplot(data = talkboy_clips,
      aes(x = seconds)) +
      geom_freqpoly(bins = 15)
 
 ggp2_freqpoly_bins15 +
-  labs_freqpoly
+  labs_freqpoly_check
 ```
 
 [^deluxe]: Tiger Electronics sold the first Talkboy in 1992 and the Deluxe Talkboy, with the voice changer from the film, in April 1993.

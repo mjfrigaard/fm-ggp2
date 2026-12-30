@@ -21,6 +21,12 @@ ggplot2::theme_set(ggrewindr::theme_toys("pogs",
 knitr::opts_chunk$set(fig.process = trim_white)
 ```
 
+::: {.callout-important appearance="simple"}
+## Under review
+
+This chapter is under review, so its text, data, and graphs may change.
+:::
+
 ::: {.callout-tip collapse="true" appearance="simple"}
 ## Theme: `theme_toys("pogs")`
 
@@ -60,23 +66,23 @@ pog_collection <- tibble(
     size = 100, replace = TRUE, prob = c(0.45, 0.30, 0.15, 0.10)))
 waffle_pogs <- ggwaffle::waffle_iron(pog_collection,
                       aes_d(group = type), rows = 10)
-labs_waffle <- labs(
-  title = "A Pogs collection",
-  caption = "Simulated data",
-  subtitle = "100 pieces, one square each",
+labs_waffle_check <- labs(
+  title = "45 of 100 pieces are milk caps",
+  subtitle = "One Pogs collection, one square per piece",
+  caption = "Simulated data. 95% interval for all pieces: 36% to 55%",
   x = "", y = "", fill = NULL)
-ggp2_waffle <- ggplot(data = waffle_pogs, 
+ggp2_waffle_check <- ggplot(data = waffle_pogs, 
        aes(x = x, 
            y = y, 
            fill = group)) + 
   ggwaffle::geom_waffle() +
-  coord_equal()
-ggp2_waffle + 
-  labs_waffle +
+  coord_equal() +
+  labs_waffle_check +
   theme(axis.text = element_blank(),
         panel.grid = element_blank(),
         legend.position = "top") +
   guides(fill = guide_legend(nrow = 2))
+ggp2_waffle_check
 ```
 
 ::::
@@ -111,9 +117,7 @@ library(dplyr) # <2>
 1. `ggwaffle` is GitHub-only
 2. For `tibble()` and data manipulation
 
-
-
-### DATA {.unnumbered .fm-step}
+### EVENT {.unnumbered .fm-step}
 
 Of all the things my generation did for fun, collecting [pogs](https://en.wikipedia.org/wiki/Milk_caps_(game)) was the weirdest. Spencer Holmes has a [great Medium post](https://medium.com/@spencer486/slammin-memories-the-rise-and-fall-of-pogs-4e6d49764d5b) on how we played and what eventually happened to this brief craze. Pogs could be broken down into three types: cardboard milk caps, printed, and holographic pogs. There were also heavy plastic "slammers" used to flip them. 
 
@@ -124,6 +128,12 @@ Of all the things my generation did for fun, collecting [pogs](https://en.wikipe
 :::
 
 ![Pogs in the air just after a slammer hit the stack; the slammer is at the far right (source: [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Pogslam.jpg))](https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/Pogslam.jpg/960px-Pogslam.jpg){fig-align="center" width="80%" fig-alt="A high speed photo on a black background of about twenty pogs flying through the air in an arc, some face up and some on edge, with a red and black slammer at the far right."}
+
+The game came from Hawaii, where kids played it with the cardboard caps from milk bottles. In 1991, a teacher on Oʻahu [brought it to her fifth graders](https://en.wikipedia.org/wiki/Milk_caps_(game)). By the middle of the decade, pogs were turning up in Happy Meals.
+
+If you reached into a friend's collection without looking, what were you most likely to pull out?
+
+### DATA {.unnumbered .fm-step}
 
 We'll simulate a collection of 100 pieces with `sample()`, giving each type its own chance of turning up.
 
@@ -185,6 +195,8 @@ pog_collection |>
   mutate(expected = c(15, 45, 30, 10)) 
 ```
 
+Milk caps have the most pieces (`r sum(pog_collection$type == "Milk caps")` of 100), so that's our first answer.
+
 ### DRAW IT {.unnumbered .fm-step}
 
 A bar model shows the collection as one bar of 100 pieces split into four parts.
@@ -222,6 +234,8 @@ ggplot(data = waffle_pogs, aes(x = x, y = y, fill = group)) +
   guides(fill = guide_legend(nrow = 2))
 ```
 
+Reaching into the collection is like landing on one of these squares at random. We're most likely to land on the color that covers the most squares.
+
 ### NAME IT {.unnumbered .fm-step}
 
 Every piece in the collection is an independent draw from four types, so the four counts follow a [multinomial distribution](https://en.wikipedia.org/wiki/Multinomial_distribution):
@@ -231,6 +245,8 @@ $$
 $$
 
 With $n = 100$, the expected count for each type is its probability times 100, which is the same number as its percentage. The counts wobble around those expectations by about $\sqrt{100\,p\,(1 - p)}$ pieces: about 5 for milk caps and 3 for slammers. Our collection has `r sum(pog_collection$type == "Slammers")` slammers instead of the expected 10, a difference of a little more than one standard deviation. Change the number in `set.seed()` and the squares trade places, but they always add to 100.
+
+The 0.45 answers our question for any collection built this way: each time you reach in, there's a 45% chance you pull out a milk cap.
 
 ### CHANGE IT {.unnumbered .fm-step}
 
@@ -285,6 +301,71 @@ The grid is now `r max(waffle_starter$x)` columns wide, and the last column hold
 
 The shape of the collection survived (milk caps still fill about half the grid), but the reader can't count their way to the numbers anymore. I've found it's worth checking the total before drawing a waffle. If it isn't 100, say what one square is worth in the subtitle, or report the percentages next to the graph.
 
+The answer to our question survived too. You'd still most likely pull out a milk cap, but the waffle no longer tells you how likely.
+
+### CHECK IT {.unnumbered .fm-step}
+
+Go back to the collection of 100. We can count the squares: 14 slammers and 12 holographic pogs. It's tempting to write "Slammers are more common than holographic pogs."
+
+For this collection, that's true, and we don't need a test to say so. We counted every piece. But "are more common" sounds like a claim about all the pieces kids were trading, and this collection is only 100 of them.
+
+To check the bigger claim, we only need the 26 pieces that are one type or the other. If the two types were equally common, about half of the 26 would be slammers. `binom.test()` takes the count and the total and returns a 95% confidence interval: the range of true shares that fit the data reasonably well.
+
+```{r}
+#| label: check_interval_waffle
+#| code-fold: show
+#| eval: true
+#| echo: true
+slammers <- sum(pog_collection$type == "Slammers") # <1>
+holographic <- sum(pog_collection$type == "Holographic") # <2>
+binom.test(x = slammers, n = slammers + holographic)$conf.int # <3>
+```
+1. Slammers in the collection
+2. Holographic pogs in the collection
+3. Slammers, out of the pieces that are either type
+
+```{r}
+#| label: check_numbers_waffle
+#| include: false
+pct <- function(x) paste0(round(100 * x), "%")
+ci_slam <- binom.test(slammers, slammers + holographic)$conf.int
+milk_caps <- sum(pog_collection$type == "Milk caps")
+ci_milk <- prop.test(milk_caps, 100, correct = FALSE)$conf.int
+```
+
+Slammers are `r pct(slammers / (slammers + holographic))` of the 26 pieces, and the interval runs from `r pct(ci_slam[1])` to `r pct(ci_slam[2])`. It includes 50%, so either type could be the more common one. In fact, the claim is backwards. We gave holographic pogs a 15% chance in `sample()` and slammers only 10%.
+
+A waffle chart makes this mistake easy, because we can count the squares exactly. The counts are exact for this collection, but not for the next one.
+
+The milk caps are a safer headline, and they answer our question. They fill `r milk_caps` squares, more than any other type. For all the pieces out there, the interval runs from `r pct(ci_milk[1])` to `r pct(ci_milk[2])`, and it includes the 45% we set.
+
+```{r}
+#| label: check_graph_waffle
+#| code-fold: show
+#| fig-asp: 1.22
+#| eval: true
+#| echo: true
+labs_waffle_check <- labs(
+  title = "45 of 100 pieces are milk caps",
+  subtitle = "One Pogs collection, one square per piece",
+  caption = "Simulated data. 95% interval for all pieces: 36% to 55%",
+  x = "", y = "", fill = NULL)
+ggp2_waffle_check <- ggplot(data = waffle_pogs, 
+       aes(x = x, 
+           y = y, 
+           fill = group)) + 
+  ggwaffle::geom_waffle() +
+  coord_equal() +
+  labs_waffle_check +
+  theme(axis.text = element_blank(),
+        panel.grid = element_blank(),
+        legend.position = "top") +
+  guides(fill = guide_legend(nrow = 2))
+ggp2_waffle_check
+```
+
+A title like "A Pogs collection" only names the topic. This one gives a count anyone can check against the squares. The caption covers the bigger question of how common milk caps are outside this collection.
+
 
 ## Grammar
 
@@ -317,23 +398,23 @@ The shape of the collection survived (milk caps still fill about half the grid),
 #| message: false
 #| out-height: '100%'
 #| out-width: '100%'
-labs_waffle <- labs(
-  title = "A Pogs collection",
-  caption = "Simulated data",
-  subtitle = "100 pieces, one square each",
+labs_waffle_check <- labs(
+  title = "45 of 100 pieces are milk caps",
+  subtitle = "One Pogs collection, one square per piece",
+  caption = "Simulated data. 95% interval for all pieces: 36% to 55%",
   x = "", y = "", fill = NULL)
-ggp2_waffle <- ggplot(data = waffle_pogs, 
+ggp2_waffle_check <- ggplot(data = waffle_pogs, 
        aes(x = x, 
            y = y, 
            fill = group)) + 
   ggwaffle::geom_waffle() +
-  coord_equal()
-ggp2_waffle + 
-  labs_waffle +
+  coord_equal() +
+  labs_waffle_check +
   theme(axis.text = element_blank(),
         panel.grid = element_blank(),
         legend.position = "top") +
   guides(fill = guide_legend(nrow = 2))
+ggp2_waffle_check
 ```
 
 
@@ -350,22 +431,6 @@ ggp2_waffle +
 #| out-height: '100%'
 #| out-width: '100%'
 #| layout-nrow: 1
-labs_waffle <- labs(
-  title = "A Pogs collection",
-  caption = "Simulated data",
-  subtitle = "100 pieces, one square each",
-  x = "", y = "", fill = NULL)
-ggp2_waffle <- ggplot(data = waffle_pogs, 
-       aes(x = x, 
-           y = y, 
-           fill = group)) + 
-  ggwaffle::geom_waffle() +
-  coord_equal()
-ggp2_waffle + 
-  labs_waffle +
-  theme(axis.text = element_blank(),
-        panel.grid = element_blank(),
-        legend.position = "top") +
-  guides(fill = guide_legend(nrow = 2))
+ggp2_waffle_check
 ```
 

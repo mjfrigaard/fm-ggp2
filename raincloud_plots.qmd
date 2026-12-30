@@ -22,6 +22,12 @@ library(raincloudplots)
 library(ggdist)
 ```
 
+::: {.callout-important appearance="simple"}
+## Under review
+
+This chapter is under review, so its text, data, and graphs may change.
+:::
+
 ::: {.callout-tip collapse="true" appearance="simple"}
 ## Theme: `theme_shoes()`
 
@@ -128,9 +134,9 @@ ggp2_raincloud_x <- ggp2_raincloud +
         labels = c("1990", "1992"),
         limits = c(0, 3))
 ggp2_raincloud_x +
-    labs(title = "L.A. Gear",
-        caption = "Simulated data",
-        subtitle = "100 stores, one month in each year",
+    labs(title = "L.A. Gear sales fell by half",
+        caption = "Simulated data. 95% interval for 1992 / 1990: 0.47 to 0.54",
+        subtitle = "The same 100 stores, one month in each year",
          x = NULL, y = "Pairs sold in one month")
 ```
 
@@ -180,9 +186,15 @@ library(dplyr) # <2>
 1. For `rnorm_multi()`
 2. For `tibble()` and data manipulation
 
+### EVENT {.unnumbered .fm-label}
+
+[L.A. Gear](https://en.wikipedia.org/wiki/LA_Gear) cared more about fashion than sports, and in 1990 only Nike and Reebok sold more athletic shoes. Two years later the fad was over: [sales fell from \$818.8 million in 1990 to \$430.2 million in 1992](https://www.fundinguniverse.com/company-histories/l-a-gear-inc-history/), a drop of almost half.
+
+That drop is for the whole company. One store could have done better or worse. What happened to L.A. Gear sales at a typical store?
+
 ### DATA {.unnumbered .fm-label}
 
-[L.A. Gear](https://en.wikipedia.org/wiki/LA_Gear) cared more about fashion than sports, and in 1990 only Nike and Reebok sold more athletic shoes. Two years later the fad was over: [sales fell from \$818.8 million in 1990 to \$430.2 million in 1992](https://www.fundinguniverse.com/company-histories/l-a-gear-inc-history/), a drop of almost half. We'll simulate how many pairs of L.A. Gear shoes 100 stores sold in one month of 1990, and how many the same stores sold in one month of 1992.
+The sales figures above are in dollars, so we'll assume the number of pairs fell by about half, too. We'll simulate how many pairs of L.A. Gear shoes 100 stores sold in one month of 1990, and how many the same stores sold in one month of 1992.
 
 `faux::rnorm_multi()` draws two correlated columns from a normal distribution: the log of the 1990 pairs (centered on 40 pairs) and the log of the 1992 pairs (centered on 20 pairs). The correlation (`r`) of 0.7 means a store that sold a lot of L.A. Gear in 1990 tends to outsell the other stores in 1992, too. `exp()` turns the logs back into pairs of shoes.
 
@@ -257,7 +269,29 @@ lagear_stores |>
             correlation = cor(log(pairs_1990), log(pairs_1992)))
 ```
 
+That's our first answer: the typical store sold about half as many pairs in 1992 as it did in 1990.
+
 ### DRAW IT {.unnumbered .fm-step}
+
+Here are the first five stores as pairs of bars, one bar for each year.
+
+```{r}
+#| label: pictorial_raincloud
+#| code-fold: show
+#| eval: true
+#| echo: true
+lagear_stores |>
+  slice_head(n = 5) |>
+  tidyr::pivot_longer(cols = c(pairs_1990, pairs_1992),
+    names_to = "year", values_to = "pairs",
+    names_prefix = "pairs_") |>
+  ggplot(aes(x = factor(store_id), y = pairs, fill = year)) +
+  geom_col(position = "dodge") +
+  scale_fill_manual(values = c("#B8F01E", "#FF6F1F")) +
+  labs(x = "Store", y = "Pairs sold in one month", fill = "Year")
+```
+
+For our question, we compare the two bars inside each pair. The rest of the chapter does the same thing with 100 stores, so each pair of bars becomes a single point.
 
 The graph below plots each store's two years against each other on log scales. The solid line is "no change" (1992 = 1990), and the dashed line is "half as many" (1992 = half of 1990). The points cluster around the dashed line, and they fall along a band rather than a blob because of the correlation.
 
@@ -286,6 +320,8 @@ ggplot(lagear_stores, aes(x = pairs_1990, y = pairs_1992)) +
   theme(legend.position = "top")
 ```
 
+A point on the dashed line is a store that sold exactly half as many pairs. Most stores are close to it, and only a couple sit above the solid line.
+
 ### NAME IT {.unnumbered .fm-step}
 
 The two logs come from a [bivariate normal distribution](https://en.wikipedia.org/wiki/Multivariate_normal_distribution), which makes each year [log normal](https://en.wikipedia.org/wiki/Log-normal_distribution) when we count pairs of shoes:
@@ -294,7 +330,133 @@ $$
 \begin{pmatrix} \log(\text{1990}) \\ \log(\text{1992}) \end{pmatrix} \sim \text{Normal}\left(\begin{pmatrix} \log 40 \\ \log 20 \end{pmatrix}, \; \sigma = 0.5, \; \rho = 0.7\right)
 $$
 
-The difference between the two logs is the log of the ratio, $\log(\text{1992} / \text{1990})$. It's centered on $\log(20 / 40) = \log(0.5)$ (half as many), and its standard deviation is $\sigma\sqrt{2(1 - \rho)} = 0.5\sqrt{0.6} \approx 0.39$. The correlation shrinks that spread: if the two years were independent ($\rho = 0$), the spread would be $0.5\sqrt{2} \approx 0.71$, and we'd expect about 16 percent of the stores to sell more in 1992 instead of 4 percent. That's why paired data (and raincloud plots that connect the pairs) can measure a change more precisely than two separate clouds. Try changing `r` to `0` in `rnorm_multi()` and the band of points spreads into a cloud.
+The difference between the two logs is the log of the ratio, $\log(\text{1992} / \text{1990})$. It's centered on $\log(20 / 40) = \log(0.5)$ (half as many), and its standard deviation is $\sigma\sqrt{2(1 - \rho)} = 0.5\sqrt{0.6} \approx 0.39$. The correlation shrinks that spread: if the two years were independent ($\rho = 0$), the spread would be $0.5\sqrt{2} \approx 0.71$, and we'd expect about 16 percent of the stores to sell more in 1992 instead of 4 percent. That's why paired data (and raincloud plots that connect the pairs) can measure a change more precisely than two separate clouds.
+
+### CHANGE IT {.unnumbered .fm-step}
+
+So far a busy store in 1990 is usually a busy store in 1992. Now we'll break that link by setting `r` to `0`. Each year keeps the same center and spread, but a store's 1990 sales tell us nothing about its 1992 sales.
+
+```{r}
+#| label: change_data_raincloud
+#| code-fold: show
+#| eval: true
+#| echo: true
+set.seed(1993)
+lagear_shuffled <- faux::rnorm_multi(n = 100,
+    mu = c(log(40), log(20)), sd = 0.5,
+    r = 0, # <1>
+    varnames = c("log_1990", "log_1992")) |>
+  as_tibble() |>
+  mutate(
+    pairs_1990 = round(exp(log_1990)),
+    pairs_1992 = round(exp(log_1992)))
+lagear_shuffled |>
+  summarise(median_1990 = median(pairs_1990),
+            median_1992 = median(pairs_1992),
+            median_ratio = median(pairs_1992 / pairs_1990),
+            share_fell = mean(pairs_1992 < pairs_1990))
+```
+1. The only change
+
+Below are rainclouds for both versions, with a line connecting each store's two years.
+
+```{r}
+#| label: change_graph_raincloud
+#| code-fold: show
+#| eval: true
+#| echo: true
+#| layout-ncol: 2
+#| warning: false
+#| message: false
+draw_clouds <- function(stores, title) { # <1>
+  raincloudplots::raincloud_1x1_repmes(
+    data_1x1 = raincloudplots::data_1x1(
+      array_1 = stores$pairs_1990, array_2 = stores$pairs_1992,
+      jit_distance = 0.2, jit_seed = 2736),
+    colors = c("#B8F01E", "#FF6F1F"), fills = c("#B8F01E", "#FF6F1F"),
+    line_color = "#EEEBE4", line_alpha = 0.3, size = 0.8, alpha = 3/4) +
+    scale_x_continuous(breaks = c(1, 2), labels = c("1990", "1992"),
+      limits = c(0, 3)) +
+    coord_cartesian(ylim = c(0, 180)) +
+    labs(title = title, x = NULL, y = "Pairs sold in one month")
+}
+draw_clouds(lagear_stores, "r = 0.7")
+draw_clouds(lagear_shuffled, "r = 0")
+```
+1. Same code for both versions, so the only difference is the data
+
+```{r}
+#| label: change_numbers_raincloud
+#| include: false
+rose <- sum(lagear_stores$pairs_1992 > lagear_stores$pairs_1990)
+rose_shuffled <- sum(lagear_shuffled$pairs_1992 > lagear_shuffled$pairs_1990)
+```
+
+The clouds and the boxes look much the same. The lines don't. On the left, most of them slope down together. On the right, they cross in every direction, and `r rose_shuffled` stores sold more in 1992 instead of `r rose`.
+
+The typical store still lost about half of its sales, so our answer holds. But if you owned one of these stores, the graph on the right gives you a lot less to go on. Without the lines, you'd never know the difference.
+
+### CHECK IT {.unnumbered .fm-step}
+
+Go back to the original 100 stores. The 1992 cloud is lower, so we might write "L.A. Gear sales fell by half." The company's dollars fell by about half, and we built that into the simulation. Do our 100 stores support it?
+
+We'll use `t.test()` on the logs, because the difference between two logs is the log of a ratio. `exp()` turns it back. The result is a 95% confidence interval for the typical ratio: the range of true ratios that fit the data reasonably well. We'll run it twice, with and without the pairs.
+
+```{r}
+#| label: check_interval_raincloud
+#| code-fold: show
+#| eval: true
+#| echo: true
+log_1990 <- log(lagear_stores$pairs_1990)
+log_1992 <- log(lagear_stores$pairs_1992)
+exp(t.test(log_1992, log_1990, paired = TRUE)$conf.int) # <1>
+exp(t.test(log_1992, log_1990)$conf.int) # <2>
+```
+1. Each store compared to itself
+2. The same numbers as two separate groups of stores
+
+```{r}
+#| label: check_numbers_raincloud
+#| include: false
+ratio <- exp(mean(log_1992 - log_1990))
+ci_paired <- exp(t.test(log_1992, log_1990, paired = TRUE)$conf.int)
+ci_apart <- exp(t.test(log_1992, log_1990)$conf.int)
+```
+
+A typical store's 1992 sales were `r round(ratio * 100)`% of its 1990 sales. As a ratio that's `r sprintf('%.2f', ratio)`, with an interval from `r round(ci_paired[1], 2)` to `r round(ci_paired[2], 2)`. Half (0.50) is inside it, and "no change" (1) is nowhere near it. The claim holds up.
+
+Without the pairs, the interval stretches from `r round(ci_apart[1], 2)` to `r round(ci_apart[2], 2)`. The stores and the sales are the same. We only gave up knowing which 1992 number goes with which 1990 number. If you measure the same thing twice, keep track of the pairs.
+
+```{r}
+#| label: check_graph_raincloud
+#| code-fold: show
+#| eval: true
+#| echo: true
+#| warning: false
+#| message: false
+ggp2_raincloud <- raincloudplots::raincloud_1x1_repmes(
+    data_1x1 = lagear_1x1,
+    colors = (c('#B8F01E', '#FF6F1F')),
+    fills = (c('#B8F01E', '#FF6F1F')),
+    line_color = "#EEEBE4",
+    line_alpha = 0.3,
+    size = 0.8,
+    alpha = 3/4)
+ggp2_raincloud_x <- ggp2_raincloud +
+    ggplot2::scale_x_continuous(
+        breaks = c(1, 2),
+        labels = c("1990", "1992"),
+        limits = c(0, 3))
+ggp2_raincloud_x +
+    ggplot2::labs(
+        title = "L.A. Gear sales fell by half",
+        caption = "Simulated data. 95% interval for 1992 / 1990: 0.47 to 0.54",
+        subtitle = "The same 100 stores, one month in each year",
+        x = NULL,
+        y = "Pairs sold in one month")
+```
+
+"L.A. Gear" names the brand. This title says what happened to it, and the lines show it happened at nearly every store.
 
 
 ## Grammar (`raincloudplots`)
@@ -335,9 +497,9 @@ ggp2_raincloud_x <- ggp2_raincloud +
         limits = c(0, 3))
 ggp2_raincloud_x +
     ggplot2::labs(
-        title = "L.A. Gear",
-        caption = "Simulated data",
-        subtitle = "100 stores, one month in each year",
+        title = "L.A. Gear sales fell by half",
+        caption = "Simulated data. 95% interval for 1992 / 1990: 0.47 to 0.54",
+        subtitle = "The same 100 stores, one month in each year",
         x = NULL,
         y = "Pairs sold in one month")
 ```
@@ -370,9 +532,9 @@ ggp2_raincloud_x <- ggp2_raincloud +
         limits = c(0, 3))
 ggp2_raincloud_x +
     ggplot2::labs(
-        title = "L.A. Gear",
-        caption = "Simulated data",
-        subtitle = "100 stores, one month in each year",
+        title = "L.A. Gear sales fell by half",
+        caption = "Simulated data. 95% interval for 1992 / 1990: 0.47 to 0.54",
+        subtitle = "The same 100 stores, one month in each year",
          x = NULL,
         y = "Pairs sold in one month")
 ```

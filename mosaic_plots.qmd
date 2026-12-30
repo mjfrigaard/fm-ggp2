@@ -22,6 +22,12 @@ ggplot2::theme_set(ggrewindr::theme_movies("titanic", mode = "light",
     base_size = 12))
 ```
 
+::: {.callout-important appearance="simple"}
+## Under review
+
+This chapter is under review, so its text, data, and graphs may change.
+:::
+
 ::: {.callout-tip collapse="true" appearance="simple"}
 ## Theme: `theme_movies("titanic")`
 
@@ -62,21 +68,21 @@ titanic_fans <- tibble(
     age_group = factor(age_group, levels = c("Teen", "Adult")),
     viewings = factor(viewings, levels = c("Once", "Twice", "3+ times")),
     soundtrack = factor(soundtrack, levels = c("No", "Yes")))
-labs_mosaic <- labs(
-      title = "Titanic",
-      caption = "Simulated data",
-      subtitle = "500 moviegoers in 1998",
+labs_mosaic_check <- labs(
+      title = "1 in 3 teens saw it 3+ times",
+      subtitle = "500 Titanic moviegoers in 1998. For adults, it was 1 in 12",
+      caption = "Simulated data. 95% interval for the gap: 18 to 33 points",
       fill = "Age group")
-ggp2_mosaic <- ggplot(data = titanic_fans) +
+ggp2_mosaic_check <- ggplot(data = titanic_fans) +
    ggmosaic::geom_mosaic(mapping =
           aes(x = product(viewings, age_group),
               fill = age_group)) +
     scale_x_productlist("Age group") +
     scale_y_productlist("Times seen in theaters") +
     theme(legend.position = "bottom",
-          panel.grid.major = element_blank())
-ggp2_mosaic +
-    labs_mosaic
+          panel.grid.major = element_blank()) +
+    labs_mosaic_check
+ggp2_mosaic_check
 ```
 
 ::: {.fm-req-title}
@@ -119,11 +125,15 @@ library(dplyr) # <2>
 1. Install from GitHub with `pak::pak("haleyjeppson/ggmosaic")`
 2. For `tibble()` and data manipulation
 
-
-
-### DATA {.unnumbered .fm-label}
+### EVENT {.unnumbered .fm-label}
 
 *Titanic* (1997) stayed in theaters for months, and plenty of fans (especially teenagers) went back to see it again and again.
+
+The movie was number one for [15 weeks in a row](https://en.wikipedia.org/wiki/Titanic_(1997_film)). 20th Century Fox estimated that 7% of American teenage girls had already seen it twice by its fifth week.
+
+Did teens go back to see *Titanic* more often than adults did?
+
+### DATA {.unnumbered .fm-label}
 
 We'll simulate 500 moviegoers in three linked steps. First, `sample()` decides each fan's `age_group`. Next, each age group gets its own chances of seeing the movie once, twice, or three or more times (`viewings`). Finally, the more times a fan saw the movie, the more likely they were to buy the soundtrack (`soundtrack`). For each fan, `runif()` draws a number between 0 and 1 and compares it to the chance for that fan's number of viewings.
 
@@ -199,7 +209,29 @@ titanic_fans |>
 
 Teens split almost evenly across one, two, and three or more viewings, while about two thirds of adults saw the movie once.
 
+So far, the answer to our question looks like yes.
+
 ### DRAW IT {.unnumbered .fm-step}
+
+A bar model gives each age group its own bar, split by viewings. The teen bar is shorter because there are fewer teens in the survey.
+
+```{r}
+#| label: pictorial_mosaic
+#| code-fold: show
+#| eval: true
+#| echo: true
+#| fig-asp: 0.45
+titanic_fans |>
+  count(age_group, viewings) |>
+  ggplot(aes(x = n, y = fct_rev(age_group), fill = viewings)) +
+  geom_col(position = position_stack(reverse = TRUE), color = "white") +
+  geom_text(aes(label = n), color = "white",
+    position = position_stack(vjust = 0.5, reverse = TRUE)) +
+  labs(x = "Fans", y = NULL, fill = "Viewings") +
+  theme(legend.position = "bottom")
+```
+
+A mosaic plot stands these two bars up and stretches them to the same height. The number of fans in each group becomes the width of its column.
 
 The mosaic plot below draws the table above. The width of each column is the share of fans in that age group (adults take up more width because there are more of them). The height of each tile is the share of that age group with each number of viewings.
 
@@ -230,6 +262,8 @@ titanic_fans |>
   theme(legend.position = "bottom", panel.grid.major = element_blank())
 ```
 
+If the answer to our question were no, our survey would look like the shuffled mosaic. It doesn't.
+
 ### NAME IT {.unnumbered .fm-step}
 
 Each tile's area is a [joint probability](https://en.wikipedia.org/wiki/Joint_probability_distribution), which we can split into a width times a height:
@@ -241,6 +275,8 @@ $$
 The simulation sets the widths with $P(\text{Teen}) = 0.4$ and $P(\text{Adult}) = 0.6$, and the heights with a different [conditional distribution](https://en.wikipedia.org/wiki/Conditional_probability_distribution) for each age group: $(0.35, 0.35, 0.30)$ for teens and $(0.70, 0.22, 0.08)$ for adults. A sample lands near these numbers, not on them: 37 percent of our 500 fans are teens.
 
 When two variables are [independent](https://en.wikipedia.org/wiki/Independence_(probability_theory)), $P(\text{viewings} \mid \text{age}) = P(\text{viewings})$, so every column has the same heights. That's what the shuffled mosaic shows. The more the tiles in one column are out of line with the tiles in the next, the stronger the relationship. Try giving adults the same viewing probabilities as teens and the first mosaic will look like the second.
+
+Our question is about $P(\text{viewings} \mid \text{age})$. That means we should compare the heights of the tiles, not their areas.
 
 ### CHANGE IT {.unnumbered .fm-step}
 
@@ -316,6 +352,83 @@ The teen column is now a thin strip on the left. Its tiles are as far out of lin
 
 But a tile's area follows the size of its group, so a strong pattern in a small group shrinks to a sliver. I've found it's worth reading the column widths before reading the heights. A narrow column can hide the biggest difference in the graph, so report its counts next to the mosaic.
 
+The answer to our question is the same at the matinee. It's only harder to see.
+
+### CHECK IT {.unnumbered .fm-step}
+
+Go back to the first 500 fans. The teen tile for three or more viewings is bigger than the adult tile, so it's tempting to write "Most of the fans who kept going back were teens."
+
+That claim compares the areas of two tiles, so it depends on the widths of the columns as well as the heights. `prop.test()` takes a count (`x`) and a total (`n`), and returns a 95% confidence interval: the range of true shares that fit the data reasonably well. We'll check the claim in both surveys, since the matinee has the same viewing chances but far fewer teens.
+
+```{r}
+#| label: check_interval_mosaic
+#| code-fold: show
+#| eval: true
+#| echo: true
+repeat_first <- tapply(titanic_fans$viewings == "3+ times",
+  titanic_fans$age_group, sum) # <1>
+repeat_matinee <- tapply(matinee_fans$viewings == "3+ times",
+  matinee_fans$age_group, sum)
+prop.test(x = repeat_first["Teen"], n = sum(repeat_first),
+  correct = FALSE)$conf.int # <2>
+prop.test(x = repeat_matinee["Teen"], n = sum(repeat_matinee),
+  correct = FALSE)$conf.int # <3>
+```
+1. Teens and adults who saw it three or more times
+2. Teens' share of them in the first survey
+3. Teens' share of them at the matinee
+
+```{r}
+#| label: check_numbers_mosaic
+#| include: false
+pct <- function(x) paste0(round(100 * x), "%")
+ci_first <- prop.test(repeat_first["Teen"], sum(repeat_first), correct = FALSE)$conf.int
+ci_matinee <- prop.test(repeat_matinee["Teen"], sum(repeat_matinee), correct = FALSE)$conf.int
+ages <- table(titanic_fans$age_group)
+teen_height <- repeat_first[["Teen"]] / ages[["Teen"]]
+adult_height <- repeat_first[["Adult"]] / ages[["Adult"]]
+ci_gap <- prop.test(repeat_first, ages, correct = FALSE)$conf.int
+```
+
+In the first survey, `r pct(repeat_first[["Teen"]] / sum(repeat_first))` of the repeat fans were teens, with an interval from `r pct(ci_first[1])` to `r pct(ci_first[2])`. All of it is above 50%, so "most" holds. At the matinee, it's `r pct(repeat_matinee[["Teen"]] / sum(repeat_matinee))`, from `r pct(ci_matinee[1])` to `r pct(ci_matinee[2])`. The same claim is wrong there, and nothing about teens changed except how many of them were in the theater.
+
+The heights are a better headline, because they don't depend on who showed up. They're also what our question asks about. In the first survey, `r pct(teen_height)` of teens saw the movie three or more times, compared to `r pct(adult_height)` of adults. Giving `prop.test()` both groups' counts and totals returns an interval for the gap between them:
+
+```{r}
+#| label: check_gap_mosaic
+#| code-fold: show
+#| eval: true
+#| echo: true
+prop.test(x = repeat_first, n = table(titanic_fans$age_group),
+  correct = FALSE)$conf.int
+```
+
+The gap is somewhere from `r round(100 * ci_gap[1])` to `r round(100 * ci_gap[2])` percentage points. It leaves out 0, so yes, teens went back more often. It also includes the 22 points we set (30% minus 8%). That's what we'll put in the title.
+
+```{r}
+#| label: check_graph_mosaic
+#| code-fold: show
+#| eval: true
+#| echo: true
+labs_mosaic_check <- labs(
+      title = "1 in 3 teens saw it 3+ times",
+      subtitle = "500 Titanic moviegoers in 1998. For adults, it was 1 in 12",
+      caption = "Simulated data. 95% interval for the gap: 18 to 33 points",
+      fill = "Age group")
+ggp2_mosaic_check <- ggplot(data = titanic_fans) +
+   ggmosaic::geom_mosaic(mapping =
+          aes(x = product(viewings, age_group),
+              fill = age_group)) +
+    scale_x_productlist("Age group") +
+    scale_y_productlist("Times seen in theaters") +
+    theme(legend.position = "bottom",
+          panel.grid.major = element_blank()) +
+    labs_mosaic_check
+ggp2_mosaic_check
+```
+
+A title like "Titanic" only names the topic. This one tells readers to look at the heights. "1 in 3 teens" and "1 in 3 fans who kept going back" sound alike, but they're different shares, so check which group comes after the "in."
+
 
 ## Grammar
 
@@ -343,21 +456,21 @@ But a tile's area follows the size of its group, so a strong pattern in a small 
 #| message: false
 #| out-height: '100%'
 #| out-width: '100%'
-labs_mosaic <- labs(
-      title = "Titanic",
-      caption = "Simulated data",
-      subtitle = "500 moviegoers in 1998",
+labs_mosaic_check <- labs(
+      title = "1 in 3 teens saw it 3+ times",
+      subtitle = "500 Titanic moviegoers in 1998. For adults, it was 1 in 12",
+      caption = "Simulated data. 95% interval for the gap: 18 to 33 points",
       fill = "Age group")
-ggp2_mosaic <- ggplot(data = titanic_fans) +
+ggp2_mosaic_check <- ggplot(data = titanic_fans) +
    ggmosaic::geom_mosaic(mapping =
           aes(x = product(viewings, age_group),
               fill = age_group)) +
     scale_x_productlist("Age group") +
     scale_y_productlist("Times seen in theaters") +
     theme(legend.position = "bottom",
-          panel.grid.major = element_blank())
-ggp2_mosaic +
-    labs_mosaic
+          panel.grid.major = element_blank()) +
+    labs_mosaic_check
+ggp2_mosaic_check
 ```
 
 
@@ -373,21 +486,7 @@ ggp2_mosaic +
 #| out-height: '100%'
 #| out-width: '100%'
 #| layout-nrow: 1
-labs_mosaic <- labs(
-      title = "Titanic",
-      caption = "Simulated data",
-      subtitle = "500 moviegoers in 1998",
-      fill = "Age group")
-ggp2_mosaic <- ggplot(data = titanic_fans) +
-   ggmosaic::geom_mosaic(mapping =
-          aes(x = product(viewings, age_group),
-              fill = age_group)) +
-    scale_x_productlist("Age group") +
-    scale_y_productlist("Times seen in theaters") +
-    theme(legend.position = "bottom",
-          panel.grid.major = element_blank())
-ggp2_mosaic +
-    labs_mosaic
+ggp2_mosaic_check
 ```
 
 ### Details

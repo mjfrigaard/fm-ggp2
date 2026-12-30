@@ -20,6 +20,12 @@ ggplot2::theme_set(ggrewindr::theme_tech("walkman",
     base_size = 15))
 ```
 
+::: {.callout-important appearance="simple"}
+## Under review
+
+This chapter is under review, so its text, data, and graphs may change.
+:::
+
 ::: {.callout-tip collapse="true" appearance="simple"}
 ## Theme: `theme_tech("walkman")`
 
@@ -69,24 +75,24 @@ walkman_tests <- faux::sim_design(
 walkman_clev_dots <- walkman_tests |>
   group_by(battery, model) |>
   summarise(med_hours = median(hours), .groups = "drop")
-labs_clev_dots <- labs(
-    title = "Sony Walkman battery tests",
-    caption = "Simulated data",
-    subtitle = "Alkaline and rechargeable batteries",
+labs_clev_dots_check <- labs(
+    title = "Alkaline lasted longer in all three Walkmans",
+    subtitle = "Smallest gap: 2.5 hours, in the WM-2",
+    caption = "Simulated data. 95% interval for the smallest gap: 1.1 to 4.6 hours",
     x = "Median battery life (hours)",
     y = "Model",
     color = "Battery")
 
-ggp2_clev_dots <- ggplot(data = walkman_clev_dots,
+ggp2_clev_dots_check <- ggplot(data = walkman_clev_dots,
                 mapping = aes(x = med_hours, 
                               y = fct_rev(model))) +
                 geom_line(aes(group = model), 
                     linewidth = 0.75) + 
                 geom_point(aes(color = battery), 
-                    size = 2.25) 
+                    size = 2.25) +
+                labs_clev_dots_check
 
-ggp2_clev_dots +
-    labs_clev_dots
+ggp2_clev_dots_check
 ```
 
 ::::
@@ -121,7 +127,7 @@ library(forcats) # <3>
 2. For data manipulation
 3. For `fct_rev()`
 
-### DATA {.unnumbered .fm-step}
+### EVENT {.unnumbered .fm-step}
 
 If you were in high school in the 90s, your [Sony Walkman](https://en.wikipedia.org/wiki/Walkman) went everywhere. I am not referring to the [Discman](https://en.wikipedia.org/wiki/Discman); I'm talking about the yellow cassette player: 
 
@@ -140,6 +146,10 @@ Unfortunately, all that rewinding and fast-forwarding meant the batteries never 
 Rechargeable AA batteries weren't new in the 90s, but the good ones were. [Nickel cadmium](https://en.wikipedia.org/wiki/Nickel%E2%80%93cadmium_battery) (NiCd) cells had been sold since the 1960s, and they had real drawbacks. Each cell put out 1.2 volts instead of the 1.5 volts from an alkaline cell. A full charge also held much less energy, often half or less of what a fresh alkaline held.
 
 [Nickel metal hydride](https://en.wikipedia.org/wiki/Nickel%E2%80%93metal_hydride_battery) (NiMH) cells reached stores around 1990 and held more charge. Both types cost more up front, and you had to buy a charger. In a Walkman, that meant fewer hours of music per set of batteries.
+
+How many more hours of music did you get from alkaline batteries, and did it depend on which Walkman you had?
+
+### DATA {.unnumbered .fm-step}
 
 We'll simulate a battery test: 20 tapes played until the batteries died for each combination of three Walkman models and two battery types.
 
@@ -236,6 +246,8 @@ walkman_clev_dots |>
 
 Alkaline batteries last longer in every model, and the gap grows from about 2.5 hours in the WM-2 to about 5 hours in the Mega Bass.
 
+So in these tests, the answer does seem to depend on the Walkman.
+
 ### DRAW IT {.unnumbered .fm-step}
 
 The graph below puts all 120 tests behind the dots. Each small point is one test, and the big dots are the medians. The medians sit in the middle of their clouds of tests, and the lines connect the two medians for each model.
@@ -255,6 +267,8 @@ ggplot(data = walkman_clev_dots,
   labs(x = "Battery life (hours)", y = "Model", color = "Battery")
 ```
 
+Each line is an answer to our question for one Walkman. Its length is the extra hours of music from alkaline batteries.
+
 ### NAME IT {.unnumbered .fm-step}
 
 `sim_design()` draws every test from a [normal distribution](https://en.wikipedia.org/wiki/Normal_distribution) with the mean for its model and battery type:
@@ -264,6 +278,8 @@ $$
 $$
 
 The line in each row estimates the difference between two of these means, $\mu_{\text{alkaline}} - \mu_{\text{rechargeable}}$, which we set to 3, 4, and 5 hours. Each median is built from only 20 tests, so it wobbles. For a normal distribution, the median of $n$ values has a standard error of about $1.25\,\sigma / \sqrt{n} = 1.25 \times 2 / \sqrt{20} \approx 0.56$ hours. The difference between two medians wobbles by about $\sqrt{2} \times 0.56 \approx 0.8$ hours. That's why the WM-2 gap came out at about 2.5 hours instead of 3. Try raising `n` in `sim_design()` and the gaps settle closer to 3, 4, and 5.
+
+So the real answer does depend on the Walkman, because we built the tests that way. We still have to find out if 20 tests per battery are enough to show it.
 
 ### CHANGE IT {.unnumbered .fm-step}
 
@@ -323,6 +339,87 @@ The Sports line is about as long as the WM-2 line (`r round(abs(flip_sports$Alka
 
 I've found this is the easiest thing to miss in a Cleveland dot plot. Before comparing line lengths, check which color sits on the right in each row. If the order flips in one row, that row is telling a different story than the others.
 
+With these batteries, the answer to our question depends on the Walkman completely. You'd buy alkaline for two of them and rechargeable for the Sports.
+
+### CHECK IT {.unnumbered .fm-step}
+
+Go back to the original tests, where alkaline wins in every row. The Mega Bass line is about twice as long as the WM-2 line, so it's tempting to write "Alkaline's lead doubled in the Mega Bass."
+
+That claim compares two gaps, and each gap comes from two medians of 20 tests. To see how much the gaps wobble, we'll use a bootstrap: draw 20 tests from each group with replacement, recalculate the gap, and repeat 5,000 times. The middle 95% of the results is our interval.
+
+```{r}
+#| label: check_interval_clev_dots
+#| code-fold: show
+#| eval: true
+#| echo: true
+boot_gap <- function(name) {
+  tests <- filter(walkman_tests, model == name)
+  alkaline <- tests$hours[tests$battery == "Alkaline"]
+  rechargeable <- tests$hours[tests$battery == "Rechargeable"]
+  replicate(5000, median(sample(alkaline, replace = TRUE)) - # <2>
+    median(sample(rechargeable, replace = TRUE)))
+}
+set.seed(1979) # <1>
+boot_wm2 <- boot_gap("WM2")
+boot_mega <- boot_gap("MegaBass")
+quantile(boot_wm2, c(0.025, 0.975)) # <3>
+quantile(boot_mega, c(0.025, 0.975)) # <4>
+quantile(boot_mega / boot_wm2, c(0.025, 0.975)) # <5>
+```
+1. Same resamples every time the code runs
+2. Resample both batteries and subtract the medians, 5,000 times
+3. The gap in the WM-2
+4. The gap in the Mega Bass
+5. How many times larger the Mega Bass gap is
+
+```{r}
+#| label: check_numbers_clev_dots
+#| include: false
+gaps <- walkman_clev_dots |>
+  tidyr::pivot_wider(names_from = battery, values_from = med_hours) |>
+  mutate(gap = Alkaline - Rechargeable)
+gap_wm2 <- gaps$gap[gaps$model == "WM-2"]
+gap_mega <- gaps$gap[gaps$model == "WM-EX194 Mega Bass"]
+ci_wm2 <- quantile(boot_wm2, c(0.025, 0.975))
+ci_mega <- quantile(boot_mega, c(0.025, 0.975))
+ci_ratio <- quantile(boot_mega / boot_wm2, c(0.025, 0.975))
+```
+
+The Mega Bass gap (`r round(gap_mega, 1)` hours) is `r round(gap_mega / gap_wm2, 1)` times the WM-2 gap (`r round(gap_wm2, 1)` hours), but the interval runs from `r round(ci_ratio[1], 1)` to `r round(ci_ratio[2], 1)` times. So the gap might have barely grown, or it might have more than quadrupled. "Doubled" is only one of many answers that fit. The true gaps we set were 3 and 5 hours, or about 1.7 times.
+
+Comparing two line lengths is harder than reading one. Each line has its own wobble, and dividing one by the other combines them.
+
+Each gap holds up by itself. The WM-2 interval runs from `r round(ci_wm2[1], 1)` to `r round(ci_wm2[2], 1)` hours, and the Mega Bass interval runs from `r round(ci_mega[1], 1)` to `r round(ci_mega[2], 1)`. The Sports gap sits between them, and its interval leaves out 0 too. So we can say which battery lasted longer, and report the smallest gap to be careful.
+
+That answers the first half of our question. For the second half (how much it depends on the Walkman), we'd need more tests.
+
+```{r}
+#| label: check_graph_clev_dots
+#| code-fold: show
+#| eval: true
+#| echo: true
+labs_clev_dots_check <- labs(
+    title = "Alkaline lasted longer in all three Walkmans",
+    subtitle = "Smallest gap: 2.5 hours, in the WM-2",
+    caption = "Simulated data. 95% interval for the smallest gap: 1.1 to 4.6 hours",
+    x = "Median battery life (hours)",
+    y = "Model",
+    color = "Battery")
+
+ggp2_clev_dots_check <- ggplot(data = walkman_clev_dots,
+                mapping = aes(x = med_hours, 
+                              y = fct_rev(model))) +
+                geom_line(aes(group = model), 
+                    linewidth = 0.75) + 
+                geom_point(aes(color = battery), 
+                    size = 2.25) +
+                labs_clev_dots_check
+
+ggp2_clev_dots_check
+```
+
+A title like "Sony Walkman battery tests" only names the topic. This one gives the pattern every row shares. The order of the dots is the easy thing to see in a Cleveland dot plot, and here it's also what the data supports best.
+
 
 ## Grammar
 
@@ -345,24 +442,24 @@ I've found this is the easiest thing to miss in a Cleveland dot plot. Before com
 #| echo: true 
 #| warning: false
 #| message: false
-labs_clev_dots <- labs(
-    title = "Sony Walkman battery tests",
-    caption = "Simulated data",
-    subtitle = "Alkaline and rechargeable batteries",
+labs_clev_dots_check <- labs(
+    title = "Alkaline lasted longer in all three Walkmans",
+    subtitle = "Smallest gap: 2.5 hours, in the WM-2",
+    caption = "Simulated data. 95% interval for the smallest gap: 1.1 to 4.6 hours",
     x = "Median battery life (hours)",
     y = "Model",
     color = "Battery")
 
-ggp2_clev_dots <- ggplot(data = walkman_clev_dots,
+ggp2_clev_dots_check <- ggplot(data = walkman_clev_dots,
                 mapping = aes(x = med_hours, 
                               y = fct_rev(model))) +
                 geom_line(aes(group = model), 
                     linewidth = 0.75) + 
                 geom_point(aes(color = battery), 
-                    size = 2.25) 
+                    size = 2.25) +
+                labs_clev_dots_check
 
-ggp2_clev_dots +
-    labs_clev_dots
+ggp2_clev_dots_check
 ```
 
 
@@ -376,24 +473,7 @@ ggp2_clev_dots +
 #| warning: false
 #| message: false
 #| layout-nrow: 1
-labs_clev_dots <- labs(
-    title = "Sony Walkman battery tests",
-    caption = "Simulated data",
-    subtitle = "Alkaline and rechargeable batteries",
-    x = "Median battery life (hours)",
-    y = "Model",
-    color = "Battery")
-
-ggp2_clev_dots <- ggplot(data = walkman_clev_dots,
-                mapping = aes(x = med_hours, 
-                              y = fct_rev(model))) +
-                geom_line(aes(group = model), 
-                    linewidth = 0.75) + 
-                geom_point(aes(color = battery), 
-                    size = 2.25) 
-
-ggp2_clev_dots +
-    labs_clev_dots
+ggp2_clev_dots_check
 ```
 
 ## More info

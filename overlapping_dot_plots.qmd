@@ -20,6 +20,12 @@ ggplot2::theme_set(ggrewindr::theme_media("goosebumps",
     base_size = 15))
 ```
 
+::: {.callout-important appearance="simple"}
+## Under review
+
+This chapter is under review, so its text, data, and graphs may change.
+:::
+
 ::: {.callout-tip collapse="true" appearance="simple"}
 ## Theme: `theme_media("goosebumps")`
 
@@ -49,13 +55,13 @@ goosebumps_readers <- tibble(
            levels = c("3rd grade", "4th grade", "5th grade")),
          books_read = rpois(n(), lambda = c(`3rd grade` = 3, `4th grade` = 6,
                                             `5th grade` = 9)[as.character(grade)]))
-labs_ovrlp_dotplot <- labs(
-  title = "Goosebumps books read",
-  caption = "Simulated data",
-  subtitle = "40 students in each grade, one school year",
+labs_ovrlp_dotplot_check <- labs(
+  title = "5th graders read about 6 more books",
+  subtitle = "Goosebumps books read in one school year,\n5th graders compared with 3rd graders",
+  caption = "Simulated data. 95% interval: 5.3 to 7.6 more books",
   x = "Books read",
   fill = "Grade")
-ggp2_ovrlp_dotplot <- ggplot(data = goosebumps_readers,
+ggp2_ovrlp_dotplot_check <- ggplot(data = goosebumps_readers,
     aes(x = books_read,
         fill = grade)) +
   geom_dotplot(
@@ -64,9 +70,9 @@ ggp2_ovrlp_dotplot <- ggplot(data = goosebumps_readers,
     dotsize = 0.4,
     binpositions = "all",
     stackgroups = TRUE) +
-  scale_y_continuous(NULL, breaks = NULL)
-ggp2_ovrlp_dotplot +
-  labs_ovrlp_dotplot
+  scale_y_continuous(NULL, breaks = NULL) +
+  labs_ovrlp_dotplot_check
+ggp2_ovrlp_dotplot_check
 ```
 
 ::: {.fm-req-title}
@@ -110,9 +116,17 @@ library(dplyr) # <1>
 ```
 1. For `tibble()` and data manipulation
 
+### EVENT {.unnumbered .fm-label}
+
+R.L. Stine's *Goosebumps* books were everywhere in the mid 90s. The first one, *Welcome to Dead House*, came out in July 1992. At their peak, the books [sold four million copies a month](https://encyclopedia.com/children/academic-and-educational-journals/stine-r-l-1943).
+
+Stine wrote them for [7 to 12 year olds](https://www.npr.org/2008/10/31/96332083/goosebumps-and-guffaws-in-stines-horrorland). That's a wide range. A 3rd grader is still getting used to chapter books, and a 5th grader can finish one in an afternoon. We'll assume the older kids tore through more of them.
+
+How many more *Goosebumps* books did a 5th grader read than a 3rd grader?
+
 ### DATA {.unnumbered .fm-label}
 
-R.L. Stine's *Goosebumps* books were everywhere in the mid 90s, and older kids tended to tear through more of them. We'll simulate how many Goosebumps books 40 students in each of three grades read in one school year. `rpois()` draws each student's count from a Poisson distribution with a different average (`lambda`) for each grade: 3, 6, and 9 books.
+We'll simulate how many Goosebumps books 40 students in each of three grades read in one school year. `rpois()` draws each student's count from a Poisson distribution with a different average (`lambda`) for each grade: 3, 6, and 9 books.
 
 ```{r}
 #| label: data_code_ovrlp_dot_plots
@@ -170,6 +184,8 @@ goosebumps_readers |>
             min = min(books_read), max = max(books_read))
 ```
 
+That's our first answer. The 5th graders averaged 9.3 books and the 3rd graders averaged 2.9, a difference of about 6 books.
+
 ### DRAW IT {.unnumbered .fm-step}
 
 The graph below gives each grade its own row of dot stacks (with `facet_wrap()`), and the dashed lines mark the average we gave each grade in `rpois()`. The 3rd grade stacks are tall and bunched together near three books, and the 5th grade stacks are short and spread from three books to well past a dozen.
@@ -191,6 +207,8 @@ ggplot(goosebumps_readers, aes(x = books_read, fill = grade)) +
   labs(x = "Books read")
 ```
 
+To answer our question, compare the middle of the top row to the middle of the bottom row. It's about 6 stacks to the right. The rows still overlap, though: a few 5th graders read no more than the busiest 3rd graders.
+
 ### NAME IT {.unnumbered .fm-step}
 
 Each grade's counts come from a [Poisson distribution](https://en.wikipedia.org/wiki/Poisson_distribution):
@@ -201,7 +219,104 @@ $$
 
 For a Poisson distribution, the variance equals the mean ($\lambda$), so the standard deviation is $\sqrt{\lambda}$: about 1.7 books for 3rd graders and 3 books for 5th graders. Tripling the average book count only spreads the stacks out by $\sqrt{3} \approx 1.7$ times. The gap is a little bigger in our simulated students (1.4 books for 3rd graders and 3.3 books for 5th graders, about 2.3 times), but the 5th grade stacks still aren't three times wider.
 
+The formula also gives us the true answer to our question: $9 - 3 = 6$ books.
+
 When we stack the three grades into one dot plot, the middle grade overlaps both of its neighbors. All three colors already share the stacks at 3, 4, 5, and 7 books. Try giving the three grades averages that are closer together in `rpois()` and more of the stacks will mix all three colors.
+
+### CHANGE IT {.unnumbered .fm-step}
+
+So far most students land close to their grade's average. Now suppose the 3rd grade has five superfans who read everything they can get their hands on, about 28 books each. We expect a few dots far out to the right.
+
+```{r}
+#| label: change_data_ovrlp_dot_plots
+#| code-fold: show
+#| eval: true
+#| echo: true
+set.seed(1992)
+goosebumps_fans <- goosebumps_readers
+goosebumps_fans$books_read[36:40] <- rpois(5, lambda = 28) # <1>
+goosebumps_fans |>
+  group_by(grade) |>
+  summarise(mean = mean(books_read), median = median(books_read))
+```
+1. The last five 3rd graders are superfans
+
+```{r}
+#| label: change_graph_ovrlp_dot_plots
+#| code-fold: show
+#| eval: true
+#| echo: true
+#| fig-asp: 1.2
+ggplot(goosebumps_fans, aes(x = books_read, fill = grade)) +
+  geom_dotplot(method = "histodot", binwidth = 1, dotsize = 0.7,
+    show.legend = FALSE) +
+  facet_wrap(~ grade, ncol = 1) +
+  scale_y_continuous(NULL, breaks = NULL) +
+  labs(x = "Books read")
+```
+
+The 3rd grade average more than doubled, from 2.9 to 6.1 books. It's now higher than the 4th grade average. Did the 3rd graders catch up? The dots say no. Five dots moved, and the other 35 are right where they were. The median didn't move at all.
+
+So how many more books did a 5th grader read? By the averages, the gap shrank to about 3 books. By the medians, it's still 6. I've found that dot plots are great for this, because we can see every student who's pulling on the average.
+
+### CHECK IT {.unnumbered .fm-step}
+
+Back to our question and the original 120 students. The gap between the averages is about 6 books, so we might write "5th graders read 6 more books." With only 40 students in each grade, how sure can we be? `t.test()` gives a 95% confidence interval for the difference between two averages: the range of true differences that fit the data reasonably well. We'll run it on both versions of the data.
+
+```{r}
+#| label: check_interval_ovrlp_dot_plots
+#| code-fold: show
+#| eval: true
+#| echo: true
+books <- split(goosebumps_readers$books_read, goosebumps_readers$grade)
+books_fans <- split(goosebumps_fans$books_read, goosebumps_fans$grade)
+t.test(books$`5th grade`, books$`3rd grade`)$conf.int # <1>
+t.test(books_fans$`5th grade`, books_fans$`3rd grade`)$conf.int # <2>
+```
+1. 5th grade minus 3rd grade, in books
+2. The same gap with five superfans in the 3rd grade
+
+```{r}
+#| label: check_numbers_ovrlp_dot_plots
+#| include: false
+ci_books <- t.test(books$`5th grade`, books$`3rd grade`)$conf.int
+ci_fans <- t.test(books_fans$`5th grade`, books_fans$`3rd grade`)$conf.int
+```
+
+In the original data, the gap is `r round(mean(books[[3]]) - mean(books[[1]]), 1)` books, with an interval from `r round(ci_books[1], 1)` to `r round(ci_books[2], 1)`. That includes the 6 books we built into `rpois()`, so the claim holds up.
+
+With the superfans, the interval runs from `r round(ci_fans[1], 1)` to `r round(ci_fans[2], 1)` books. Five students out of 120 turned a clear answer into a vague one. If we'd only seen that interval, we might have decided the grades were about the same.
+
+We'll use the original data, and add "about" to the title because the interval is wider than one book.
+
+```{r}
+#| label: check_graph_ovrlp_dot_plots
+#| code-fold: show
+#| eval: true
+#| echo: true
+#| warning: false
+#| message: false
+labs_ovrlp_dotplot_check <- labs(
+  title = "5th graders read about 6 more books",
+  subtitle = "Goosebumps books read in one school year,\n5th graders compared with 3rd graders",
+  caption = "Simulated data. 95% interval: 5.3 to 7.6 more books",
+  x = "Books read",
+  fill = "Grade")
+ggp2_ovrlp_dotplot_check <- ggplot(data = goosebumps_readers,
+    aes(x = books_read,
+        fill = grade)) +
+  geom_dotplot(
+    method = "histodot",
+    binwidth = 1,
+    dotsize = 0.4,
+    binpositions = "all",
+    stackgroups = TRUE) +
+  scale_y_continuous(NULL, breaks = NULL) +
+  labs_ovrlp_dotplot_check
+ggp2_ovrlp_dotplot_check
+```
+
+This title compares the two groups in our question. It also says "5th graders," not "getting older," because these are different kids in each grade. We didn't follow anyone from 3rd grade to 5th.
 
 
 ## Grammar
@@ -235,13 +350,13 @@ When we stack the three grades into one dot plot, the middle grade overlaps both
 #| message: false
 #| out-height: '100%'
 #| out-width: '100%'
-labs_ovrlp_dotplot <- labs(
-  title = "Goosebumps books read",
-  caption = "Simulated data",
-  subtitle = "40 students in each grade, one school year",
+labs_ovrlp_dotplot_check <- labs(
+  title = "5th graders read about 6 more books",
+  subtitle = "Goosebumps books read in one school year,\n5th graders compared with 3rd graders",
+  caption = "Simulated data. 95% interval: 5.3 to 7.6 more books",
   x = "Books read",
   fill = "Grade")
-ggp2_ovrlp_dotplot <- ggplot(data = goosebumps_readers,
+ggp2_ovrlp_dotplot_check <- ggplot(data = goosebumps_readers,
     aes(x = books_read,
         fill = grade)) +
   geom_dotplot(
@@ -250,9 +365,9 @@ ggp2_ovrlp_dotplot <- ggplot(data = goosebumps_readers,
     dotsize = 0.4,
     binpositions = "all",
     stackgroups = TRUE) +
-  scale_y_continuous(NULL, breaks = NULL)
-ggp2_ovrlp_dotplot +
-  labs_ovrlp_dotplot
+  scale_y_continuous(NULL, breaks = NULL) +
+  labs_ovrlp_dotplot_check
+ggp2_ovrlp_dotplot_check
 ```
 
 
@@ -268,13 +383,13 @@ ggp2_ovrlp_dotplot +
 #| out-height: '100%'
 #| out-width: '100%'
 #| layout-nrow: 1
-labs_ovrlp_dotplot <- labs(
-  title = "Goosebumps books read",
-  caption = "Simulated data",
-  subtitle = "40 students in each grade, one school year",
+labs_ovrlp_dotplot_check <- labs(
+  title = "5th graders read about 6 more books",
+  subtitle = "Goosebumps books read in one school year,\n5th graders compared with 3rd graders",
+  caption = "Simulated data. 95% interval: 5.3 to 7.6 more books",
   x = "Books read",
   fill = "Grade")
-ggp2_ovrlp_dotplot <- ggplot(data = goosebumps_readers,
+ggp2_ovrlp_dotplot_check <- ggplot(data = goosebumps_readers,
     aes(x = books_read,
         fill = grade)) +
   geom_dotplot(
@@ -283,8 +398,8 @@ ggp2_ovrlp_dotplot <- ggplot(data = goosebumps_readers,
     dotsize = 0.4,
     binpositions = "all",
     stackgroups = TRUE) +
-  scale_y_continuous(NULL, breaks = NULL)
-ggp2_ovrlp_dotplot +
-  labs_ovrlp_dotplot
+  scale_y_continuous(NULL, breaks = NULL) +
+  labs_ovrlp_dotplot_check
+ggp2_ovrlp_dotplot_check
 ```
 

@@ -1,0 +1,456 @@
+# Bar graphs {#sec-bar-graphs}
+
+```{r}
+#| label: setup
+#| message: false
+#| warning: false
+#| include: false
+library(tidyverse)
+library(scales)
+library(knitr)
+library(kableExtra)
+# fonts ----
+library(extrafont)
+library(sysfonts)
+source("_common.R")
+# use font
+showtext::showtext_auto()
+# set theme
+ggplot2::theme_set(ggrewindr::theme_handhelds("gameboy",
+    base_size = 15, mode = "light"))
+```
+
+
+::: {.callout-tip collapse="true" appearance="simple"}
+## Theme: `theme_handhelds("gameboy")`
+
+Graphs in this chapter use `ggrewindr::theme_handhelds("gameboy")`, modeled on the original Game Boy screen: the four shade green palette, a dark green frame, and the pixel font Press Start 2P (bundled with the package).
+:::
+
+:::: {.callout-note collapse="false" icon=false}
+
+::: {.fm-req-title}
+**Requirements:**
+:::
+
+::: {.fm-req}
+**✅ a categorical variable**
+:::
+
+<br>
+
+```{r}
+#| label: full_code_display
+#| eval: true
+#| echo: false
+#| warning: false
+#| message: false
+#| out-height: '60%'
+#| out-width: '60%'
+#| fig-align: right
+library(ggplot2)
+library(dplyr)
+set.seed(1998)
+alleyway_games <- tibble(
+  player_id = 1:300,
+  stage = sample(c("Stage 1", "Stage 2", "Stage 3"),
+    size = 300, replace = TRUE, prob = c(0.30, 0.42, 0.28))
+)
+labs_bar_check <- labs(
+  title = "42% lost in Stage 2",
+  subtitle = "Last stage of 300 Alleyway players",
+  caption = "Simulated data. 95% interval: 37% to 48%",
+  x = "Stage", y = "Count")
+ggp2_bar_check <- ggplot(data = alleyway_games,
+       aes(x = stage)) +
+    geom_bar() +
+    labs_bar_check
+ggp2_bar_check
+```
+
+::::
+
+## Description
+
+A bar graph compares data in different categories using rectangular bars that vary in length or height. The bars can be vertical or horizontal. With vertical bars (which we'll cover here), the vertical axis shows the quantities being measured and the horizontal axis lists the categories. Bar graphs often include a legend explaining the colors or patterns used when comparing multiple variables.
+
+In `ggplot2`, we build bar graphs with [`geom_bar()`](https://ggplot2.tidyverse.org/reference/geom_bar.html).
+
+## Set up
+
+### PACKAGES {.unnumbered .fm-step}
+
+
+Install packages.
+
+
+```{r}
+#| label: pkg_code_bar
+#| code-fold: show
+#| eval: false
+#| echo: true
+#| warning: false
+#| message: false
+#| results: hide
+library(ggplot2)
+library(dplyr) # <1>
+```
+1. For `tibble()` and data manipulation
+
+### DATA {.unnumbered .fm-step}
+
+::: {.column-margin}
+
+![Alleyway box art](https://upload.wikimedia.org/wikipedia/en/d/de/Alleyway_boxart.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled){fig-align="center" width="50%" height="50%"}
+
+:::
+
+
+*Alleyway* was one of the launch games for the Game Boy in 1989. Mario steers a horizontal, pill-shaped paddle along the bottom of the screen and bounces a ball into rows of bricks. A game ends when the last ball is lost.
+
+![Alleyway](https://upload.wikimedia.org/wikipedia/en/e/e8/Alleyway.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled){fig-align="center" width="80%" height="80%"}
+
+
+We'll simulate the last stage reached by 300 players with `sample()`, giving each of the first three stages its own probability.
+
+```{r}
+#| label: data_code_bar
+#| code-fold: show
+#| eval: true
+#| echo: true
+set.seed(1998) # <1>
+alleyway_games <- tibble(
+  player_id = 1:300, # <2>
+  stage = sample(
+    c("Stage 1", "Stage 2", "Stage 3"), # <3>
+    size = 300, # <4>
+    replace = TRUE, # <5>
+    prob = c(0.30, 0.42, 0.28) # <6>
+    )
+)
+glimpse(alleyway_games)
+```
+1. Same 300 games every time the code runs
+2. 300 different players, one row (and one game) each
+3. Stages where the last ball can be lost
+4. One stage for each player
+5. Stages can repeat across players
+6. Probabilities for each stage (Stage 2 is most likely)
+
+## Distribution
+
+A bar graph is intuitive: it counts how many times each category shows up. Because we chose the probabilities in `sample()`, we know what those counts should be before we draw anything. The [histograms](histograms.qmd) and [frequency polygons](frequency_polygons.qmd) in the following chapters count numbers that fall into bins. Below we'll move from the choices, to a picture, to the formula.
+
+### COUNT IT {.unnumbered .fm-step}
+
+Start with the first ten players.
+
+```{r}
+#| label: concrete_values_bar
+#| code-fold: show
+#| eval: true
+#| echo: true
+head(alleyway_games$stage, 10)
+```
+
+Six of these ten players lost their last ball in Stage 2. Ten games is too few to trust, so we count all 300. We'll then compare each count to the count we'd expect (which is the number of players (300) times the probability we gave each stage).
+
+```{r}
+#| label: concrete_counts_bar
+#| code-fold: show
+#| eval: true
+#| echo: true
+stage_counts <- alleyway_games |>
+  count(stage) |>
+  mutate(expected = 300 * c(0.30, 0.42, 0.28))
+stage_counts
+```
+
+### DRAW IT {.unnumbered .fm-step}
+
+A bar model shows the three counts as parts of one whole. The full bar is all 300 players, and Stage 2 takes up the biggest part.
+
+```{r}
+#| label: pictorial_bar_model_bar
+#| code-fold: show
+#| eval: true
+#| echo: true
+#| fig-asp: 0.45
+ggplot(data = stage_counts,
+    aes(x = n, y = "300 players", fill = stage)) +
+
+  geom_col(
+    position = position_stack(reverse = TRUE),
+    show.legend = FALSE) +
+
+  geom_text(
+    aes(label = paste(stage, n, sep = "\n")),
+    color = c("#9BBC0F", "#9BBC0F", "#0F380F"),
+    position = position_stack(vjust = 0.5, reverse = TRUE)
+    ) +
+  labs(
+    x = "Number of players", 
+    y = NULL)
+```
+
+A bar graph takes the same three parts, stands each one upright, and puts them side by side. The dashed lines below mark the expected counts. Each bar lands near its line, and the Stage 2 bar matches its line exactly.
+
+```{r}
+#| label: pictorial_bar
+#| code-fold: show
+#| eval: true
+#| echo: true
+#| warning: false
+#| message: false
+ggplot(data = alleyway_games,
+    aes(x = stage)) +
+  geom_bar(aes(fill = stage), show.legend = FALSE) +
+  geom_errorbar(
+    data = stage_counts,
+    aes(
+      y = expected, 
+      ymin = expected, 
+      ymax = expected),
+    linetype = "dashed", 
+    width = 0.9) +
+  labs(x = "Stage", y = "Count")
+```
+
+### NAME IT {.unnumbered .fm-step}
+
+Each game is like rolling an uneven three sided die. Counting the results of 300 rolls gives a [multinomial distribution](https://en.wikipedia.org/wiki/Multinomial_distribution):
+
+$$
+(N_{\text{Stage 1}}, N_{\text{Stage 2}}, N_{\text{Stage 3}}) \sim \text{Multinomial}(n = 300, \; p = (0.30, 0.42, 0.28))
+$$
+
+The expected height of each bar is $n \times p$: $300 \times 0.30 = 90$ for Stage 1, $300 \times 0.42 = 126$ for Stage 2, and $300 \times 0.28 = 84$ for Stage 3. The three probabilities add to 1, so the three bars always add to 300. If one bar comes out taller than expected, another has to come out shorter.
+
+Our simulated players show exactly that trade off: Stage 1 came in `r 90 - sum(alleyway_games$stage == "Stage 1")` below its expected count, and Stage 3 came in `r sum(alleyway_games$stage == "Stage 3") - 84` above. Change the number in `set.seed()` and the bars move around their dashed lines, but they always add to 300.
+
+### CHANGE IT {.unnumbered .fm-step}
+
+Everything so far is what we expected: 300 games, and bars that land near their dashed lines. Now we keep the same three probabilities but record only 30 games. The expected counts shrink to 9, 12.6, and 8.4, and I expect the bars to wander much farther from them.
+
+```{r}
+#| label: concrete_counts_small_bar
+#| code-fold: show
+#| eval: true
+#| echo: true
+set.seed(1998)
+alleyway_games_30 <- tibble(
+  player_id = 1:30,
+  stage = sample(c("Stage 1", "Stage 2", "Stage 3"),
+    size = 30, replace = TRUE, prob = c(0.30, 0.42, 0.28))
+)
+stage_counts_30 <- alleyway_games_30 |>
+  count(stage) |>
+  mutate(expected = 30 * c(0.30, 0.42, 0.28))
+stage_counts_30
+```
+
+```{r}
+#| label: pictorial_small_bar
+#| code-fold: show
+#| eval: true
+#| echo: true
+#| warning: false
+#| message: false
+ggplot(data = alleyway_games_30,
+    aes(x = stage)) +
+  geom_bar(aes(fill = stage), show.legend = FALSE) +
+  geom_errorbar(
+    data = stage_counts_30,
+    aes(
+      y = expected,
+      ymin = expected,
+      ymax = expected),
+    linetype = "dashed",
+    width = 0.9) +
+  labs(x = "Stage", y = "Count")
+```
+
+The Stage 1 bar above stops at 5 players, almost half of its expected 9. Stage 2 overshoots with 16 players instead of 12.6. Nothing about the game changed, only the number of games. With 300 players, Stage 1 missed its line by about 7%; with 30, it missed by about 44%.
+
+I've found this is the first thing to check when one bar looks surprisingly tall or short: how many observations sit behind it. Small samples make bar heights jumpy, so a gap between two short bars can come from chance alone.
+
+### CHECK IT {.unnumbered .fm-step}
+
+Look at the last graph again. The Stage 2 bar holds 16 of the 30 players, more than the other two bars combined, so it's tempting to title it "Most players lose in Stage 2." Before we write that down, we should check it.
+
+"Most" means more than half, so the claim is about one number: the share of players who lost their last ball in Stage 2. `prop.test()` takes a count (`x`) and a sample size (`n`), and returns a 95% confidence interval: the range of true shares that fit the data reasonably well.
+
+```{r}
+#| label: check_interval_bar
+#| code-fold: show
+#| eval: true
+#| echo: true
+stage_2_30 <- sum(alleyway_games_30$stage == "Stage 2") # <1>
+stage_2_300 <- sum(alleyway_games$stage == "Stage 2")
+prop.test(x = stage_2_30, n = 30, correct = FALSE)$conf.int # <2>
+prop.test(x = stage_2_300, n = 300, correct = FALSE)$conf.int
+```
+1. Players who lost their last ball in Stage 2
+2. `correct = FALSE` skips an adjustment that makes the interval wider than it needs to be
+
+```{r}
+#| label: check_numbers_bar
+#| include: false
+pct <- function(x) paste0(round(100 * x), "%")
+ci_30 <- prop.test(stage_2_30, 30, correct = FALSE)$conf.int
+ci_300 <- prop.test(stage_2_300, 300, correct = FALSE)$conf.int
+```
+
+With 30 players, Stage 2 has `r pct(stage_2_30 / 30)` of the losses, but the interval runs from `r pct(ci_30[1])` to `r pct(ci_30[2])`. That includes shares well below half and well above it, so 30 games can't tell us whether "most" is true.
+
+With 300 players, the share is `r pct(stage_2_300 / 300)` and the interval runs from `r pct(ci_300[1])` to `r pct(ci_300[2])`. All of it sits below 50%, so "most" is wrong. We can confirm this because we set the true share ourselves: 0.42 in `sample()`. Both intervals include it, but only the larger sample is precise enough to rule out half.
+
+Stage 2 is still the tallest bar, so we'll title the graph of all 300 players with what we can support: the share and its interval.
+
+```{r}
+#| label: check_graph_bar
+#| code-fold: show
+#| eval: true
+#| echo: true
+labs_bar_check <- labs(
+  title = "42% lost in Stage 2",
+  subtitle = "Last stage of 300 Alleyway players",
+  caption = "Simulated data. 95% interval: 37% to 48%",
+  x = "Stage", y = "Count")
+ggp2_bar_check <- ggplot(data = alleyway_games,
+       aes(x = stage)) +
+    geom_bar() +
+    labs_bar_check
+ggp2_bar_check
+```
+
+A title like "Alleyway" only names the topic. This one states the result, and the caption tells readers how far to trust it. I've found that words like "most" and "majority" slip into titles easily, so compare them to 50% before you use them.
+
+## Grammar
+
+### CODE {.unnumbered .fm-step}
+
+1. Create labels with `labs()`
+
+2. Initialize the graph with `ggplot()` and provide `data`
+
+3. Map `stage` to the `x` axis
+
+4. Add `geom_bar()`
+
+```{r}
+#| label: code_graph_bar
+#| code-fold: show
+#| eval: false
+#| echo: true
+#| warning: false
+#| message: false
+#| out-height: '100%'
+#| out-width: '100%'
+labs_bar_check <- labs(
+  title = "42% lost in Stage 2",
+  subtitle = "Last stage of 300 Alleyway players",
+  caption = "Simulated data. 95% interval: 37% to 48%",
+  x = "Stage", y = "Count")
+ggp2_bar_check <- ggplot(data = alleyway_games,
+       aes(x = stage)) +
+    geom_bar() +
+    labs_bar_check
+ggp2_bar_check
+```
+
+
+
+### GRAPH {.unnumbered .fm-step}
+
+```{r}
+#| label: create_graph_bar
+#| eval: true
+#| echo: false
+#| warning: false
+#| message: false
+#| out-height: '100%'
+#| out-width: '100%'
+#| layout-nrow: 1
+ggp2_bar_check
+```
+
+
+
+## More info
+
+The connection between statistical transformations and geoms is an important principle for building graphs (and mastering the grammar) with `ggplot2`. Below we cover why `geom_bar(stat = "count")` produces the same result as `stat_count(geom = "bar")`.[^geom-bar]
+
+::: {.column-margin}
+"*every geom has a default stat, and every stat a default geom.*" ([`ggplot2` book](https://ggplot2-book.org/layers.html#layers))
+:::
+
+
+[^geom-bar]: Bar graphs can also be created with [`geom_col()`](https://ggplot2.tidyverse.org/reference/geom_bar.html#ref-examples)
+
+### Stats and geoms
+
+#### stat_count() {.unnumbered .fm-step}
+
+
+The default `stat` argument in `geom_bar()` is set to `"count"`, which '*counts the number of cases at each `x` position*', so it's ideal for categorical variables (or factors).
+
+We can also build bar graphs with `stat_count()` by setting its `geom` argument.
+
+The link between `geom_`**geom_name**`(stat = "`**stat_name**`")` and `stat_`**stat_name**`(geom = "`**geom_name**`")` is shown below:
+
+```{r}
+#| label: stat_vs_geom_bar
+#| eval: true
+#| echo: true
+#| warning: false
+#| message: false
+#| out-height: '100%'
+#| out-width: '100%'
+#| layout-nrow: 1
+ggp2_geom_bar <- ggplot(data = alleyway_games,
+       aes(x = stage)) +
+    geom_bar(aes(fill = stage),
+        stat = "count", show.legend = FALSE) +
+    labs(title = "geom_bar(stat = 'count')")
+ggp2_geom_bar
+
+
+ggp2_stat_count <- ggplot(data = alleyway_games,
+       aes(x = stage)) +
+    stat_count(aes(fill = stage),
+        geom = "bar", show.legend = FALSE) +
+    labs(title = "stat_count(geom = 'bar')")
+ggp2_stat_count
+```
+
+
+### `geom_col()`
+
+#### geom_col() {.unnumbered .fm-step}
+
+`geom_col()` doesn't count anything for us, so we compute a `count` column first and then map it to the `y` aesthetic.
+
+
+```{r}
+#| label: bar_with_geom_col
+#| eval: true
+#| echo: true
+#| warning: false
+#| message: false
+#| out-height: '100%'
+#| out-width: '100%'
+#| layout-nrow: 1
+alleyway_games |>
+    dplyr::count(stage, name = "count") |> # <1>
+    ggplot(mapping = aes(x = stage, y = count)) + # <2>
+    geom_col() +
+    labs_bar_check +
+    labs(caption = "geom_col()")
+
+
+ggp2_bar_check # <3>
+```
+1. Create column of counts
+2. Map into x and y
+3. Compare to `geom_bar()`

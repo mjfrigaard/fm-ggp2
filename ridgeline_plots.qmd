@@ -21,6 +21,12 @@ ggplot2::theme_set(ggrewindr::theme_snacks("squeezit",
 # pak::pak("wilkelab/ggridges")
 ```
 
+::: {.callout-important appearance="simple"}
+## Under review
+
+This chapter is under review, so its text, data, and graphs may change.
+:::
+
 ::: {.callout-tip collapse="true" appearance="simple"}
 ## Theme: `theme_snacks("squeezit")`
 
@@ -55,20 +61,20 @@ squeezit_drinks <- tibble(
          seconds_to_finish = pmax(1, round(rgamma(n(), shape = 2.5,
                                                   scale = avg_seconds / 2.5)))) |>
   select(bottle_id, flavor, seconds_to_finish)
-labs_ridges <- labs(
-  title = "Squeezit",
-  caption = "Simulated data",
-  subtitle = "Seconds to squeeze out a whole bottle",
+labs_ridges_check <- labs(
+  title = "Cherry went down the fastest",
+  subtitle = "Seconds to squeeze out a whole Squeezit; cherry averaged\n12 seconds and orange averaged 17",
+  caption = "Simulated data. 95% interval for the gap: 1 to 8 seconds",
   x = "Seconds to finish",
   y = "Flavor", fill = "Flavor")
-ggp2_ridges <- ggplot(data = squeezit_drinks,
+ggp2_ridges_check <- ggplot(data = squeezit_drinks,
        aes(x = seconds_to_finish,
            y = flavor,
         fill = flavor)) +
   ggridges::geom_density_ridges(alpha = 2/3, from = 0,
-      show.legend = FALSE)
-ggp2_ridges +
-  labs_ridges
+      show.legend = FALSE) +
+  labs_ridges_check
+ggp2_ridges_check
 ```
 
 ::: {.fm-req-title}
@@ -111,9 +117,15 @@ library(dplyr) # <1>
 ```
 1. For `tibble()` and data manipulation
 
+### EVENT {.unnumbered .fm-label}
+
+[Squeezit](https://en.wikipedia.org/wiki/Squeezit) was General Mills' fruit drink in a squeezable plastic bottle shaped like a little character, and every flavor came in a different color. It was in lunch boxes from 1985 until 2001. In 1992, the bottles got names like Smarty Arty Orange, Mean Green Puncher, and Chucklin' Cherry.
+
+You drank it by twisting off the top and squeezing, so lunch turned into a race. Which flavor disappeared the fastest?
+
 ### DATA {.unnumbered .fm-label}
 
-Squeezit was General Mills' fruit drink in a squeezable plastic bottle shaped like a little character, and every flavor came in a different color. We'll simulate how many seconds it took kids to squeeze out 60 bottles of each of six flavors. Each flavor gets its own average (`avg_seconds`), and `rgamma()` draws each bottle's time from a gamma distribution with the same shape (2.5) for every flavor.
+We'll simulate how many seconds it took kids to squeeze out 60 bottles of each of six flavors. The times are made up. Each flavor gets its own average (`avg_seconds`), and `rgamma()` draws each bottle's time from a gamma distribution with the same shape (2.5) for every flavor.
 
 ```{r}
 #| label: data_code_ridges
@@ -176,7 +188,29 @@ squeezit_drinks |>
             sd = sd(seconds_to_finish), cv = sd / mean)
 ```
 
+For our question, look at the top row. Cherry has the lowest mean and the lowest median, and orange is next. They're about 5 seconds apart.
+
 ### DRAW IT {.unnumbered .fm-step}
+
+Each bar below is one bottle. We'll start with the first ten bottles of cherry and tropical, the fastest and slowest flavors.
+
+```{r}
+#| label: pictorial_ridges
+#| code-fold: show
+#| eval: true
+#| echo: true
+squeezit_drinks |>
+  filter(flavor %in% c("Cherry", "Tropical")) |>
+  group_by(flavor) |>
+  slice_head(n = 10) |>
+  mutate(bottle = row_number()) |>
+  ggplot(aes(x = seconds_to_finish, y = factor(bottle))) +
+  geom_col() +
+  facet_wrap(~ flavor) +
+  labs(x = "Seconds to finish", y = "Bottle")
+```
+
+Most of the cherry bars are short, and the tropical bars are all over the place. A ridge is a smooth curve over the ends of these bars: tall where many bottles finish, and flat where few do.
 
 The ridgeline plot below adds a line at each flavor's median (`quantile_lines = TRUE` with `quantiles = 2`). Every ridge has a hump on the left and a tail on the right. Moving up from cherry to tropical, the humps slide right and the tails generally get longer (strawberry's reaches the farthest), but the overall shape stays the same. The extra bumps (like the one in the tropical ridge) are noise from having only 60 bottles per flavor. No bottle can take less than 0 seconds, so `from = 0` starts each ridge at 0.
 
@@ -192,6 +226,8 @@ ggplot(squeezit_drinks, aes(x = seconds_to_finish, y = flavor, fill = flavor)) +
   labs(x = "Seconds to finish", y = NULL)
 ```
 
+The cherry ridge answers our question. Its hump is the tallest and the farthest to the left, which means most of its bottles were empty within a few seconds of each other.
+
 ### NAME IT {.unnumbered .fm-step}
 
 Each flavor's times come from a [gamma distribution](https://en.wikipedia.org/wiki/Gamma_distribution) with a shared shape ($k$) and its own scale ($\theta$):
@@ -200,7 +236,106 @@ $$
 X_{\text{flavor}} \sim \text{Gamma}(k = 2.5, \; \theta_{\text{flavor}}), \quad \theta = \frac{\text{avg seconds}}{2.5}
 $$
 
-The mean of a gamma distribution is $k\theta$ and its standard deviation is $\sqrt{k}\,\theta$, so their ratio is $1 / \sqrt{k} = 1 / \sqrt{2.5} \approx 0.63$ no matter the flavor. That's why the `cv` column stays near 0.63 and why the ridges all have the same shape: changing $\theta$ stretches a ridge along the `x` axis without changing its shape. The Talkboy messages in @sec-freq-poly came from a gamma distribution too, with a larger shape (`shape = 4`). Try giving one flavor a larger `shape` in `rgamma()`, and its ridge becomes more symmetric.
+The mean of a gamma distribution is $k\theta$ and its standard deviation is $\sqrt{k}\,\theta$, so their ratio is $1 / \sqrt{k} = 1 / \sqrt{2.5} \approx 0.63$ no matter the flavor. That's why the `cv` column stays near 0.63 and why the ridges all have the same shape: changing $\theta$ stretches a ridge along the `x` axis without changing its shape. The Talkboy messages in @sec-freq-poly came from a gamma distribution too, with a larger shape (`shape = 4`). For our question, only $\theta$ matters. Cherry has the smallest one ($12 / 2.5 = 4.8$), so its ridge gets the least stretch.
+
+Try giving one flavor a larger `shape` in `rgamma()`, and its ridge becomes more symmetric.
+
+### CHANGE IT {.unnumbered .fm-step}
+
+So far every ridge has one hump. Squeezit bottles could also be [frozen and thawed](https://www.thedailymeal.com/1611618/discontinued-squeezit-fruit-drink), so suppose 15 of the 60 cherry bottles came straight out of the freezer. Those take about a minute to squeeze out. We expect the cherry ridge to grow a second hump.
+
+```{r}
+#| label: change_data_ridges
+#| code-fold: show
+#| eval: true
+#| echo: true
+set.seed(1998)
+squeezit_frozen <- squeezit_drinks
+squeezit_frozen$seconds_to_finish[346:360] <- round(
+  rnorm(15, mean = 60, sd = 6)) # <1>
+squeezit_frozen |>
+  filter(flavor %in% c("Cherry", "Orange")) |>
+  group_by(flavor) |>
+  summarise(mean = mean(seconds_to_finish),
+    median = median(seconds_to_finish))
+```
+1. The last 15 cherry bottles are frozen
+
+```{r}
+#| label: change_graph_ridges
+#| code-fold: show
+#| eval: true
+#| echo: true
+#| message: false
+ggplot(squeezit_frozen, aes(x = seconds_to_finish, y = flavor,
+    fill = flavor)) +
+  ggridges::geom_density_ridges(alpha = 2/3, quantile_lines = TRUE,
+    quantiles = 2, color = "#F5F5F5", from = 0, show.legend = FALSE) +
+  labs(x = "Seconds to finish", y = NULL)
+```
+
+```{r}
+#| label: change_numbers_ridges
+#| include: false
+cherry <- squeezit_drinks$seconds_to_finish[squeezit_drinks$flavor == "Cherry"]
+orange <- squeezit_drinks$seconds_to_finish[squeezit_drinks$flavor == "Orange"]
+cherry_frozen <- squeezit_frozen$seconds_to_finish[squeezit_frozen$flavor == "Cherry"]
+```
+
+There's the second hump, out near 60 seconds. Is cherry still the fastest? It depends on who you ask. The mean jumped from `r round(mean(cherry))` to `r round(mean(cherry_frozen))` seconds, so by the average, orange (`r round(mean(orange))` seconds) is faster now. The median hardly moved (`r median(cherry)` to `r median(cherry_frozen)` seconds), so the typical cherry bottle still wins.
+
+Neither number tells you about the freezer. The ridge does.
+
+### CHECK IT {.unnumbered .fm-step}
+
+Go back to the original 360 bottles. The ridges climb from cherry up to tropical, so it's tempting to write the whole ranking in the title: "Cherry, then orange, then green punch..." A ranking makes five claims, one for each step up. We'll check each step with `t.test()`, which gives a 95% confidence interval for the difference between two averages: the range of true differences that fit the data reasonably well.
+
+```{r}
+#| label: check_interval_ridges
+#| code-fold: show
+#| eval: true
+#| echo: true
+seconds <- split(squeezit_drinks$seconds_to_finish, squeezit_drinks$flavor)
+steps <- lapply(1:5, function(i) { # <1>
+  ci <- t.test(seconds[[i + 1]], seconds[[i]])$conf.int
+  tibble(slower = names(seconds)[i + 1], faster = names(seconds)[i],
+    low = ci[1], high = ci[2])
+})
+steps <- bind_rows(steps)
+steps
+```
+1. Compare each flavor to the one below it
+
+The first step holds up. Orange took `r round(steps$low[1])` to `r round(steps$high[1])` seconds longer than cherry on average, so cherry is the fastest. The last step holds up too, with tropical the slowest.
+
+The middle is less clear. Two of the intervals include 0 (strawberry against green punch, and blue raspberry against strawberry), so 60 bottles aren't enough to put those flavors in order. The averages always give us a ranking, even when the data can't back it up.
+
+Our question was only about the fastest flavor, so that's the only claim we'll make.
+
+```{r}
+#| label: check_graph_ridges
+#| code-fold: show
+#| eval: true
+#| echo: true
+#| warning: false
+#| message: false
+labs_ridges_check <- labs(
+  title = "Cherry went down the fastest",
+  subtitle = "Seconds to squeeze out a whole Squeezit; cherry averaged\n12 seconds and orange averaged 17",
+  caption = "Simulated data. 95% interval for the gap: 1 to 8 seconds",
+  x = "Seconds to finish",
+  y = "Flavor", fill = "Flavor")
+ggp2_ridges_check <- ggplot(data = squeezit_drinks,
+       aes(x = seconds_to_finish,
+           y = flavor,
+        fill = flavor)) +
+  ggridges::geom_density_ridges(alpha = 2/3, from = 0,
+      show.legend = FALSE) +
+  labs_ridges_check
+ggp2_ridges_check
+```
+
+The title names the winner, and the subtitle says how close the runner up was.
 
 
 ## Grammar
@@ -228,20 +363,20 @@ The mean of a gamma distribution is $k\theta$ and its standard deviation is $\sq
 #| message: false
 #| out-height: '100%'
 #| out-width: '100%'
-labs_ridges <- labs(
-  title = "Squeezit",
-  caption = "Simulated data",
-  subtitle = "Seconds to squeeze out a whole bottle",
+labs_ridges_check <- labs(
+  title = "Cherry went down the fastest",
+  subtitle = "Seconds to squeeze out a whole Squeezit; cherry averaged\n12 seconds and orange averaged 17",
+  caption = "Simulated data. 95% interval for the gap: 1 to 8 seconds",
   x = "Seconds to finish",
   y = "Flavor", fill = "Flavor")
-ggp2_ridges <- ggplot(data = squeezit_drinks,
+ggp2_ridges_check <- ggplot(data = squeezit_drinks,
        aes(x = seconds_to_finish,
            y = flavor,
         fill = flavor)) +
   ggridges::geom_density_ridges(alpha = 2/3, from = 0,
-      show.legend = FALSE)
-ggp2_ridges +
-  labs_ridges
+      show.legend = FALSE) +
+  labs_ridges_check
+ggp2_ridges_check
 ```
 
 
@@ -259,19 +394,19 @@ Ridgeline plots are excellent for comparing continuous distributions across grou
 #| out-height: '100%'
 #| out-width: '100%'
 #| layout-nrow: 1
-labs_ridges <- labs(
-  title = "Squeezit",
-  caption = "Simulated data",
-  subtitle = "Seconds to squeeze out a whole bottle",
+labs_ridges_check <- labs(
+  title = "Cherry went down the fastest",
+  subtitle = "Seconds to squeeze out a whole Squeezit; cherry averaged\n12 seconds and orange averaged 17",
+  caption = "Simulated data. 95% interval for the gap: 1 to 8 seconds",
   x = "Seconds to finish",
   y = "Flavor", fill = "Flavor")
-ggp2_ridges <- ggplot(data = squeezit_drinks,
+ggp2_ridges_check <- ggplot(data = squeezit_drinks,
        aes(x = seconds_to_finish,
            y = flavor,
         fill = flavor)) +
   ggridges::geom_density_ridges(alpha = 2/3, from = 0,
-      show.legend = FALSE)
-ggp2_ridges +
-  labs_ridges
+      show.legend = FALSE) +
+  labs_ridges_check
+ggp2_ridges_check
 ```
 

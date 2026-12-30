@@ -229,16 +229,19 @@ Each graph has the following sections:
 
     -   Packages
         -   *Code for installing development version of packages (if necessary) for graphs.*
+    -   Event (in the univariate, amounts, proportions, and distributions chapters)
+        -   *The background behind the data and the question the graph answers. Each step in **Distribution** comes back to this question.*
     -   Data
         -   *The code that simulates the data for the graph. Each data chunk calls `set.seed()`, so you'll get the same values every time you run it (the comment next to `set.seed()` says which values).*
 
 5.  **Distribution**
 
-    -   *How the distribution we simulated from shapes the graph, in four steps:*
+    -   *How the distribution we simulated from shapes the graph, in four or five steps:*
         -   ***COUNT IT***: *look at a handful of values and a few summary numbers.*
         -   ***DRAW IT***: *draw the data as a bar model or annotated graph.*
         -   ***NAME IT***: *write down the distribution and connect each parameter to the graph.*
         -   ***CHANGE IT***: *change the data (a smaller sample, a new group, a different distribution) and redraw the same graph to show something unexpected.*
+        -   ***CHECK IT*** (in the univariate, amounts, proportions, and distributions chapters): *check a claim about the graph with an interval, then write a title the data supports.*
 
 6.  **Grammar**
 
@@ -264,12 +267,13 @@ The diagram below shows how the sections fit together. The data is simulated in 
 
 flowchart TD
     thm(["<strong>Theme</strong><br>colors + letters"]) --> req(["<strong>Requirements</strong><br>what the graph needs"]) --> desc["<strong>Description</strong><br>what the graph shows"]
-    desc --> setup[/"<strong>Set up</strong><br>packages + simulated data"/]
+    desc --> setup[/"<strong>Set up</strong><br>packages + event +<br>simulated data"/]
     setup --> dist
     subgraph dist["<strong>Distribution</strong>"]
         count["i. COUNT IT<br>values + summaries"] --> draw["ii. DRAW IT<br>bar model or<br>annotated graph"]
         draw --> name["iii. NAME IT<br>distribution +<br>parameters"]
         name --> change["iv. CHANGE IT<br>new data +<br>same graph"]
+        change --> check["v. CHECK IT<br>claim + interval<br>(some chapters)"]
     end
     dist --> grammar[["<strong>Grammar</strong><br><code>labs_*</code> + <code>ggp2_*</code>"]]
     grammar --> more(["<strong>More info</strong><br>other geoms + options<br>(some chapters)"])
@@ -283,6 +287,7 @@ flowchart TD
     style draw fill:#000080,color:#FFFFFF,rx:5,ry:5
     style name fill:#000080,color:#FFFFFF,rx:5,ry:5
     style change fill:#000080,color:#FFFFFF,rx:5,ry:5
+    style check fill:#000080,color:#FFFFFF,rx:5,ry:5
     style grammar fill:#FFFFFF,color:#000000,stroke:#333
     style more fill:#4CBB9D,color:#FFFFFF,rx:5,ry:5
 ```
