@@ -76,11 +76,16 @@ The 90s themes are built on `ggplot2::theme_bw()` and use features from `ggplot2
 
   - **Default geoms**: `element_geom()` sets the default `fill`, `colour`, and font for layers like `geom_bar()` and `geom_point()`, so a graph with no color mapping still matches the theme.
 
-::: {.callout-tip collapse="false" icon="false"}
-## Ordered factors
-
-Ordered factors use the viridis scale by default, which overrides the theme's discrete palette. If a graph doesn't pick up the theme colors, check whether the variable mapped to `fill` or `color` is an ordered factor (for example, the output of `lubridate::wday(label = TRUE)`). If it is, convert it with `factor(x, ordered = FALSE)`.
-:::
+```{r}
+#| label: co_box_ordered_factors
+#| echo: false
+#| results: asis
+co_box(
+  color = "g", look = "default", fold = FALSE,
+  header = r"(Ordered factors)",
+  contents = r"(Ordered factors use the viridis scale by default, which overrides the theme's discrete palette. If a graph doesn't pick up the theme colors, check whether the variable mapped to `fill` or `color` is an ordered factor (for example, the output of `lubridate::wday(label = TRUE)`). If it is, convert it with `factor(x, ordered = FALSE)`.)"
+)
+```
 
 ## Fonts
 
